@@ -1,0 +1,17 @@
+# 世界遺産（UNESCO ID = P757）の名前・座標・国・登録基準
+SELECT ?item ?whs (SAMPLE(?coord) AS ?c) (SAMPLE(?ja) AS ?nja) (SAMPLE(?en) AS ?nen)
+  (GROUP_CONCAT(DISTINCT ?cc; separator="|") AS ?ccs)
+  (GROUP_CONCAT(DISTINCT ?cja; separator="|") AS ?cjas)
+  (GROUP_CONCAT(DISTINCT ?crit; separator="|") AS ?crits)
+WHERE {
+  ?item wdt:P757 ?whs .
+  FILTER(REGEX(?whs, "^[0-9]+$"))
+  OPTIONAL { ?item wdt:P625 ?coord . }
+  OPTIONAL { ?item rdfs:label ?ja . FILTER(LANG(?ja) = "ja") }
+  OPTIONAL { ?item rdfs:label ?en . FILTER(LANG(?en) = "en") }
+  OPTIONAL { ?item wdt:P17 ?country .
+             OPTIONAL { ?country wdt:P297 ?cc . }
+             OPTIONAL { ?country rdfs:label ?cja . FILTER(LANG(?cja) = "ja") } }
+  OPTIONAL { ?item wdt:P2614 ?ci . ?ci rdfs:label ?crit . FILTER(LANG(?crit) = "en") }
+}
+GROUP BY ?item ?whs

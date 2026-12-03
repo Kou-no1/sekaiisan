@@ -1,0 +1,43 @@
+name: Wikidata から世界遺産データを取得
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wikidata.yml'
+      - 'tools/wikidata/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: SPARQL を実行
+        run: |
+          mkdir -p out
+          for q in sites inscription danger; do
+            code=$(curl -sS -G https://query.wikidata.org/sparql \
+              --data-urlencode "query@tools/wikidata/$q.rq" \
+              -H 'Accept: application/sparql-results+json' \
+              -H 'User-Agent: manabitane-sekaiisan/1.0 (https://github.com/Kou-no1/sekaiisan; education app)' \
+              -o "out/$q.json" -w '%{http_code}' --max-time 120 || echo fail)
+            echo "$q: $code" | tee -a out/meta.txt
+            python3 -c "import json;d=json.load(open('out/$q.json'));print('  rows', len(d['results']['bindings']))" 2>&1 | tee -a out/meta.txt || true
+            sleep 2
+          done
+          date -u +%FT%TZ >> out/meta.txt
+      - name: wikidata-raw ブランチに保存
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          git init -q -b wikidata-raw
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Wikidata 世界遺産データ $(date -u +%F)"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" wikidata-raw

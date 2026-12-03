@@ -1,0 +1,8 @@
+# 危機遺産リストの記録
+SELECT ?item ?whs ?d ?dl ?start ?end WHERE {
+  ?item wdt:P757 ?whs .
+  ?item p:P1435 ?st . ?st ps:P1435 ?d .
+  ?d rdfs:label ?dl . FILTER(LANG(?dl) = "en" && CONTAINS(LCASE(?dl), "danger"))
+  OPTIONAL { ?st pq:P580 ?start . }
+  OPTIONAL { ?st pq:P582 ?end . }
+}
