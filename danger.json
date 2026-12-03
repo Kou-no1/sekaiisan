@@ -1,0 +1,1484 @@
+{
+  "head" : {
+    "vars" : [ "item", "whs", "d", "dl", "start", "end" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q35045"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "420"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q4521"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1167"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q202494"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "770"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q54556283"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "monument selected by the mission to identify immovable heritage in danger (2018)"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q223589"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "63"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q4115349"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "21"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q924276"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "155"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q191504"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "183"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q846967"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1503"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q3678596"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "20"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q5747"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "23"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2268839"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "199"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q200200"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1130"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q170047"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "276"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q277540"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "366"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q308807"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "287"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q794643"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "573"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q852433"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "854"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q393841"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1348"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q569766"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "885"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q924276"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "155bis"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15727412"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "22bis"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q503823"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1139"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16363487"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "527"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q1680814"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1496rev-001"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q4742563"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "America's Most Endangered Historic Places"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q1812874"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "312-001"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q69873044"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Red List of Endangered Heritage item"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2009-06-07T00:00:00Z"
+      },
+      "end" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2014-11-27T00:00:00Z"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q5910640"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "669-1422"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q69873044"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Red List of Endangered Heritage item"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2011-02-10T00:00:00Z"
+      },
+      "end" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2014-08-17T00:00:00Z"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q5747"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "23bis"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q170047"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "276rev"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15726304"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "148rev"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q1647948"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "801bis"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15278644"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "116rev"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q6058532"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "669-1535"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q69873044"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Red List of Endangered Heritage item"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2007-12-16T00:00:00Z"
+      },
+      "end" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2010-01-02T00:00:00Z"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q1540402"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "669-1464"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q69873044"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Red List of Endangered Heritage item"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2018-05-17T00:00:00Z"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15052130"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "184"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15727412"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "22"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q18031707"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1492"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15604681"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1229"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q463141"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "685"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q69873044"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Red List of Endangered Heritage item"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2007-11-28T00:00:00Z"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16796158"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "669-1911"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q69873044"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Red List of Endangered Heritage item"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2007-12-16T00:00:00Z"
+      },
+      "end" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2014-05-12T00:00:00Z"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q911953"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1351"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q4742563"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "America's Most Endangered Historic Places"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q1982106"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "724"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q17990810"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1411"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2147036"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "940"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q192518"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "192"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q245151"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1312"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q69873044"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Red List of Endangered Heritage item"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2013-04-27T00:00:00Z"
+      },
+      "end" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2014-05-28T00:00:00Z"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q457324"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "137"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q1647948"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "801"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q457304"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "718"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q7697530"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1749"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2592613"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "865"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q138986"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "611"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q44112"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "190"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q3320082"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "135"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q3678596"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "20bis"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2268839"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "199bis"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2147036"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "940rev"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q35584069"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1565"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q116943542"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1700"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q503835"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "475"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2383410"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1182"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q3991738"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "299"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q116448209"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1702"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q65621655"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "658"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q12220316"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "385"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2383410"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1182bis"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2383410"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1182ter"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q140687678"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1809"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2026-01-01T00:00:00Z"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q50810144"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "208rev"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q60848196"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1808"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2026-01-01T00:00:00Z"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15041608"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1703"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9705991"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "669-685"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q69873044"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Red List of Endangered Heritage item"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2013-11-01T00:00:00Z"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q47915816"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1552rev"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q6898295"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "669bis-006"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q69873044"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Red List of Endangered Heritage item"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2010-01-18T00:00:00Z"
+      },
+      "end" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2016-05-11T00:00:00Z"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q2974392"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1283-006"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q54556283"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "monument selected by the mission to identify immovable heritage in danger (2018)"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q466614"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "277rev"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q65953897"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "211rev"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q140592613"
+      },
+      "whs" : {
+        "type" : "literal",
+        "value" : "1810"
+      },
+      "d" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11409137"
+      },
+      "dl" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "World Heritage in Danger"
+      },
+      "start" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2026-01-01T00:00:00Z"
+      }
+    } ]
+  }
+}
