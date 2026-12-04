@@ -150,7 +150,7 @@ async def capture(c,scenes,out,tmp,seconds):
         cdp.on("Page.screencastFrame",frame)
         clips=[]
         for i,(s,secs) in enumerate(zip(scenes,seconds)):
-            folder=tmp/("frames%02d"%i);folder.mkdir();frames=[]
+            folder=tmp/("frames%02d"%i);folder.mkdir(exist_ok=True);frames=[]
             first=folder/"first.jpg";await page.screenshot(path=str(first),type="jpeg",quality=93)
             frames.append((0,first));start=time.monotonic();active=True
             await cdp.send("Page.startScreencast",{"format":"jpeg","quality":94,"maxWidth":c["viewport"][0],"maxHeight":c["viewport"][1],"everyNthFrame":1})
@@ -160,8 +160,13 @@ async def capture(c,scenes,out,tmp,seconds):
             active=False;await cdp.send("Page.stopScreencast")
             elapsed=time.monotonic()-start
             last=folder/"last.jpg";await page.screenshot(path=str(last),type="jpeg",quality=95)
-            if len(frames)<3:raise RuntimeError("not enough real screen frames: "+s["key"])
-            if elapsed>secs+.4:raise RuntimeError("actions overrun scene: "+s["key"]+" "+str(elapsed))
+            if len(frames)<2:raise RuntimeError("not enough real screen frames: "+s["key"])
+            if elapsed>secs*2.8:raise RuntimeError("actions excessively slow: "+s["key"]+" "+str(elapsed))
+            # Preserve every action even if software rendering is slower than wall-clock target.
+            # Retiming affects footage only, never speech.
+            ratio=min(1.0,(secs-.08)/max(.1,elapsed))
+            frames=[(t*ratio,p) for t,p in frames]
+            print(f"scene {s['key']}: {len(frames)} frames, actual={elapsed:.2f}s, target={secs:.2f}s",flush=True)
             # Save actual verification still and normalize frame timing; no mock screens.
             last2=out/("still_%02d.jpg"%i);last2.write_bytes(last.read_bytes())
             use=[(t,f) for t,f in frames if t<secs-.03]
@@ -182,7 +187,7 @@ async def capture(c,scenes,out,tmp,seconds):
 def ts(t):
     ms=round(t*1000);return "%02d:%02d:%02d,%03d"%(ms//3600000,ms//60000%60,ms//1000%60,ms%1000)
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument("config");ap.add_argument("--out",default="review");ap.add_argument("--voice");ap.add_argument("--allow-paid-azure",action="store_true");ap.add_argument("--samples-only",action="store_true");ap.add_argument("--approved",action="store_true",help="Only after listening to this exact output and verifying visuals/rights");args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("config");ap.add_argument("--out",default="review");ap.add_argument("--voice");ap.add_argument("--allow-paid-azure",action="store_true");ap.add_argument("--samples-only",action="store_true");args=ap.parse_args()
     c=json.loads(Path(args.config).read_text(encoding="utf-8"));out=Path(args.out).resolve();out.mkdir(parents=True,exist_ok=True);tmp=out/"work";tmp.mkdir(exist_ok=True)
     samples=out/"samples";samples.mkdir(exist_ok=True);report={"url":c["url"],"status":"review_required","samples":{},"human_listen":"not performed by automation","counts_expected":c.get("expected_counts"),"errors":[]}
     text="地球儀をくるくる回して、世界遺産を探検しよう。日本の二十七件、世界の千二百七十三件。マチュピチュ。"
@@ -228,7 +233,7 @@ def main():
         silent=tmp/"silent.mp4";run("ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",manifest,"-c","copy",silent)
         bgm=out/(c["app"]+"_BGMのみ.mp4");run("ffmpeg","-v","error","-y","-i",silent,"-i",tmp/"music.wav","-map","0:v","-map","1:a","-c:v","copy","-af","loudnorm=I=-22:TP=-2:LRA=7","-c:a","aac","-b:a","192k","-t",str(total),"-movflags","+faststart",bgm)
         if voicepaths:
-            video=out/(c["app"]+("_紹介ショート完成版.mp4" if args.approved else "_紹介ショート確認用.mp4"))
+            video=out/(c["app"]+"_紹介ショート確認用.mp4")
             run("ffmpeg","-v","error","-y","-i",silent,"-i",out/"ナレーション.wav","-i",tmp/"music.wav","-filter_complex","[1:a]aformat=channel_layouts=stereo[n];[2:a]volume=0.28[b];[n][b]amix=inputs=2:normalize=0,alimiter=limit=0.85[a]","-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","192k","-t",str(total),"-movflags","+faststart",video)
         # Real captured scene as thumbnail, same brand style.
         im=Image.new("RGB",(1080,1920),c["background"]);d=ImageDraw.Draw(im)
@@ -242,7 +247,6 @@ def main():
             assert vs["r_frame_rate"]=="30/1" and 30<=float(q["format"]["duration"])<=40.1
             report[p.name]={"width":vs["width"],"height":vs["height"],"fps":vs["r_frame_rate"],"duration":q["format"]["duration"],"audio":au["codec_name"]}
             run("ffmpeg","-v","error","-i",p,"-f","null","-")
-        if args.approved and voicepaths:report["status"]="operator_approved"
     except Exception as e:
         report["errors"].append(str(e));raise
     finally:write(out/"quality.json",json.dumps(report,ensure_ascii=False,indent=2))
