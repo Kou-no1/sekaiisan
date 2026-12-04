@@ -39,6 +39,7 @@ Wikidata に日本語名がない遺産は `tools/world/ja_names.tsv`（まな�
 - 世界遺産のデータ: [Wikidata](https://www.wikidata.org/)（CC0）。日本語名の一部と危機遺産の情報は、Wikidata の記録とまなびたねの訳にもとづきます
 - 地図の形（陸地・県境）: [Natural Earth](https://www.naturalearthdata.com/)（パブリックドメイン）
 - 航空写真: 国土地理院「[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)」（全国最新写真）
+- 世界の衛星写真: [Sentinel-2 cloudless - https://s2maps.eu](https://s2maps.eu) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2016 & 2017)（CC BY 4.0）。配信サービス（maps.eox.at）は非商用向けのため、有料化する場合は条件を確認すること
 - 地図の表示: [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) 5.24.0（BSD-3-Clause、CDNから読み込み）
 - 説明文: まなびたね（独自に作成）
 

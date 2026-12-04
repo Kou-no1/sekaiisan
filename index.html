@@ -177,6 +177,8 @@ rt{font-size:.5em;color:var(--muted);font-weight:500}
 .pin.m .dot{background:#6b4fa3}
 .legend .m3{display:none}.legend.w .m3{display:inline}
 .legend i.m{background:#6b4fa3}
+.attrib{background:rgba(6,16,31,.55);padding:2px 8px;border-radius:8px;max-width:calc(100% - 80px);line-height:1.5}
+@media(max-width:860px){.legend{bottom:auto;top:56px}.attrib{font-size:10px}}
 </style>
 </head>
 <body>
@@ -472,6 +474,8 @@ const TYPE_NAME = {c: '文化遺産', n: '自然遺産', m: '複合遺産'}, TYP
 const RUBY_WORDS = [['文化的景観','ぶんかてきけいかん'],['生物多様性','せいぶつたようせい'],['旧石器時代','きゅうせっきじだい'],['先史時代','せんしじだい'],['熱帯雨林','ねったいうりん'],['自然保護区','しぜんほごく'],['国立公園','こくりつこうえん'],['歴史地区','れきしちく'],['歴史地域','れきしちいき'],['野生生物','やせいせいぶつ'],['古代都市','こだいとし'],['考古遺跡','こうこいせき'],['遺跡群','いせきぐん'],['建造物','けんぞうぶつ'],['大聖堂','だいせいどう'],['修道院','しゅうどういん'],['礼拝堂','れいはいどう'],['伝道所','でんどうしょ'],['闘技場','とうぎじょう'],['水道橋','すいどうきょう'],['天文台','てんもんだい'],['旧市街','きゅうしがい'],['歴史的','れきしてき'],['保護区','ほごく'],['遺跡','いせき'],['遺産','いさん'],['宮殿','きゅうでん'],['王宮','おうきゅう'],['皇宮','こうきゅう'],['城塞','じょうさい'],['要塞','ようさい'],['城壁','じょうへき'],['景観','けいかん'],['考古','こうこ'],['墓地','ぼち'],['墳墓','ふんぼ'],['古墳','こふん'],['寺院','じいん'],['石窟','せっくつ'],['岩窟','がんくつ'],['岩絵','いわえ'],['洞窟','どうくつ'],['渓谷','けいこく'],['諸島','しょとう'],['群島','ぐんとう'],['火山','かざん'],['庭園','ていえん'],['建築','けんちく'],['教会','きょうかい'],['神殿','しんでん'],['運河','うんが'],['鉱山','こうざん'],['産業','さんぎょう'],['森林','しんりん'],['砂漠','さばく'],['氷河','ひょうが'],['湿地','しっち'],['盆地','ぼんち'],['巡礼','じゅんれい'],['交易','こうえき'],['劇場','げきじょう'],['海岸','かいがん'],['山脈','さんみゃく'],['地域','ちいき'],['地区','ちく'],['集落','しゅうらく'],['関連','かんれん'],['王国','おうこく'],['帝国','ていこく'],['王朝','おうちょう'],['仏教','ぶっきょう'],['海洋','かいよう'],['自然','しぜん'],['文化','ぶんか'],['広場','ひろば'],['記念','きねん'],['製鉄','せいてつ'],['保護','ほご']];
 const LIB = ['https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js','https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js'];
 const PHOTO = 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg';
+/* 世界の衛星写真：Sentinel-2 cloudless 2016（EOX, CC BY 4.0） */
+const S2 = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg';
 const JAPAN = [[122.9,24.0],[146.0,45.6]];
 
 const $ = s => document.querySelector(s);
@@ -494,7 +498,7 @@ W.forEach(w => { w._s = norm(plain(w.cur ? w.cur.t : '') + w.ja + w.cs.join('') 
 const byW = Object.fromEntries(W.map(w => [w.k, w]));
 
 /* ===== 状態（モード・ふりがな・基準の場所だけ、この端末に保存） ===== */
-const st = {mode: 'jp', type: 'all', unit: null, sort: 'north', base: '埼玉県', sel: null, photo: false, photoOK: false, ruby: true, night: true,
+const st = {mode: 'jp', type: 'all', unit: null, sort: 'north', base: '埼玉県', sel: null, photo: false, photoOK: false, gsiOK: false, s2OK: false, ruby: true, night: true,
   wq: '', wtype: 'all', wreg: null, wcountry: '', wfam: true, wdanger: false, wsort: 'north', wshow: 60};
 try { const s = JSON.parse(localStorage.getItem('sekaiisan-jp-v1') || '{}'); if (s.base && PREFS.some(p => p[0] === s.base)) st.base = s.base; if (typeof s.ruby === 'boolean') st.ruby = s.ruby; if (s.mode === 'w') st.mode = 'w'; } catch (e) {}
 const save = () => { try { localStorage.setItem('sekaiisan-jp-v1', JSON.stringify({base: st.base, ruby: st.ruby, mode: st.mode})); } catch (e) {} };
@@ -641,7 +645,7 @@ function renderWCard(w) {
     (c ? '<p class="desc">' + rb(c.desc) + '</p>' : '<p class="nodesc">くわしい説明はまだありません。Google Earthで景色を見たり、ウィキペディアで調べたりしてみよう。</p>') +
     distHtml(w.lat, w.lng) + nowHtml(w.lat, w.lng) + earthBtn(earthW(w)) +
     (c ? '<h3>ここを見よう</h3><ul class="look">' + c.look.map(t => '<li>' + rb(t) + '</li>').join('') + '</ul>' : '') +
-    '<button type="button" class="closer" id="closer">地図でこの場所に近づく</button>' +
+    '<button type="button" class="closer" id="closer">' + (st.photo && st.s2OK ? '衛星写真でこの場所に近づく' : '地図でこの場所に近づく') + '</button>' +
     '<p class="more"><a href="' + esc(mapsUrl(w.en)) + '" target="_blank" rel="noopener">Googleマップで見る</a><a href="' + esc(w.tr ? wiki('en', w.en) : wiki('ja', w.ja)) + '" target="_blank" rel="noopener">くわしく調べる（' + (w.tr ? '英語版' : '') + 'ウィキペディア）</a></p>' + pn(w.k);
 }
 function openCard() { $('#listView').hidden = true; $('#cardView').hidden = false; $('#panel').scrollTop = 0; }
@@ -732,7 +736,12 @@ function setPhoto(on) {
   if (!map) return;
   st.photo = on;
   $('#btnPhoto').setAttribute('aria-pressed', String(on));
-  if (on && !map.getSource('photo')) {
+  if (on && st.s2OK && !map.getSource('s2')) {
+    map.addSource('s2', {type: 'raster', tiles: [S2], tileSize: 256, minzoom: 0, maxzoom: 14});
+    map.addLayer({id: 's2', type: 'raster', source: 's2', minzoom: 3.6, paint: {'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3.6, 0, 4.8, 1]}}, 'base');
+  }
+  if (map.getLayer('s2')) map.setLayoutProperty('s2', 'visibility', on ? 'visible' : 'none');
+  if (on && st.gsiOK && !map.getSource('photo')) {
     map.addSource('photo', {type: 'raster', tiles: [PHOTO], tileSize: 256, minzoom: 5, maxzoom: 18, bounds: [122, 20, 154, 46]});
     map.addLayer({id: 'photo', type: 'raster', source: 'photo', minzoom: 4.6, paint: {'raster-opacity': ['interpolate', ['linear'], ['zoom'], 4.6, 0, 5.6, 1]}}, 'base');
   }
@@ -740,19 +749,23 @@ function setPhoto(on) {
   map.setPaintProperty('lines', 'line-color', on ? 'rgba(255,255,255,.55)' : '#b4a273');
   map.setPaintProperty('base', 'fill-opacity', on ? .18 : .5);
   setZoomClass();
-  $('#attrib').innerHTML = on ? '地図の形：Natural Earth ／ 航空写真：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>' : '地図の形：Natural Earth';
+  $('#attrib').innerHTML = '地図の形：Natural Earth' + (on && st.gsiOK ? ' ／ 日本の航空写真：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>' : '') +
+    (on && st.s2OK ? '<br>世界の衛星写真：<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless - https://s2maps.eu</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017)' : '');
 }
 function setNight(on) {
   st.night = on; $('#btnNight').setAttribute('aria-pressed', String(on));
   if (map && map.getLayer('night')) map.setLayoutProperty('night', 'visibility', on ? 'visible' : 'none');
 }
-async function probePhoto() {
+async function probe(url) {
   try {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
-    const r = await fetch(PHOTO.replace('{z}', 5).replace('{x}', 28).replace('{y}', 12), {mode: 'cors', signal: ctl.signal});
-    clearTimeout(t);
-    if (r.ok) { st.photoOK = true; $('#btnPhoto').hidden = false; if (ready) setPhoto(true); }
-  } catch (e) { /* 写真が使えない場所では、地球儀だけで動く */ }
+    const r = await fetch(url, {mode: 'cors', signal: ctl.signal}); clearTimeout(t); return r.ok;
+  } catch (e) { return false; }   /* 写真が使えない場所では、地球儀だけで動く */
+}
+async function probePhoto() {
+  const [g, s2] = await Promise.all([probe(PHOTO.replace('{z}', 5).replace('{x}', 28).replace('{y}', 12)), probe(S2.replace('{z}', 1).replace('{y}', 0).replace('{x}', 1))]);
+  st.gsiOK = g; st.s2OK = s2;
+  if (g || s2) { st.photoOK = true; $('#btnPhoto').hidden = false; if (ready) setPhoto(true); }
 }
 function pinImage(type) {
   const s = 64, c = document.createElement('canvas'); c.width = c.height = s;
@@ -827,7 +840,7 @@ function initMap() {
   map.on('zoom', setZoomClass);
   map.on('click', e => { const w = pickWorld(e.point, matchMedia('(pointer: coarse)').matches ? 18 : 10); if (w) select(w.k); });
   map.on('mousemove', e => { if (!ready) return; map.getCanvas().style.cursor = pickWorld(e.point, 8) ? 'pointer' : ''; });
-  map.on('error', e => { if (e && e.sourceId === 'photo') { if (!toast.p) toast('航空写真の一部を読みこめませんでした'); toast.p = 1; } });
+  map.on('error', e => { if (e && (e.sourceId === 'photo' || e.sourceId === 's2')) { if (!toast.p) toast('航空写真の一部を読みこめませんでした'); toast.p = 1; } });
   map.on('load', () => {
     ready = true; $('#loading').hidden = true; setZoomClass();
     if (st.photoOK) setPhoto(true);
@@ -883,7 +896,7 @@ document.addEventListener('click', e => {
   else if (t.id === 'back') closeCard();
   else if (t.id === 'prev') step(-1);
   else if (t.id === 'next') step(1);
-  else if (t.id === 'closer' && map && byW[st.sel]) { const w = byW[st.sel]; map.flyTo({center: [w.lng, w.lat], zoom: 6, duration: 1800}); }
+  else if (t.id === 'closer' && map && byW[st.sel]) { const w = byW[st.sel]; map.flyTo({center: [w.lng, w.lat], zoom: st.photo && st.s2OK ? (w.type === 'c' ? 12.5 : 9) : 6, duration: 2200}); }
   else if (t.id === 'btnJapan') fitJapan();
   else if (t.id === 'btnGlobe' && map) map.flyTo({center: [map.getCenter().lng, 25], zoom: globeZoom(), duration: 1800});
   else if (t.id === 'btnNight') setNight(!st.night);
