@@ -1,0 +1,39 @@
+name: Manabitane short video review
+on:
+  push:
+    branches: [video-production]
+    paths: ['video-production/**', '.github/workflows/video-production.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    if: github.ref == 'refs/heads/video-production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start free engines
+        run: |
+          docker run -d --name nemo -p 127.0.0.1:50022:50021 voicevox/voicevox_nemo_engine:cpu-latest
+          docker run -d --name voicevox -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest
+      - name: Install renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+          python -m pip install playwright pillow numpy
+          python -m playwright install --with-deps chromium
+      - name: Record and render review assets
+        run: python video-production/produce.py video-production/config.json --out review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sekaiisan-video-review
+          path: review/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reusable-video-system
+          path: video-production/
+          retention-days: 7

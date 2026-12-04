@@ -1,0 +1,257 @@
+{
+  "app": "世界遺産ちきゅうぎ",
+  "url": "https://manabitane.jp/sekaiisan/",
+  "brand": "まなびたね",
+  "background": "#07162d",
+  "accent": "#f4c76c",
+  "viewport": [
+    480,
+    740
+  ],
+  "voice": "nemo:女性2",
+  "target_seconds": 36,
+  "max_seconds": 40,
+  "expected_counts": [
+    27,
+    1273
+  ],
+  "count_selectors": [
+    "#tabJp small",
+    "#tabW small"
+  ],
+  "scenes": [
+    {
+      "key": "hook",
+      "seconds": 5,
+      "spoken": "地球儀をくるくる回して、世界遺産を探検しよう！",
+      "caption": [
+        "地球儀ひとつで、",
+        "世界を探検！"
+      ],
+      "tag": "01 / 地球を回す",
+      "view": "globe",
+      "actions": [
+        [
+          "click",
+          "#btnGlobe"
+        ],
+        [
+          "wait",
+          1.1
+        ],
+        [
+          "drag",
+          "#map",
+          0.78,
+          0.56,
+          0.23,
+          0.51,
+          0.95
+        ],
+        [
+          "click",
+          "#zin"
+        ],
+        [
+          "wait",
+          0.5
+        ],
+        [
+          "click",
+          "#zout"
+        ]
+      ]
+    },
+    {
+      "key": "count",
+      "seconds": 6,
+      "spoken": "日本の世界遺産、二十七件。そして、世界の千二百七十三件を収録。",
+      "caption": [
+        "日本 27件",
+        "世界 1,273件"
+      ],
+      "tag": "02 / 日本から世界へ",
+      "actions": [
+        [
+          "click",
+          "#tabJp"
+        ],
+        [
+          "click",
+          "#btnJapan"
+        ],
+        [
+          "wait",
+          1.4
+        ],
+        [
+          "click",
+          "#tabW"
+        ],
+        [
+          "wait",
+          0.6
+        ],
+        [
+          "ifpressed",
+          "[data-wfam]",
+          true
+        ],
+        [
+          "wait",
+          1.1
+        ]
+      ]
+    },
+    {
+      "key": "details",
+      "seconds": 6,
+      "spoken": "気になる場所をタップすると、歴史や自然のひみつが分かるよ。",
+      "caption": [
+        "ふりがな付きで",
+        "歴史や自然を学べる！"
+      ],
+      "tag": "03 / 遺産をさがす",
+      "actions": [
+        [
+          "fill",
+          "#wq",
+          "ピラミッド"
+        ],
+        [
+          "wait",
+          0.6
+        ],
+        [
+          "pick",
+          "ピラミッド"
+        ],
+        [
+          "assert",
+          "#cardView .desc"
+        ],
+        [
+          "wait",
+          1.8
+        ],
+        [
+          "scroll",
+          "#cardView .desc"
+        ]
+      ]
+    },
+    {
+      "key": "distance",
+      "seconds": 6,
+      "spoken": "日本からどれくらい離れているのかも、ひと目で分かる。",
+      "caption": [
+        "日本から",
+        "何 km？"
+      ],
+      "tag": "04 / 地球の距離",
+      "actions": [
+        [
+          "click",
+          "#back"
+        ],
+        [
+          "fill",
+          "#wq",
+          "マチュピチュ"
+        ],
+        [
+          "wait",
+          0.6
+        ],
+        [
+          "pick",
+          "マチュピチュ"
+        ],
+        [
+          "assert",
+          "#cardView .dist .big"
+        ],
+        [
+          "wait",
+          2
+        ],
+        [
+          "scroll",
+          "#cardView .dist"
+        ]
+      ]
+    },
+    {
+      "key": "sun",
+      "seconds": 6,
+      "spoken": "世界の昼と夜、太陽の高さまで調べられるんです。",
+      "caption": [
+        "社会だけじゃない！",
+        "理科の学習にも。"
+      ],
+      "tag": "05 / 昼と夜のひみつ",
+      "actions": [
+        [
+          "scroll",
+          "#cardView .now"
+        ],
+        [
+          "ifpressed",
+          "#btnNight",
+          true
+        ],
+        [
+          "wait",
+          1
+        ],
+        [
+          "ifpressed",
+          "#btnNight",
+          false
+        ],
+        [
+          "wait",
+          1.2
+        ],
+        [
+          "assert",
+          "#cardView .now"
+        ]
+      ]
+    },
+    {
+      "key": "end",
+      "seconds": 7,
+      "spoken": "小学校の先生が作った、世界遺産ちきゅうぎ。まなびたね。",
+      "caption": [
+        "世界遺産",
+        "ちきゅうぎ"
+      ],
+      "tag": "06 / 無料で学ぼう",
+      "view": "globe",
+      "actions": [
+        [
+          "click",
+          "#tabJp"
+        ],
+        [
+          "click",
+          "#btnGlobe"
+        ],
+        [
+          "wait",
+          1.6
+        ],
+        [
+          "drag",
+          "#map",
+          0.73,
+          0.52,
+          0.38,
+          0.52,
+          1.6
+        ]
+      ]
+    }
+  ]
+}
