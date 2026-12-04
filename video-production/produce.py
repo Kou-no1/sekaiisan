@@ -28,7 +28,7 @@ def resolve(base,name):
     sp=voice_list(base)
     found=[s for s in sp if norm(s["name"])==norm(name)]
     if not found:raise RuntimeError("speaker unavailable: "+name+" / "+str([s["name"] for s in sp]))
-    styles=[s for s in found[0]["styles"] if s.get("type","talk")=="talk"]
+    styles=[s for s in found[0]["styles"] if s.get("type","talk") in ("talk","streaming_talk")]
     if not styles:raise RuntimeError("no talk styles: "+name+" "+json.dumps(found[0]["styles"],ensure_ascii=False))
     return next((s for s in styles if s["name"] in ["ノーマル","通常","ふつう","normal"]),styles[0])
 def voice_spec(v):
