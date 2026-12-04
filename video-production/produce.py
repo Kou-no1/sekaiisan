@@ -18,18 +18,18 @@ def req(url,body=None,headers=None):
 def normalize(raw,dst):
     src=dst.with_suffix(".raw.wav");src.write_bytes(raw)
     run("ffmpeg","-v","error","-y","-i",src,"-af","loudnorm=I=-17:TP=-2:LRA=7","-ar","48000","-ac","1","-c:a","pcm_s16le",dst);src.unlink()
-def norm(s):return unicodedata.normalize("NFKC",s)
+def norm(s):return unicodedata.normalize("NFKC",s).replace("女性","女声").replace("男性","男声").replace(" ","")
 def voice_list(base):
-    for _ in range(30):
+    for _ in range(12):
         try:return json.loads(req(base+"/speakers"))
-        except Exception:time.sleep(2)
+        except Exception:time.sleep(1)
     raise RuntimeError("engine unavailable: "+base)
 def resolve(base,name):
     sp=voice_list(base)
     found=[s for s in sp if norm(s["name"])==norm(name)]
     if not found:raise RuntimeError("speaker unavailable: "+name+" / "+str([s["name"] for s in sp]))
     styles=[s for s in found[0]["styles"] if s.get("type","talk")=="talk"]
-    if not styles:raise RuntimeError("no talk styles: "+name)
+    if not styles:raise RuntimeError("no talk styles: "+name+" "+json.dumps(found[0]["styles"],ensure_ascii=False))
     return next((s for s in styles if s["name"] in ["ノーマル","通常","ふつう","normal"]),styles[0])
 def voice_spec(v):
     kind,name=v.split(":",1)

@@ -7,7 +7,7 @@ Python 3.11+, FFmpeg/FFprobe, Noto Sans CJK JP, Playwright Chromium, Pillow, Num
 ```
 pip install playwright pillow numpy
 python -m playwright install chromium
-docker run -d -p 127.0.0.1:50022:50021 voicevox/voicevox_nemo_engine:cpu-latest
+docker run -d -p 127.0.0.1:50022:50121 voicevox/voicevox_nemo_engine:cpu-latest --port 50121
 docker run -d -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest
 python video-production/produce.py video-production/config.json --samples-only
 python video-production/produce.py video-production/config.json --voice "nemo:女性2" --out review

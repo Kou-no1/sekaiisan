@@ -15,8 +15,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Start free engines
         run: |
-          docker run -d --name nemo -p 127.0.0.1:50022:50021 voicevox/voicevox_nemo_engine:cpu-latest
+          docker run -d --name nemo -p 127.0.0.1:50022:50121 voicevox/voicevox_nemo_engine:cpu-latest --port 50121
           docker run -d --name voicevox -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:50022/speakers > /tmp/nemo-speakers.json && break; sleep 2; done
+          docker logs nemo --tail 20
+          python -c 'import json; print([(x["name"],x["styles"]) for x in json.load(open("/tmp/nemo-speakers.json"))])' || true
       - name: Install renderer
         run: |
           sudo apt-get update -qq
