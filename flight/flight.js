@@ -1,8 +1,41 @@
-/* Earth Flight 1.3.0 — original Manabitane experience. */
+/* Earth Flight 1.4.0 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.3.0";
+  const VERSION="1.4.0";
+  // Art is only presented as available when its image has actually loaded.
+  const RECONSTRUCTIONS=Object.freeze({
+  "w-86": {
+    "src": "flight/assets/reconstructions/w-86.webp",
+    "title": "クフ王の大ピラミッド",
+    "alt": "白い石灰岩でおおわれた大ピラミッドと古代エジプトの景観を想像して描いた教材用イラスト",
+    "width": 1536,
+    "height": 1024,
+    "credit": "まなびたね / GPT Images",
+    "sha256": "8b16a08604afefa17f5303a0514c8fa657dc6b3100385c11c9d780f64f178e47",
+    "notes": "白い石灰岩の外装は史料に基づきます。周辺の景観、建物の細部、作業場、人々の様子、光は推定・演出です。学術的な復元図ではありません。",
+    "reference": "https://egymonuments.gov.eg/monuments/the-great-pyramid/"
+  }
+});
+  function reconstructionFor(key,enabled=true){return enabled&&Object.hasOwn(RECONSTRUCTIONS,key)?RECONSTRUCTIONS[key]:null;}
+  function validLocalArt(file){return !!file&&["image/jpeg","image/png","image/webp"].includes(file.type)&&Number.isFinite(file.size)&&file.size>0&&file.size<=12*1024*1024;}
+  // Original Earth Flight theme; no third-party music or downloaded audio.
+  const SCORE=Object.freeze({
+    cross:{bpm:84,chords:[[48,55,60,64],[45,52,57,60],[41,48,53,57],[43,50,55,62]],motif:[[67,69,72,76],[76,74,72,69],[65,69,72,74],[67,71,74,72]],wind:.11,energy:1},
+    approach:{bpm:92,chords:[[48,55,60,64],[43,50,55,59],[45,52,57,60],[41,48,53,60]],motif:[[72,76,79,76],[74,79,83,79],[76,81,84,81],[77,81,84,79]],wind:.07,energy:1.12},
+    view:{bpm:72,chords:[[48,55,60,64],[47,55,59,62],[45,52,57,60],[41,48,53,60]],motif:[[76,null,74,72],[71,null,74,79],[76,null,72,69],[72,null,69,65]],wind:.035,energy:.72},
+    night:{bpm:68,chords:[[45,52,57,60],[41,48,53,57],[48,55,60,64],[43,50,55,62]],motif:[[76,null,72,null],[72,null,69,null],[79,null,76,null],[74,null,67,null]],wind:.02,energy:.58}
+  });
+  function scorePlan(stage,bar){
+    const theme=SCORE[stage]||SCORE.cross,i=((Math.trunc(bar||0)%4)+4)%4,beat=60/theme.bpm,notes=[];
+    const add=(midi,offset,beats,velocity,kind)=>notes.push({midi,offset:offset*beat,duration:beats*beat,velocity:velocity*theme.energy,kind});
+    theme.chords[i].forEach((midi,j)=>add(midi,0,4.1,j===0?.19:.11,"pad"));
+    theme.motif[i].forEach((midi,j)=>{if(midi!==null)add(midi,j,stage==="approach"?1.3:1.8,.15,"bell");});
+    if(stage==="cross"||stage==="approach"){
+      for(let j=0;j<8;j++)add(theme.chords[i][j%4]+12,j*.5,.62,j%2===0?.075:.045,"pluck");
+    }
+    return {seconds:4*beat,wind:theme.wind,notes};
+  }
   const TIME=Object.freeze({
   "w-86": {
     "title": "ギザのピラミッド",
@@ -334,24 +367,67 @@
       return {visits:Object.fromEntries(Object.entries(p.visits||{}).filter(([k,v])=>known.has(k)&&v&&typeof v.date==="string").map(([k,v])=>[k,{date:v.date}])),completed:Object.fromEntries(Object.entries(p.completed||{}).filter(([k,v])=>ROUTES.some(r=>r.id===k&&k!=="free")&&Number.isInteger(v)&&v>0))};
     }catch(e){return {visits:{},completed:{}};}
   }
-  function makeSound(){
-    let ctx=null,gain=null,osc=[],noise=null;
-    function start(){
+  function makeSound(env=typeof window!=="undefined"?window:null){
+    let ctx=null,master=null,windGain=null,noise=null,timer=0,active=false,stage="cross",bar=0,next=0,ducked=false;
+    const voices=new Set();
+    const clock=()=>ctx?.currentTime||0;
+    function level(){if(master&&ctx)master.gain.setTargetAtTime(active?(ducked?.095:.27):0,clock(),.14);}
+    function arm(){
       try{
+        if(!env)return false;
         if(!ctx){
-          const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;
-          ctx=new A();gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination);
-          [130.81,196,261.63,329.63].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=f;g.gain.value=[.17,.12,.07,.04][i];o.connect(g).connect(gain);o.start();osc.push(o);});
+          const A=env.AudioContext||env.webkitAudioContext;if(!A)return false;
+          ctx=new A();master=ctx.createGain();master.gain.value=0;
+          const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;limiter.ratio.value=5;master.connect(limiter).connect(ctx.destination);
+          windGain=ctx.createGain();windGain.gain.value=0;windGain.connect(master);
           const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),a=b.getChannelData(0);let prev=0;
-          for(let i=0;i<a.length;i++){prev=(prev+Math.random()*.06-.03)*.98;a[i]=prev;}
-          noise=ctx.createBufferSource();noise.buffer=b;noise.loop=true;const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=430;noise.connect(filter).connect(gain);noise.start();
+          for(let i=0;i<a.length;i++){prev=(prev+(Math.random()-.5)*.06)*.985;a[i]=prev;}
+          noise=ctx.createBufferSource();noise.buffer=b;noise.loop=true;
+          const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=450;noise.connect(f).connect(windGain);noise.start();
         }
-        ctx.resume().catch(()=>{});gain.gain.setTargetAtTime(.22,ctx.currentTime,.6);return true;
-      }catch(e){return false;}
+        if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+        return true;
+      }catch(e){close();return false;}
     }
-    function quiet(){if(ctx&&gain)gain.gain.setTargetAtTime(0,ctx.currentTime,.13);}
-    function close(){if(ctx){const old=ctx;ctx=null;gain=null;osc=[];noise=null;old.close().catch(()=>{});}}
-    return {start,quiet,close};
+    function play(n,start){
+      if(!ctx||!master)return;
+      const when=start+n.offset,stop=when+n.duration,osc=ctx.createOscillator(),g=ctx.createGain();
+      osc.type=n.kind==="pad"?"triangle":"sine";osc.frequency.value=440*Math.pow(2,(n.midi-69)/12);
+      const attack=n.kind==="pad"?.45:.025,release=n.kind==="pad"?.5:.15;
+      g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(Math.max(.0002,n.velocity),when+Math.min(attack,n.duration*.35));
+      g.gain.exponentialRampToValueAtTime(.0001,Math.max(when+.05,stop+release));
+      osc.connect(g).connect(master);voices.add(osc);
+      osc.onended=()=>{voices.delete(osc);try{osc.disconnect();g.disconnect();}catch(e){}};
+      osc.start(when);osc.stop(stop+release+.03);
+    }
+    function tick(){
+      if(!active||!ctx||ctx.state!=="running")return;
+      const now=clock();if(next<now-.1)next=now+.05;
+      if(next<=now+.25){
+        const plan=scorePlan(stage,bar++);
+        windGain.gain.setTargetAtTime(plan.wind,next,.35);
+        for(const n of plan.notes)play(n,next);
+        next+=plan.seconds;
+      }
+    }
+    function start(phase="cross"){
+      if(!arm())return false;
+      stage=Object.hasOwn(SCORE,phase)?phase:"cross";
+      if(!active){active=true;bar=0;next=clock()+.07;level();tick();timer=env.setInterval(tick,90);}
+      else level();
+      return true;
+    }
+    function duck(on){ducked=!!on;level();}
+    function quiet(){
+      if(timer&&env)env.clearInterval(timer);timer=0;active=false;level();
+      if(ctx){try{windGain?.gain.setTargetAtTime(0,clock(),.1);}catch(e){}
+        for(const o of voices){try{o.stop(clock()+.22);}catch(e){}}
+      }
+    }
+    function close(){
+      quiet();if(ctx){const old=ctx;ctx=null;master=null;windGain=null;noise=null;voices.clear();ducked=false;old.close().catch(()=>{});}
+    }
+    return {arm,start,duck,quiet,close};
   }
   function mount(api){
     const wrap=document.querySelector(".mapwrap"),mapEl=document.getElementById("map"),panel=document.getElementById("panel"),entry=document.getElementById("ef-entry");
@@ -361,7 +437,44 @@
     let map=null,snapshot=null,mode="closed",route=null,stops=[],index=0,phases=[],phaseIndex=0,remaining=0,startedAt=0,timer=0,token=0,paused=false,manualSkip=false,visitedThisTrip=new Set(),lastFocus=null,freeCount=12,fullOwned=false;
     let gentle=matchMedia("(prefers-reduced-motion: reduce)").matches,soundOn=false,terrainOn=false,terrainActive=false,terrainFailed=false,photoOn=true,narrationOn=false;
     const sound=makeSound();
-    const images=new Map();
+    const images=new Map(),localArt=new Map(),artErrors=new Map();
+    function discardLocalArt(){for(const url of localArt.values())URL.revokeObjectURL(url);localArt.clear();artErrors.clear();}
+    function musicStage(){return route?.night?"night":phases[phaseIndex]?.id||"view";}
+    function previewLocalArt(key,file){
+      if(!validLocalArt(file)){artErrors.set(key,"PNG・JPEG・WebPの12MB以下の画像を選んでね。");renderTime();return;}
+      const url=URL.createObjectURL(file),image=new Image();
+      image.onload=()=>{
+        if(mode!=="time"||stops[index]?.key!==key){URL.revokeObjectURL(url);return;}
+        const old=localArt.get(key);if(old)URL.revokeObjectURL(old);
+        localArt.set(key,url);artErrors.delete(key);renderTime();
+      };
+      image.onerror=()=>{URL.revokeObjectURL(url);if(mode==="time"&&stops[index]?.key===key){artErrors.set(key,"画像を開けませんでした。");renderTime();}};
+      image.src=url;
+    }
+    function appendReconstruction(main,key){
+      const art=reconstructionFor(key,photoOn);
+      if(!art)return;
+      const local=localArt.get(key),frame=el("figure","ef-reconstruction");
+      const badge=el("div","ef-time-tag ef-reconstruction-tag",local?"端末の画像｜内容は未検証":"AI生成の歴史再現イラスト｜実写ではない");
+      frame.append(badge);
+      const area=el("div","ef-time-image ef-reconstruction-image");
+      area.classList.toggle("is-zoomed",timeZoom);
+      const img=el("img","");img.alt=local?"端末から選んだ画像":art.alt;img.decoding="async";
+      const status=el("p","ef-note","再現画を読み込んでいます…");area.append(status);
+      const controls=el("div","ef-time-image-tools"),zoom=button(timeZoom?"元の大きさ":"2倍で見る","time-zoom");
+      zoom.setAttribute("aria-pressed",String(timeZoom));zoom.disabled=true;controls.append(zoom);
+      if(local)controls.append(button("端末の画像を外す","art-clear",key));
+      const note=el("figcaption","ef-reconstruction-note");
+      note.append(el("strong","",local?"端末からの試し表示":"再現画を見るときの約束"),el("p","",local?"選んだ画像はこの端末内でだけ表示し、外部には送信しません。教材として使用する前に内容を確認してください。":art.notes),link("外装についての資料",art.reference));
+      img.onload=()=>{area.replaceChildren(img);zoom.disabled=false;};
+      img.onerror=()=>{status.textContent=local?"端末の画像を開けませんでした。":"再現画のファイルがまだ配置されていません。歴史解説はこのまま読めます。";};
+      img.src=local||art.src;
+      frame.append(area,controls,note);
+      const details=el("details","ef-art-import");details.append(el("summary","","先生用｜端末の再現素材を試す"));
+      const label=el("label","ef-art-label","画像を選択（外部送信・保存なし）");const input=el("input","");input.type="file";input.accept="image/png,image/jpeg,image/webp";input.setAttribute("aria-label","歴史再現画を端末から選ぶ");input.addEventListener("change",()=>{if(input.files?.[0])previewLocalArt(key,input.files[0]);});label.append(input);details.append(label);
+      if(artErrors.has(key)){const e=el("p","ef-note",artErrors.get(key));e.setAttribute("role","status");details.open=true;details.append(e);}
+      frame.append(details);main.append(frame);
+    }
     let sceneKey="",currentSpeech=null;
     function warm(scene){
       if(!scene)return null;
@@ -373,15 +486,15 @@
       return item;
     }
     function voice(){try{return window.speechSynthesis?.getVoices().find(v=>v.lang.toLowerCase().startsWith("ja")&&v.localService===true)||null;}catch(e){return null;}}
-    function stopNarration(){if(currentSpeech){try{window.speechSynthesis.cancel();}catch(e){}currentSpeech=null;}}
+    function stopNarration(){if(currentSpeech){currentSpeech=null;try{window.speechSynthesis.cancel();}catch(e){}}sound.duck(false);}
     function narrate(site){
       if(!narrationOn||!site)return;
       stopNarration();const v=voice();
       if(!v||!window.SpeechSynthesisUtterance){$("[data-ef-voice-note]").textContent="日本語の端末内音声がないため、字幕で案内します。";return;}
       try{const u=new SpeechSynthesisUtterance(guideFor(site,!!route.night).spoken);u.voice=v;u.lang="ja-JP";u.rate=.94;u.volume=.85;
-        u.onend=()=>{if(currentSpeech===u)currentSpeech=null;};u.onerror=()=>{if(currentSpeech===u){currentSpeech=null;$("[data-ef-voice-note]").textContent="音声を再生できないため、字幕で案内します。";}};
-        currentSpeech=u;window.speechSynthesis.speak(u);
-      }catch(e){$("[data-ef-voice-note]").textContent="音声を再生できないため、字幕で案内します。";}
+        u.onend=()=>{if(currentSpeech===u){currentSpeech=null;sound.duck(false);}};u.onerror=()=>{if(currentSpeech===u){currentSpeech=null;sound.duck(false);$("[data-ef-voice-note]").textContent="音声を再生できないため、字幕で案内します。";}};
+        currentSpeech=u;sound.duck(true);window.speechSynthesis.speak(u);
+      }catch(e){stopNarration();$("[data-ef-voice-note]").textContent="音声を再生できないため、字幕で案内します。";}
     }
     function clearScene(){
       const layer=$("[data-ef-scene]");layer.hidden=true;layer.replaceChildren();sceneKey="";
@@ -415,10 +528,10 @@
     const root=document.createElement("div");root.id="ef-root";root.hidden=true;
     root.innerHTML=`<div class="ef-scene" data-ef-scene hidden></div><div class="ef-cloud" aria-hidden="true"></div><div class="ef-vignette" aria-hidden="true"></div>
     <header class="ef-head"><div class="ef-brand"><span class="ef-kicker">MANABITANE · EARTH FLIGHT</span><span class="ef-brand-name">地球の翼</span></div><div class="ef-top-actions"><button type="button" data-ef="full">全画面</button><button type="button" data-ef="exit" aria-label="フライトを閉じて地球儀へ戻る">とじる ×</button></div></header>
-    <section class="ef-sheet" data-ef-view="lobby"><div class="ef-hero"><div class="ef-kicker">THE WORLD IS YOUR CLASSROOM</div><h2 id="ef-title">地球を、飛ぼう。</h2><p>空から見る世界遺産。きみだけの旅に出発しよう。</p></div><div class="ef-options"><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="sound" aria-pressed="false">音：OFF</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF（試験）</button><button type="button" data-ef="photos" aria-pressed="true">絶景写真：ON</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button><button type="button" data-ef="passport">地球のパスポート <span data-ef-count></span></button></div><div class="ef-routes" data-ef-routes></div><p class="ef-note">地球儀・衛星写真と、実際に撮影された風景写真をつないだ空の旅。写真は静止画を動かす演出です。読み込めない場合は地図で飛行します。</p><button type="button" data-ef="sources">写真の出典・ライセンス</button></section>
+    <section class="ef-sheet" data-ef-view="lobby"><div class="ef-hero"><div class="ef-kicker">THE WORLD IS YOUR CLASSROOM</div><h2 id="ef-title">地球を、飛ぼう。</h2><p>空から見る世界遺産。きみだけの旅に出発しよう。</p></div><div class="ef-options"><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="sound" aria-pressed="false">音楽：OFF</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF（試験）</button><button type="button" data-ef="photos" aria-pressed="true">絶景写真：ON</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button><button type="button" data-ef="passport">地球のパスポート <span data-ef-count></span></button></div><div class="ef-routes" data-ef-routes></div><p class="ef-note">地球儀・衛星写真と、実際に撮影された風景写真をつないだ空の旅。写真は静止画を動かす演出です。読み込めない場合は地図で飛行します。</p><button type="button" data-ef="sources">写真の出典・ライセンス</button></section>
     <section class="ef-sheet" data-ef-view="sources" hidden><button type="button" data-ef="lobby">← コースへ</button><h2>写真の出典</h2><p class="ef-note">すべて実際の写真です。Wikimedia Commonsの原本と各ライセンスを掲載します。アプリ上では表示範囲の切り取り・拡大・移動を行います。写真は個別の原ライセンスに従います。</p><div data-ef-source-list></div></section><section class="ef-sheet" data-ef-view="free" hidden><button type="button" data-ef="lobby">← コースへ</button><h2>どこへ飛ぶ？</h2><label class="ef-search">世界遺産・国の名前<input type="search" data-ef-search placeholder="例：富士山、ペルー" autocomplete="off"></label><p class="ef-note" data-ef-resultcount></p><div class="ef-free-list" data-ef-results></div><button type="button" data-ef="more">もっと見る</button></section>
     <section class="ef-sheet" data-ef-view="passport" hidden><button type="button" data-ef="lobby">← コースへ</button><div class="ef-kicker">MY EARTH PASSPORT</div><h2>地球のパスポート</h2><div data-ef-passport></div></section>
-    <section class="ef-flight" data-ef-view="flying" hidden><div class="ef-hud"><div class="ef-kicker" data-ef-course></div><div class="ef-progress-row"><progress data-ef-progress max="1" value="0" aria-label="フライトの進み具合"></progress><span data-ef-step></span></div></div><div class="ef-caption" aria-live="polite"><div class="ef-location" data-ef-country></div><h2 data-ef-name></h2><p data-ef-status></p><p data-ef-observation class="ef-observation" hidden></p><div data-ef-voice-note class="ef-medium"></div><div data-ef-medium class="ef-medium"></div><div data-ef-photo-credit class="ef-photo-credit" hidden></div><a data-ef-terrain-credit hidden class="ef-terrain-credit" href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener noreferrer">立体地形：© Mapterhorn・各標高データ提供元</a></div><div class="ef-controls"><button type="button" data-ef="lobby">コース</button><button type="button" data-ef="pause">一時停止</button><button type="button" data-ef="next">次へ</button><button type="button" data-ef="sound" aria-pressed="false">音：OFF</button><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button></div></section>
+    <section class="ef-flight" data-ef-view="flying" hidden><div class="ef-hud"><div class="ef-kicker" data-ef-course></div><div class="ef-progress-row"><progress data-ef-progress max="1" value="0" aria-label="フライトの進み具合"></progress><span data-ef-step></span></div></div><div class="ef-caption" aria-live="polite"><div class="ef-location" data-ef-country></div><h2 data-ef-name></h2><p data-ef-status></p><p data-ef-observation class="ef-observation" hidden></p><div data-ef-voice-note class="ef-medium"></div><div data-ef-medium class="ef-medium"></div><div data-ef-photo-credit class="ef-photo-credit" hidden></div><a data-ef-terrain-credit hidden class="ef-terrain-credit" href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener noreferrer">立体地形：© Mapterhorn・各標高データ提供元</a></div><div class="ef-controls"><button type="button" data-ef="lobby">コース</button><button type="button" data-ef="pause">一時停止</button><button type="button" data-ef="next">次へ</button><button type="button" data-ef="sound" aria-pressed="false">音楽：OFF</button><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button></div></section>
     <section class="ef-sheet ef-time" data-ef-view="time" hidden><div data-ef-time-content></div></section><section class="ef-sheet ef-arrival" data-ef-view="done" hidden><div class="ef-kicker">WELCOME BACK</div><h2>おかえりなさい。</h2><p data-ef-summary></p><div class="ef-arrivals" data-ef-arrivals></div><div class="ef-options"><button type="button" data-ef="lobby">次の旅を選ぶ</button><button type="button" data-ef="passport">パスポートを見る</button><button type="button" data-ef="exit">地球儀へ戻る</button></div></section>`;
     wrap.appendChild(root);
     const $=s=>root.querySelector(s),$$=s=>Array.from(root.querySelectorAll(s));
@@ -426,7 +539,7 @@
     const button=(label,action,key)=>{const b=el("button","",label);b.type="button";b.dataset.ef=action;if(key)b.dataset.efKey=key;return b;};
     function syncOptions(){
       $$('[data-ef="gentle"]').forEach(b=>{b.setAttribute("aria-pressed",String(gentle));b.textContent=gentle?"動き：ひかえめ":"動きをおさえる";});
-      $$('[data-ef="sound"]').forEach(b=>{b.setAttribute("aria-pressed",String(soundOn));b.textContent=soundOn?"音：ON":"音：OFF";});
+      $$('[data-ef="sound"]').forEach(b=>{b.setAttribute("aria-pressed",String(soundOn));b.textContent=soundOn?"音楽：ON":"音楽：OFF";});
       $$("[data-ef=terrain]").forEach(b=>{b.setAttribute("aria-pressed",String(terrainOn));b.textContent=terrainFailed?"3D地形：利用不可":terrainOn?"3D地形：ON（試験）":"3D地形：OFF（試験）";b.disabled=terrainFailed||gentle;});
       $$('[data-ef="photos"]').forEach(b=>{b.setAttribute("aria-pressed",String(photoOn));b.textContent="絶景写真："+(photoOn?"ON":"OFF");});
       $$('[data-ef="narration"]').forEach(b=>{b.setAttribute("aria-pressed",String(narrationOn));b.textContent="音声ガイド："+(narrationOn?"ON":"OFF");});
@@ -487,8 +600,9 @@
       const main=el("section","ef-time-main");
       if(timeTab==="then"){
         main.append(el("div","ef-time-tag","歴史の手がかり｜文章による案内"),el("h3","",t.period+"へ"),el("p","ef-time-story",t.then));
+        appendReconstruction(main,s.key);
         const fact=el("div","ef-time-fact");fact.append(el("h4","","資料からわかること"));const ul=el("ul","");t.facts.forEach(f=>ul.append(el("li","",f)));fact.append(ul);
-        const unknown=el("div","ef-time-unknown");unknown.append(el("h4","","まだわからないこと"),el("p","",t.unknown));main.append(fact,unknown,el("p","ef-note","建造時の実写はありません。再現イラストは資料に基づく推定として、今後追加します。"));
+        const unknown=el("div","ef-time-unknown");unknown.append(el("h4","","まだわからないこと"),el("p","",t.unknown));main.append(fact,unknown,el("p","ef-note","建造時の実写はありません。AI再現イラストは資料を手がかりにしたイメージで、史実の証拠ではありません。"));
       }else{
         const image=timeImage(s.key,timeTab,photoOn);
         const archive=timeTab==="archive";
@@ -574,7 +688,7 @@
     function cancelTrip(){stopPhase();clearScene();setRelief(false);timeSeen.clear();timeAnswer=null;timeZoom=false;paused=false;phases=[];phaseIndex=0;remaining=0;manualSkip=false;visitedThisTrip.clear();$('[data-ef="pause"]').textContent="一時停止";}
     function close(){
       if(mode==="closed")return;
-      cancelTrip();sound.close();map.off("error",terrainError);try{if(map.getSource("ef-dem"))map.removeSource("ef-dem");}catch(e){}mode="closed";root.hidden=true;wrap.classList.remove("ef-active","ef-gentle");wrap.removeAttribute("role");wrap.removeAttribute("aria-modal");wrap.setAttribute("aria-label","地球儀");
+      cancelTrip();sound.close();discardLocalArt();map.off("error",terrainError);try{if(map.getSource("ef-dem"))map.removeSource("ef-dem");}catch(e){}mode="closed";root.hidden=true;wrap.classList.remove("ef-active","ef-gentle");wrap.removeAttribute("role");wrap.removeAttribute("aria-modal");wrap.setAttribute("aria-label","地球儀");
       panel.inert=snapshot.panelInert;mapEl.inert=snapshot.mapInert;
       snapshot.layers.forEach(([k,v])=>{if(map.getLayer(k))map.setLayoutProperty(k,"visibility",v);});
       api.setPhoto(snapshot.photo);api.setNight(snapshot.night);
@@ -620,7 +734,7 @@
       }else clearScene();
       root.classList.remove("ef-scene-paused");
       root.classList.toggle("ef-crossing",ph.id==="cross"&&!gentle&&!route.night);
-      if(soundOn&&!sound.start()){soundOn=false;syncOptions();}
+      if(soundOn&&!sound.start(musicStage())){soundOn=false;syncOptions();}
       const id=++token;startedAt=performance.now();const ms=Math.max(0,remaining);
       try{if(gentle){map.jumpTo(ph.camera);}else{map[ph.method]({...ph.camera,duration:ms,essential:false});}}catch(e){try{map.jumpTo({...ph.camera,pitch:0,bearing:0});}catch(e2){api.message("地球儀の表示を続けられませんでした");close();return;}}
       timer=setTimeout(()=>{if(id!==token||paused||mode!=="flying")return;map.stop();root.classList.remove("ef-crossing");
@@ -655,6 +769,7 @@
       case "time-revisit":revisitTime(k);break;
       case "time-tab":if(mode==="time"&&["now","archive","then"].includes(k)){timeTab=k;timeZoom=false;renderTime();$('[data-ef="time-tab"][data-ef-key="'+k+'"]')?.focus({preventScroll:true});}break;
       case "time-zoom":if(mode==="time"){timeZoom=!timeZoom;renderTime();$('[data-ef="time-zoom"]')?.focus({preventScroll:true});}break;
+      case "art-clear":if(mode==="time"&&localArt.has(k)){URL.revokeObjectURL(localArt.get(k));localArt.delete(k);renderTime();}break;
       case "time-answer":if(mode==="time"){const s=stops[index],n=Number(k);if(s&&TIME[s.key]&&Number.isInteger(n)&&n>=0&&n<TIME[s.key].choices.length&&!Object.hasOwn(timeStamps,s.key)){timeAnswer=n;if(timeCheck(s.key,n)){timeStamps[s.key]=new Date().toISOString();persistTime();}renderTime();const f=$('[data-ef="time-answer"][data-ef-key="'+n+'"]');if(f&&!f.disabled)f.focus({preventScroll:true});else $('[data-ef="time-next"]')?.focus({preventScroll:true});}}break;
       case "time-next":nextTime();break;
       case "photos":photoOn=!photoOn;syncOptions();if(mode==="lobby")renderRoutes();break;
@@ -666,7 +781,7 @@
       case "pause":pause();break;
       case "next":skip();break;
       case "terrain":if(!terrainFailed&&!gentle){terrainOn=!terrainOn;syncOptions();if(mode==="flying")applyRelief();}break;
-      case "sound":soundOn=!soundOn;if(!soundOn)sound.quiet();else if(mode==="flying"&&!paused&&!sound.start())soundOn=false;syncOptions();break;
+      case "sound":soundOn=!soundOn;if(!soundOn)sound.quiet();else if(!sound.arm())soundOn=false;else if(mode==="flying"&&!paused&&!sound.start(musicStage()))soundOn=false;syncOptions();break;
       case "gentle":gentle=!gentle;if(gentle)setRelief(false);syncOptions();if(mode==="flying"){const wasPaused=paused;stopPhase();const s=stops[index];phases=cameraPlan(s,api.hasPhoto(s),!!route.night,gentle,api.globeZoom());remaining=phases[phaseIndex].ms;if(!wasPaused)runPhase();}else if(mode==="lobby")renderRoutes();break;
       }
     });
@@ -684,7 +799,7 @@
     syncOptions();
     return {active:()=>mode!=="closed",close};
   }
-  return {VERSION,ROUTES,SCENES,COVERS,TIME,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,readPassport,mount,validSite};
+  return {VERSION,ROUTES,SCENES,COVERS,TIME,RECONSTRUCTIONS,reconstructionFor,validLocalArt,SCORE,scorePlan,makeSound,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,readPassport,mount,validSite};
 })();
   if(typeof module==='object'&&module.exports)module.exports=lib;
   else root.EarthFlight=lib;

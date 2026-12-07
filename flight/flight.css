@@ -90,3 +90,19 @@
 #ef-root .ef-time-stamp.is-earned{border:2px solid #f0cf90;background:#3e342d;color:#ffe4a7}
 .ef-time-stamp-code{font-size:10px;letter-spacing:.11em;font-weight:800}.ef-time-stamp span:last-child{font-size:12px}
 @media(max-width:600px){.ef-time-tabs{gap:5px}.ef-time-main,.ef-time-mission{padding:13px}.ef-time-tabs strong{font-size:14px}.ef-time-tabs span{font-size:10px}.ef-time-actions button{flex:1;min-width:0!important}.ef-time-fact,.ef-time-unknown{padding:12px}.ef-time-image{height:clamp(180px,37vh,310px)}}
+
+/* v1.4: museum-grade reconstruction station (opt-in local preview) */
+.ef-reconstruction{margin:18px 0 24px;padding:clamp(10px,2vw,18px);background:#101e2f;border:1px solid #d8b77e66;border-radius:14px}
+.ef-reconstruction-tag{margin:0 0 10px;white-space:normal;line-height:1.4}
+.ef-reconstruction-image{height:clamp(190px,52vh,580px);background:radial-gradient(ellipse at 50% 10%,#20354a,#071320);border:1px solid #ffffff18}
+.ef-reconstruction-image>.ef-note{padding:24px;text-align:center;max-width:420px}
+.ef-reconstruction-image img{object-fit:contain}
+.ef-reconstruction-note{color:#dde8f0;line-height:1.65;margin-top:12px;border-left:3px solid #d2af73;padding:8px 12px;background:#293140;border-radius:6px}
+.ef-reconstruction-note strong{color:#f8e3b7}.ef-reconstruction-note p{margin:6px 0 8px;font-size:13px}
+.ef-reconstruction-note a{color:#cceaff;text-decoration:underline;text-underline-offset:3px;font-size:12px}
+.ef-art-import{margin-top:14px;border-top:1px solid #ffffff25;padding-top:10px;font-size:12px}
+.ef-art-import summary{cursor:pointer;min-height:36px;color:#bed0e2}
+.ef-art-label{display:flex;flex-direction:column;gap:8px;color:#dbe8f5;overflow-wrap:anywhere}
+.ef-art-label input{max-width:100%;width:100%;font:inherit;color:#edf5ff;min-height:44px;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #657b93;background:#122439}
+.ef-art-label input::file-selector-button{border:none;border-radius:6px;padding:7px 12px;margin-right:8px;background:#d6e8f9;color:#10253b;font:inherit;font-weight:700;cursor:pointer}
+@media(max-width:600px){.ef-reconstruction{padding:10px}.ef-reconstruction-image{height:clamp(190px,40vh,360px)}.ef-reconstruction-note{padding:8px 10px}}

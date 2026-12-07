@@ -1,4 +1,4 @@
-# 地球の翼 / EARTH FLIGHT v1.3.0
+# 地球の翼 / EARTH FLIGHT v1.4.0
 
 独立したフライトモジュール（flight.js / flight.css）。既存の MapLibre 地球儀を再利用し、世界遺産データと検索・図鑑を保持する。
 
@@ -45,3 +45,8 @@
 - アンコール・ワット：1866年、[アンコール・ワットの記録写真](https://commons.wikimedia.org/wiki/File:Angkor1866.jpg)、Émile Gsell、Public domain。[APSARA国家機構：アンコール・ワット](https://apsaraauthority.gov.kh/2021/06/14/angkor-wat/)・[UNESCO：アンコール](https://whc.unesco.org/en/list/668/)
 - マチュ・ピチュ：1912年、[調査時のマチュ・ピチュ](https://commons.wikimedia.org/wiki/File:Machupicchu_hb10.jpg)、Hiram Bingham III / National Geographic (1913)、Public domain (US)。[UNESCO：マチュ・ピチュ](https://whc.unesco.org/en/list/274/)
 - 姫路城：1870年ごろ、[姫路城内の見取り図](https://commons.wikimedia.org/wiki/File:Himeji-Castle-Painting-Early-Meiji-Period.png)、作者不詳 / Wikimedia Commons、Public Domain Mark 1.0。[UNESCO：姫路城](https://whc.unesco.org/ja/list/661/)
+
+## v1.4.0 シネマ音楽・歴史再現画の表示基盤
+- Web Audioでオリジナルの和音・主旋律・分散和音と風の環境音を生成する。移動、接近、観賞、夜コースの4テーマ。楽曲ファイルや外部音源なし。初期OFF、ユーザー操作で解錠し、読み上げ中は音楽を下げる。停止・終了・タブ非表示で停止。API非対応時は無音。
+- ギザのGPT Imagesによる教材用再現画（1536×1024、WebP化済み）に対応する。画像バイナリは別途素材パック、リポジトリへの配置は未完了。実ファイルが存在して読み込み成功した場合にだけ表示。未配置でも歴史解説は使える。端末の画像を外部送信せず一時プレビュー可能。端末から選んだ任意画像は未検証と明記し、退出時に破棄する。
+- 既存の現代写真、歴史資料、史実・推定の区別、クイズ、スタンプを保持。新規の生成画像は史料とは分離し、使用範囲と注意点を記録する。
