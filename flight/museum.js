@@ -1,7 +1,7 @@
-/* Earth Museum 1.6.0 */
+/* Earth Museum 1.7.0 */
 (function(root){const m=(function museumModule(){
   "use strict";
-  const VERSION="1.6.0",STORAGE="sekaiisan-museum-v1";
+  const VERSION="1.7.0",STORAGE="sekaiisan-museum-v1";
   const DIMENSIONS=Object.freeze({fuji:[3245,1729],"w-438":[2304,1536],"w-668":[4328,2212],"w-86":[1833,1208],"w-75":[3264,2448],"w-274":[6048,3417],"w-303":[8832,4171],"w-154":[2272,1704],himeji:[8192,6144]});
   const ARCHIVES=Object.freeze({"w-86":[3432,2494],"w-668":[1390,1080],"w-274":[3072,1910],himeji:[2403,1631]});
   const GUIDES=Object.freeze({
@@ -63,8 +63,8 @@
     dlg.id="ef-museum-dialog";dlg.setAttribute("aria-labelledby","ef-museum-title");
     dlg.innerHTML=`<div class="em-shell">
       <header class="em-nav"><div><span class="em-eyebrow">MANABITANE · EARTH MUSEUM</span><strong>世界遺産ミュージアム</strong></div><div class="em-nav-actions"><button type="button" data-em="photo" aria-pressed="true">画像：ON</button><button type="button" data-em="close">とじる ×</button></div></header>
-      <main class="em-scroll" data-em-scroll><section data-em-list><div class="em-hero"><span class="em-eyebrow">DISCOVER · OBSERVE · COLLECT</span><h2 id="ef-museum-title">世界を、もっと近くで。</h2><p>空の旅で出会った風景を、じっくり観察しよう。</p></div><div class="em-stats" data-em-stats></div>
-      <div class="em-filters" role="group" aria-label="展示の種類"><button type="button" data-em="filter" data-key="photo">写真展示</button><button type="button" data-em="filter" data-key="history">歴史資料</button><button type="button" data-em="filter" data-key="all">全遺産</button><button type="button" data-em="filter" data-key="favorite">お気に入り</button></div><label class="em-search">世界遺産・国名で探す<input type="search" data-em-search placeholder="例：富士山、ペルー" autocomplete="off"></label><p data-em-result role="status" class="em-note"></p><div class="em-grid" data-em-grid></div><div class="em-actions"><button type="button" data-em="more">もっと見る</button><button type="button" data-em="export">観察メモを書き出す</button></div></section><section data-em-detail hidden></section></main></div>`;
+      <main class="em-scroll" data-em-scroll><section data-em-list><div class="em-hero"><span class="em-eyebrow">DISCOVER · OBSERVE · COLLECT</span><h2 id="ef-museum-title">世界を、もっと近くで。</h2><p>空の旅で出会った風景を、じっくり観察しよう。</p></div><div class="em-stats" data-em-stats></div><button type="button" class="es-banner" data-em="scale"><span class="es-banner-label"><span class="em-eyebrow">EARTH SCALE LAB</span><strong>地球のものさし</strong><small>巨大建造物・高い山・大自然を比べよう</small></span><span aria-hidden="true">↗</span></button>
+      <div class="em-filters" role="group" aria-label="展示の種類"><button type="button" data-em="filter" data-key="photo">写真展示</button><button type="button" data-em="filter" data-key="history">歴史資料</button><button type="button" data-em="filter" data-key="all">全遺産</button><button type="button" data-em="filter" data-key="favorite">お気に入り</button></div><label class="em-search">世界遺産・国名で探す<input type="search" data-em-search placeholder="例：富士山、ペルー" autocomplete="off"></label><p data-em-result role="status" class="em-note"></p><div class="em-grid" data-em-grid></div><div class="em-actions"><button type="button" data-em="more">もっと見る</button><button type="button" data-em="export">観察メモを書き出す</button></div></section><section data-em-detail hidden></section><section data-em-scale hidden></section></main></div>`;
     // Attach inside the fullscreen element when a tour is fullscreen; otherwise use the document.
     document.body.append(dlg);
     const $=s=>dlg.querySelector(s),$$=s=>[...dlg.querySelectorAll(s)];
@@ -72,7 +72,11 @@
     const btn=(text,action,k)=>{const b=el("button","",text);b.type="button";b.dataset.em=action;if(k!==undefined)b.dataset.key=k;return b;};
     const link=(text,url)=>{const a=el("a","",text);a.href=url;a.target="_blank";a.rel="noopener noreferrer";return a;};
     const scroll=()=> $("[data-em-scroll]");
-    function counts(){return {observed:Object.values(records).filter(r=>r.observed).length,favorites:Object.values(records).filter(r=>r.favorite).length,keys:Object.keys(records).filter(k=>records[k].observed)};}
+    let scaleLab=null,scaleActive=false,scaleFromKey=null,scaleFromTab="now";
+    function counts(){return {observed:Object.values(records).filter(r=>r.observed).length,favorites:Object.values(records).filter(r=>r.favorite).length,keys:Object.keys(records).filter(k=>records[k].observed),scale:scaleLab?.stats()||null};}
+    function openScale(k=null){if(!scaleLab)return;scaleFromKey=key;scaleFromTab=tab;scaleActive=true;loadId++;viewer=null;drag=null;display=false;sync();$("[data-em-list]").hidden=true;$("[data-em-detail]").hidden=true;$("[data-em-scale]").hidden=false;scaleLab.open(k);scroll().scrollTop=0;}
+    function backScale(){scaleActive=false;key=scaleFromKey;tab=scaleFromTab;render();scroll().scrollTop=0;focusHeading();}
+
     function persist(k,patch){
       if(!byKey.has(k))return;
       const r={favorite:false,note:"",observed:null,...records[k],...patch};
@@ -155,6 +159,7 @@
       const info=el("section","em-info");info.append(el("span","em-eyebrow","OBSERVATION QUEST"),el("h3","",g[0]),el("p","em-question",g[1]),el("p","",g[2]));
       if(t&&tab==="guide"){info.append(el("h3","",t.era+"｜"+t.period),el("p","",t.then));const ul=el("ul","");t.facts.forEach(f=>ul.append(el("li","",f)));info.append(ul,el("p","em-note","まだわからないこと："+t.unknown));const refs=el("details","em-refs");refs.append(el("summary","","歴史解説の参考資料"));t.sources.forEach(([label,url])=>refs.append(link(label,url)));info.append(refs);}
       out.append(info);
+      if(scaleLab?.has(key)){const b=btn("地球のものさしで大きさを比較","scale",key);b.className="em-primary";out.append(b);}
       const note=el("section","em-info em-notes");note.append(el("h3","","観察メモ"));
       const l=el("label","em-search","気づいたこと・もっと調べたいこと"),input=el("textarea","");input.rows=4;input.maxLength=600;input.placeholder="形、色、昔と今の違いなど…";input.value=r.note||"";input.dataset.emNote="";l.append(input);note.append(l);
       const save=el("p","em-note",saved?"入力するとこの端末に自動保存します。個人情報は書かないでね。":"端末に記録を保存できません。");save.dataset.emSave="";note.append(save);
@@ -164,11 +169,12 @@
       out.append(actions);sync();
     }
     function render(){
-      sync();$("[data-em-list]").hidden=!!key;$("[data-em-detail]").hidden=!key;if(key)detail();else list();
+      scaleActive=false;$("[data-em-scale]").hidden=true;sync();$("[data-em-list]").hidden=!!key;$("[data-em-detail]").hidden=!key;if(key)detail();else list();
     }
     function choose(k,t="now"){if(!byKey.has(k))return;key=k;tab=t;scale=1;high=false;display=false;render();scroll().scrollTop=0;focusHeading();}
     function open(k=null,t="now"){
       if(active){if(k)choose(k,t);return;}
+      scaleActive=false;
       active=true;priorFocus=document.activeElement;key=byKey.has(k)?k:null;tab=t;filter="photo";limit=24;scale=1;high=false;display=false;$("[data-em-search]").value="";
       const host=document.fullscreenElement||document.body;if(dlg.parentNode!==host)host.append(dlg);
       try{dlg.showModal();}catch(e){dlg.setAttribute("open","");}
@@ -185,7 +191,8 @@
       const b=e.target.closest("button[data-em]");if(!b||b.disabled)return;const k=b.dataset.key;
       switch(b.dataset.em){
         case "close":close();break;
-        case "photo":api.setPhotos(!api.photos());scale=1;high=false;render();break;
+        case "scale":openScale(k||null);break;
+        case "photo":api.setPhotos(!api.photos());scale=1;high=false;if(scaleActive)sync();else render();break;
         case "filter":if(["photo","history","all","favorite"].includes(k)){filter=k;limit=24;list();}break;
         case "more":limit+=24;list();break;
         case "card":choose(k,filter==="history"?"history":"now");break;
@@ -204,11 +211,12 @@
     });
     $("[data-em-search]").addEventListener("input",()=>{limit=24;list();});
     dlg.addEventListener("input",e=>{if(key&&e.target.matches("[data-em-note]")){persist(key,{note:e.target.value.slice(0,600)});$("[data-em-save]").textContent=saved?"観察メモを端末に保存しました。":"この端末では記録を保存できません。";}});
-    dlg.addEventListener("cancel",e=>{e.preventDefault();if(display){display=false;sync();const b=$('[data-em="display"]');if(b){b.textContent="大型画面で見る";b.setAttribute("aria-pressed","false");}requestAnimationFrame(()=>resize());}else close();});
+    dlg.addEventListener("cancel",e=>{e.preventDefault();if(scaleActive){backScale();}else if(display){display=false;sync();const b=$('[data-em="display"]');if(b){b.textContent="大型画面で見る";b.setAttribute("aria-pressed","false");}requestAnimationFrame(()=>resize());}else close();});
     dlg.addEventListener("keydown",e=>e.stopPropagation());
     dlg.addEventListener("close",()=>{if(active)close();});
     window.addEventListener("resize",()=>{if(active)resize(true);});
     document.addEventListener("fullscreenchange",()=>{if(active)requestAnimationFrame(()=>resize(true));});
+    if(window.EarthScale){scaleLab=window.EarthScale.mount($("[data-em-scale]"),{storage:api.storage,back:backScale,exhibit:k=>choose(k)});}else $('[data-em="scale"]').hidden=true;
     return {open,close,active:()=>active,stats:counts};
   }
   return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,filterSites,mediaFor,imageUrl,zoomStep,readRecords,observationLog,mount};

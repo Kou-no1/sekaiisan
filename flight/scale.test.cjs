@@ -1,0 +1,14 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),s=require("./scale.js");
+const page=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+const w=JSON.parse(page.match(/<script id="world" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+const jp=[...page.matchAll(/^\{id:'([^']+)'[^\n]*?lat:([-\d.]+),lng:([-\d.]+)/gm)].map(a=>a[1]);
+const jm=Function("return ("+page.match(/const JP_BASE\s*=\s*(\{[\s\S]*?\});/)[1]+")")();
+const keys=new Set(jp.concat(w.s.filter(a=>!jm[a[0]]).map(a=>"w-"+a[0])));
+test("all twelve scale records have real catalog keys, measurements and HTTPS sources",()=>{assert.equal(s.DATA.length,12);assert.equal(new Set(s.DATA.map(d=>d.key)).size,12);for(const d of s.DATA){assert(keys.has(d.key),d.key);assert(d.value>0&&Number.isFinite(d.value));assert(d.definition&&d.url.startsWith("https://"));assert(s.GROUPS.some(g=>g.id===d.group));}});
+test("height and elevation cannot be accidentally compared",()=>{assert.equal(s.ratio(s.byKey("himeji"),s.byKey("fuji")),null);assert.equal(s.ratio(s.byKey("w-86"),s.byKey("himeji")),146.5/31.5);});
+test("area square sides are square roots, not linear area ratios",()=>{assert.equal(s.diagramFraction(25,100,true),.5);assert.equal(s.diagramFraction(25,100,false),.25);assert.equal(s.diagramFraction(100,100,true),1);assert.equal(s.diagramFraction(1,0,true),0);assert.equal(s.diagramFraction(-1,100,true),0);assert.equal(s.diagramFraction(s.byKey("yakushima").value,s.byKey("w-154").value,true)**2 > 0,true);});
+test("hectares convert to square kilometers exactly as registered",()=>{assert.equal(s.byKey("yakushima").value,107.47);assert.equal(s.byKey("w-154").value,348700);assert.equal(s.byKey("w-1").value,140665.14);assert.equal(s.byKey("w-120").value,8848.86);});
+test("six questions are valid and only the correct option passes",()=>{assert.equal(s.QUESTIONS.length,6);for(const q of s.QUESTIONS){const n=q.keys?.length||q.answers.length;assert(q.correct>=0&&q.correct<n);if(q.keys)for(const k of q.keys)assert.equal(s.byKey(k).group,q.group);for(let i=0;i<n;i++)assert.equal(s.quizAnswer(q.id,i),i===q.correct);}assert(!s.quizAnswer("fake",0));});
+test("quiz stamps are sanitized and previous records are independent",()=>{const r=s.readProgress({getItem:k=>{assert.equal(k,"sekaiisan-scale-v1");return JSON.stringify({h1:"2026-12-08T00:00:00Z",e1:"bad",fake:"2026-12-08"});}});assert.deepEqual(r,{h1:"2026-12-08T00:00:00Z"});assert.deepEqual(s.readProgress({getItem:()=>"{bad"}),{});});
+test("scale module is loaded before museum and has matching version",()=>{assert(page.includes("flight/scale.js?v=1.7.0"));assert(page.includes("flight/scale.css?v=1.7.0"));assert(page.indexOf("flight/scale.js")<page.indexOf("flight/museum.js"));assert.equal(s.VERSION,"1.7.0");});

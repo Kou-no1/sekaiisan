@@ -1,8 +1,8 @@
-/* Earth Flight 1.6.0 — original Manabitane experience. */
+/* Earth Flight 1.7.0 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.6.0";
+  const VERSION="1.7.0";
   // Pilot distances describe the representative heritage point, not the whole protected area.
   const PILOT_EARTH_KM=6371;
   const radians=n=>n*Math.PI/180,degrees=n=>n*180/Math.PI;
@@ -640,7 +640,7 @@
       const list=el("div","ef-stamps");keys.forEach(k=>{const s=byKey.get(k);if(!s)return;const b=button("","museum-site",k);b.className="ef-stamp";b.append(el("span","ef-stamp-mark","VISITED"),el("strong","",s.name),el("span","",s.country));list.append(b);});if(!keys.length)list.append(el("p","ef-note","フライトで訪れた場所の記録がここに集まるよ。"));out.append(list);
       out.append(el("h3","ef-time-pass-title","時のたからもの"),el("p","ef-note",Object.keys(timeStamps).length+" / "+Object.keys(TIME).length+" 時代のスタンプ"+(timeSaved?"":"（端末に保存できません）")));const ts=el("div","ef-time-stamps");Object.entries(TIME).forEach(([k,t])=>{const item=button("","time-revisit",k);item.className="ef-time-stamp"+(timeStamps[k]?" is-earned":"");item.append(el("span","ef-time-stamp-code",timeStamps[k]?"TIME EXPLORER":"未発見"),el("strong","",t.title),el("span","",t.era));ts.append(item);});out.append(ts);
       const pk=Object.keys(pilotStamps);out.append(el("h3","ef-time-pass-title","地球のパイロット"),el("p","ef-note",pk.length+" か所に自分で到着"+(pilotSaved?"":"（端末に保存できません）")));const ps=el("div","ef-time-stamps");pk.forEach(k=>{const s=byKey.get(k);if(!s)return;const b=button("","pilot-site",k);b.className="ef-time-stamp is-earned";b.append(el("span","ef-time-stamp-code","PILOT ARRIVAL"),el("strong","",s.name),el("span","",s.country));ps.append(b);});if(!pk.length)ps.append(el("p","ef-note","自由飛行の「自分で操縦」で目的地までたどり着こう。"));out.append(ps);
-      if(museum){const m=museum.stats();out.append(el("h3","ef-time-pass-title","世界遺産ミュージアム"),el("p","ef-note",m.observed+" か所を観察済み・お気に入り "+m.favorites+" 件"),button("ミュージアムへ","museum"));const grid=el("div","ef-time-stamps");m.keys.forEach(k=>{const s=byKey.get(k);if(!s)return;const b=button("","museum-site",k);b.className="ef-time-stamp is-earned";b.append(el("span","ef-time-stamp-code","MUSEUM EXPLORER"),el("strong","",s.name));grid.append(b);});out.append(grid);}
+      if(museum){const m=museum.stats();out.append(el("h3","ef-time-pass-title","世界遺産ミュージアム"),el("p","ef-note",m.observed+" か所を観察済み・お気に入り "+m.favorites+" 件"+(m.scale?"・大きさクイズ "+m.scale.completed+"/"+m.scale.total+"問":"")),button("ミュージアムへ","museum"));const grid=el("div","ef-time-stamps");m.keys.forEach(k=>{const s=byKey.get(k);if(!s)return;const b=button("","museum-site",k);b.className="ef-time-stamp is-earned";b.append(el("span","ef-time-stamp-code","MUSEUM EXPLORER"),el("strong","",s.name));grid.append(b);});out.append(grid);}
     }
     function show(view,focus=true){
       if(view!=="pilot")releasePilot();
