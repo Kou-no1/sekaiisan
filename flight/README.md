@@ -1,4 +1,4 @@
-# 地球の翼 / EARTH FLIGHT v1.1.0
+# 地球の翼 / EARTH FLIGHT v1.2.0
 
 独立したフライトモジュール（flight.js / flight.css）。既存の MapLibre 地球儀を再利用し、世界遺産データと検索・図鑑を保持する。
 
@@ -11,7 +11,7 @@
 - 「昼と夜」は現時点の昼夜境界を既存機能で表示。都市の夜景・オーロラ映像ではない。
 
 ## 未実装・次のステージ
-現状は衛星写真と地図による飛行。3D地形は試験機能（初期OFF）。立体建造物、実写空撮映像、音声ガイド、歴史再現は未実装。教育用途では生成画像を実写と区別し、史実と推定も区別する。将来の動画・写真は再配布可能な権利を確認した素材のみ登録。現在のEOX衛星画像配信は非商用向け条件があるため商用版へ自動転用しない。
+現状は衛星写真・地図による飛行と、ライセンス確認済みの実写静止画を組み合わせたシネマ演出。3D地形は試験機能（初期OFF）。立体建造物、実写空撮動画、歴史再現は未実装。音声ガイドは日本語の端末内読み上げ音声が利用可能な場合のみ再生。教育用途では生成画像を実写と区別し、史実と推定も区別する。将来の動画・写真は再配布可能な権利を確認した素材のみ登録。現在のEOX衛星画像配信は非商用向け条件があるため商用版へ自動転用しない。
 
 ## 検証
 `node --test flight/flight.test.cjs`。ブラウザで入口、各コース、写真なし、端末幅320/768/1440、停止・再開・スキップ、Escape、退出時復元、キーボード、音声、保存、再読み込みを確認する。
@@ -19,3 +19,20 @@
 ## 立体地形（試験）
 - 利用者がONにした時だけ、接近・観賞中に MapLibre の raster-dem + setTerrain を使用する。誇張率1。大きな移動時、夜の地球、動きを抑えるモード、退出時はOFF。エラー時は通常地図に戻る。
 - 出典：[Mapterhorn](https://mapterhorn.com/data-access/) の Terrarium 標高タイル、[標高データ提供元・ライセンス](https://mapterhorn.com/attribution/)。[FAQ](https://mapterhorn.com/faq/)に従い地形表示中は出典へのリンクを表示。タイルは外部から読み込む。実機でのパフォーマンスと外部タイルの接続検証が必要。
+
+## シネマ写真と音声案内（v1.2.0）
+- 世界一周の8地点＋姫路城の計9地点。1280pxの実写写真。空撮と現地写真を明示し、実際の動画・リアルタイム映像と誤認させない。夜コースでは写真を表示しない。写真は現行地点のみ事前読み込み。失敗時・オフ設定時は地図で続行する。
+- コースの4カードに写真。写真クレジットを画面と出典一覧に表示。外部配信（Wikimedia Commons）への接続が必要。原画像を加工・再配布する場合は各ライセンスに従う。現時点で写真のバイナリはリポジトリに格納していない。
+- 観察ガイドは全遺産で字幕表示、音声は初期OFF。日本語かつ localService=true の端末音声のみ使用。停止・スキップ・タブ非表示・退出で読み上げを停止し、非対応時は字幕のみ。観賞時間14秒。
+
+| 遺産 | 作者・ライセンス | 原本 |
+|---|---|---|
+| 富士山 | Manish Prabhune / [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Mount_Fuji_from_a_JAL_flight.jpg](https://commons.wikimedia.org/wiki/File:Mount_Fuji_from_a_JAL_flight.jpg) |
+| 万里の長城 | 黃景淵 / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [Great_wall_in_China.jpg](https://commons.wikimedia.org/wiki/File:Great_wall_in_China.jpg) |
+| アンコール・ワット | Steve Jurvetson / [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Angkor_Wat_aerial_view.jpg](https://commons.wikimedia.org/wiki/File:Angkor_Wat_aerial_view.jpg) |
+| ギザのピラミッド | Robster1983 / [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Giza-pyramids.JPG](https://commons.wikimedia.org/wiki/File:Giza-pyramids.JPG) |
+| グランドキャニオン | brewbooks / [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) | [Over_the_Grand_Canyon.jpg](https://commons.wikimedia.org/wiki/File:Over_the_Grand_Canyon.jpg) |
+| マチュ・ピチュ | Alec Gamoff / [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Panoramic_view_of_Machu_Picchu.jpg](https://commons.wikimedia.org/wiki/File:Panoramic_view_of_Machu_Picchu.jpg) |
+| イグアスの滝 | Chensiyuan / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [1_iguaz_falls_aerial_panorama_rainbow_2014.jpg](https://commons.wikimedia.org/wiki/File:1_iguaz_falls_aerial_panorama_rainbow_2014.jpg) |
+| グレートバリアリーフ | Nerdge / [Public domain](https://commons.wikimedia.org/wiki/File:Great_Barrier_Reef_(aerial_view).JPG) | [Great_Barrier_Reef_(aerial_view).JPG](https://commons.wikimedia.org/wiki/File:Great_Barrier_Reef_(aerial_view).JPG) |
+| 姫路城 | Loggieloggie / [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Himeji_Castle_20260403120700.jpg](https://commons.wikimedia.org/wiki/File:Himeji_Castle_20260403120700.jpg) |

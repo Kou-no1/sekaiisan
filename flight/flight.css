@@ -32,3 +32,27 @@
 @media(prefers-reduced-motion:reduce){.ef-cloud{animation:none!important;opacity:0!important}}
 
 .ef-terrain-credit{display:inline-block;color:#eff7ff;background:#071524c9;padding:2px 6px;border-radius:4px;text-decoration:underline;font-size:10px;pointer-events:auto}.ef-controls button{flex:0 0 auto}.ef-caption{max-height:43vh;overflow-wrap:anywhere}@media(max-width:420px){.ef-caption{bottom:200px}.ef-controls{gap:5px}.ef-controls button{padding:7px 9px!important;font-size:11px!important}.ef-head .ef-kicker{font-size:9px;letter-spacing:.12em}}@media(max-height:500px){.ef-caption{bottom:100px;max-height:38vh}.ef-controls button{min-height:38px;padding:5px 9px!important}}
+
+/* Cinematic photography: no fake 3D, preserve all of the image on narrow screens. */
+.ef-scene{position:absolute;inset:0;z-index:0;overflow:hidden;background:#091525;pointer-events:none;animation:ef-scene-in .65s ease-out both}
+.ef-scene img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.02);animation:ef-scene-glide 14s ease-in-out both;will-change:transform}
+@keyframes ef-scene-in{from{opacity:0}to{opacity:1}}
+@keyframes ef-scene-glide{from{transform:scale(1.02)}to{transform:scale(1.10) translate(-.7%,.45%)}}
+.ef-scene-paused .ef-scene,.ef-scene-paused .ef-scene img{animation-play-state:paused}
+.ef-gentle .ef-scene,.ef-gentle .ef-scene img{animation:none!important;transform:none}
+.ef-photo-active .ef-vignette{background:linear-gradient(180deg,#0711209c,transparent 24%,transparent 42%,#071120da 86%,#071120f0)}
+.ef-photo-active .ef-caption{max-width:min(760px,95%);bottom:clamp(128px,22vh,200px)}
+.ef-photo-active .ef-caption h2{font-size:clamp(24px,4vw,54px)}
+.ef-observation{display:inline-block;max-width:650px;font-size:clamp(13px,1.9vw,18px)!important;padding:8px 13px;background:#071525db;border-left:3px solid #f2d6a0;border-radius:0 9px 9px 0;text-shadow:none;color:#f7fbff}
+.ef-photo-credit{font-size:10px;line-height:1.5;color:#fff;background:#071524d9;display:inline-block;border-radius:4px;padding:4px 7px;pointer-events:auto;max-width:100%;overflow-wrap:anywhere}
+.ef-photo-credit a,.ef-source a{color:#d9f1ff;text-decoration:underline;text-underline-offset:2px}
+.ef-route:has(.ef-route-image){min-height:190px!important;background:#15304d!important;padding-top:50px!important}
+.ef-route-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.ef-route:has(.ef-route-image):before{inset:0;width:auto;height:auto;border:none;border-radius:0;box-shadow:none;background:linear-gradient(180deg,#06132622,#06132645 20%,#061326ed 65%,#061326fa);z-index:-1}
+.ef-route-credit{font-size:9px;line-height:1.3;color:#f2e9d9;overflow-wrap:anywhere}
+.ef-source{display:flex;flex-wrap:wrap;gap:6px 14px;padding:14px 0;border-bottom:1px solid #ffffff26}
+.ef-source strong,.ef-source span{flex:1 0 100%;overflow-wrap:anywhere}.ef-source span{font-size:12px;color:#c1d0df}
+@media(max-width:720px){.ef-route:has(.ef-route-image){min-height:170px!important;padding-top:42px!important}.ef-photo-active .ef-caption{bottom:190px}.ef-observation{padding:6px 9px;font-size:12px!important}.ef-photo-credit{font-size:9px;line-height:1.3}}
+@media(orientation:portrait){.ef-scene img{object-fit:contain;animation:none;transform:none}.ef-photo-active .ef-vignette{background:linear-gradient(180deg,#071120b0,transparent 23%,transparent 49%,#071120e8 90%)}}
+@media(max-height:500px){.ef-photo-active .ef-caption{bottom:84px;max-height:48vh}.ef-caption h2{font-size:23px!important}.ef-observation{font-size:11px!important;margin:2px 0!important;padding:4px 7px}.ef-photo-credit{font-size:9px;padding:2px 4px}.ef-controls{gap:4px}.ef-hud{width:min(240px,55%)}}
+@media(prefers-reduced-motion:reduce){.ef-scene,.ef-scene img{animation:none!important;transform:none}}
