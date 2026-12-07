@@ -106,3 +106,31 @@
 .ef-art-label input{max-width:100%;width:100%;font:inherit;color:#edf5ff;min-height:44px;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #657b93;background:#122439}
 .ef-art-label input::file-selector-button{border:none;border-radius:6px;padding:7px 12px;margin-right:8px;background:#d6e8f9;color:#10253b;font:inherit;font-weight:700;cursor:pointer}
 @media(max-width:600px){.ef-reconstruction{padding:10px}.ef-reconstruction-image{height:clamp(190px,40vh,360px)}.ef-reconstruction-note{padding:8px 10px}}
+
+/* v1.5 — manual, target-based flight. Controls never cover the entire map. */
+.ef-free-style{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+#ef-root .ef-free-style button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-height:76px;text-align:left;padding:12px 16px}
+.ef-free-style strong{font-size:18px}.ef-free-style span{font-size:12px;font-weight:500}
+.ef-pilot{position:absolute;inset:0;z-index:3;pointer-events:none}
+.ef-pilot-target{position:absolute;top:max(78px,calc(env(safe-area-inset-top) + 65px));left:clamp(12px,3vw,36px);max-width:min(400px,70%);padding:12px 16px;background:#08182ce8;border:1px solid #9dc8f04a;border-radius:16px;box-shadow:0 8px 28px #0004}
+.ef-pilot-target h2{font-size:clamp(18px,3vw,30px);line-height:1.25;margin:6px 0;overflow-wrap:anywhere}.ef-pilot-target>p{font-size:12px;color:#c8d9ea;margin:4px 0}
+.ef-pilot-readout{display:flex;gap:13px;align-items:center;margin:9px 0}
+.ef-pilot-readout>div:last-child{display:flex;flex-direction:column;gap:3px}.ef-pilot-readout strong{font-size:clamp(23px,4vw,36px);color:#f4d79b;line-height:1; font-variant-numeric:tabular-nums}
+.ef-pilot-readout span{font-size:11px;color:#d1e4f4}.ef-pilot-compass{position:relative;width:52px;height:52px;border:1px solid #a5c9e46e;border-radius:50%;display:grid;place-items:center;flex:none;background:#203a50}.ef-pilot-compass span{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:9px}.ef-pilot-compass i{display:block;color:#f6d48d;font-size:29px;font-weight:800;font-style:normal;line-height:1;transform-origin:center}
+.ef-pilot-goal{font-weight:700;color:#f2d6a0!important}
+.ef-pilot-pin{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;z-index:1;text-shadow:0 1px 4px #000}.ef-pilot-pin span{padding:4px 9px;background:#122a43e8;border:1px solid #f3d59a;border-radius:6px;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}.ef-pilot-pin i{width:16px;height:16px;border:3px solid #f6d48d;border-radius:50%;box-shadow:0 0 0 3px #122a43aa;background:#122a4355;margin-top:5px}
+.ef-pilot-dock{position:absolute;bottom:max(39px,calc(env(safe-area-inset-bottom) + 34px));left:clamp(10px,3vw,38px);right:clamp(10px,3vw,38px);max-width:780px;display:grid;grid-template-columns:minmax(160px,1fr) minmax(180px,1fr);gap:8px;padding:12px;background:#08182de8;border:1px solid #a4c4e64d;border-radius:18px;pointer-events:auto;box-shadow:0 10px 32px #0007}
+.ef-pilot-keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.ef-pilot-keys button:last-child{grid-column:2}
+#ef-root .ef-pilot-keys button{font-size:24px;line-height:1;min-height:52px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;touch-action:none;user-select:none}
+.ef-pilot-keys small{font-size:11px;font-weight:700;line-height:1.2}
+.ef-pilot-alt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#ef-root .ef-pilot-alt button{touch-action:none;padding:6px;min-height:44px;font-size:12px}
+.ef-pilot-speed,.ef-pilot-actions{display:flex;gap:5px;grid-column:1/-1}
+.ef-pilot-speed button{flex:1}.ef-pilot-actions button{flex:1;min-width:0;white-space:normal}
+#ef-root .ef-pilot-actions button[data-ef="pilot-arrive"]:not(:disabled){background:#f3d59a;color:#182c40;font-weight:800;border-color:#ffedc3}
+#ef-root [data-ef="pilot-step"].is-held{background:#dbeeff;color:#142b43;border-color:#dbeeff}
+.ef-pilot-help{grid-column:1/-1;color:#c9d7e5;font-size:10px;line-height:1.45;margin:0}
+.ef-wide .ef-flight .ef-hud{opacity:0;pointer-events:none}.ef-wide .ef-flight .ef-caption{bottom:clamp(120px,19vh,165px);max-width:95%;text-shadow:0 2px 9px #000}.ef-wide .ef-flight .ef-caption h2{font-size:clamp(20px,3vw,34px)}.ef-wide .ef-flight [data-ef-status],.ef-wide .ef-flight [data-ef-observation]{display:none!important}.ef-wide .ef-vignette{background:linear-gradient(180deg,#06112065,transparent 24%,transparent 74%,#061120b0)}
+@media(max-width:600px){.ef-free-style strong{font-size:16px}#ef-root .ef-free-style button{padding:9px}.ef-pilot-target{max-width:calc(100% - 24px);padding:8px 11px;top:72px}.ef-pilot-target h2{font-size:19px}.ef-pilot-readout{margin:5px 0}.ef-pilot-compass{width:40px;height:40px}.ef-pilot-compass i{font-size:23px}.ef-pilot-dock{padding:8px;gap:5px;border-radius:13px;grid-template-columns:1fr 1fr}.ef-pilot-help{font-size:9px}#ef-root .ef-pilot-actions button,#ef-root .ef-pilot-speed button{font-size:11px;padding:6px;min-height:44px}#ef-root .ef-pilot-keys button{min-height:46px;font-size:21px}.ef-wide .ef-flight .ef-caption{bottom:190px}}
+@media(max-height:500px) and (orientation:landscape){.ef-pilot-target{top:55px;max-width:38%;padding:8px}.ef-pilot-target h2{font-size:17px}.ef-pilot-target>p{font-size:10px}.ef-pilot-readout{margin:4px 0}.ef-pilot-dock{left:auto;right:12px;bottom:31px;width:min(58%,590px);gap:4px;padding:7px}.ef-pilot-keys{gap:3px}#ef-root .ef-pilot-keys button{font-size:19px;min-height:40px;padding:4px}#ef-root .ef-pilot-alt button,#ef-root .ef-pilot-speed button,#ef-root .ef-pilot-actions button{font-size:10px;min-height:38px;padding:4px}.ef-pilot-help{display:none}.ef-wide .ef-flight .ef-caption{bottom:85px}}
+@media(max-width:360px) and (orientation:portrait){.ef-pilot-dock{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ef-pilot-target{top:68px}.ef-pilot-target h2{font-size:17px}#ef-root .ef-pilot-actions button{font-size:10px;padding:4px}}
