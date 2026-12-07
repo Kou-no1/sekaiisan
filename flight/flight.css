@@ -56,3 +56,37 @@
 @media(orientation:portrait){.ef-scene img{object-fit:contain;animation:none;transform:none}.ef-photo-active .ef-vignette{background:linear-gradient(180deg,#071120b0,transparent 23%,transparent 49%,#071120e8 90%)}}
 @media(max-height:500px){.ef-photo-active .ef-caption{bottom:84px;max-height:48vh}.ef-caption h2{font-size:23px!important}.ef-observation{font-size:11px!important;margin:2px 0!important;padding:4px 7px}.ef-photo-credit{font-size:9px;padding:2px 4px}.ef-controls{gap:4px}.ef-hud{width:min(240px,55%)}}
 @media(prefers-reduced-motion:reduce){.ef-scene,.ef-scene img{animation:none!important;transform:none}}
+
+/* TIME GATE — a dedicated, accessible learning station */
+.ef-theme-time{background:radial-gradient(ellipse at 85% 0%,#d3ab6877,transparent 65%),#362741!important}
+.ef-theme-time .ef-route-no{color:#ffe7ad}
+.ef-time{width:min(100% - 28px,1020px);background:radial-gradient(ellipse at 85% 0%,#57413277,transparent 45%),linear-gradient(140deg,#101b31,#14293a 70%,#172735);border-color:#d6b77c66}
+.ef-time-heading{padding:0 0 14px;border-bottom:1px solid #dcb67545;margin-bottom:18px}
+.ef-time-heading h2{font-size:clamp(28px,4vw,48px);margin:7px 0}
+.ef-time-era{font-weight:800;color:#f3d59a;font-size:clamp(16px,2.3vw,24px)}
+.ef-time-heading .ef-note{margin:8px 0 0}
+.ef-time-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+#ef-root .ef-time-tabs button{min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 6px;background:#14273c;border-color:#d1b6815e}
+#ef-root .ef-time-tabs button[aria-pressed=true]{background:#f3d59a;color:#20293b;border-color:#ffecc4;box-shadow:0 3px 14px #0005}
+.ef-time-tabs strong{font-size:clamp(14px,2.3vw,19px);overflow-wrap:anywhere}.ef-time-tabs span{font-size:11px;font-weight:500}
+.ef-time-main,.ef-time-mission{padding:clamp(14px,2.5vw,24px);border:1px solid #dbbb7e46;border-radius:18px;background:#09182ac9;margin-bottom:16px}
+.ef-time-main h3,.ef-time-mission h3{margin:8px 0 12px;font-size:clamp(19px,3vw,27px);line-height:1.35}
+.ef-time-tag{display:inline-block;border:1px solid #dbbb7e6e;background:#d9b97915;border-radius:99px;padding:5px 10px;font-size:12px;color:#f2d6a0;font-weight:700}
+.ef-time-story{font-size:clamp(16px,2.3vw,21px);line-height:1.8;color:#f6f6f9}
+.ef-time-fact,.ef-time-unknown{padding:14px 16px;background:#193f4d;border:1px solid #82c4cc48;border-left:4px solid #8ed9de;border-radius:10px;margin:12px 0}
+.ef-time-unknown{background:#392e2d;border-color:#dab27b48;border-left-color:#f0bf80}.ef-time-fact h4,.ef-time-unknown h4{margin:0 0 8px;font-size:16px}.ef-time-fact ul{padding-left:22px;margin:6px 0}.ef-time-fact li{margin:5px 0}.ef-time-unknown p{margin:0}
+.ef-time-image{width:100%;height:clamp(180px,44vh,450px);overflow:auto;background:#06111d;border-radius:12px;display:grid;place-items:center}
+.ef-time-image img{width:100%;height:100%;max-height:100%;object-fit:contain;display:block}
+.ef-time-image.is-zoomed{display:block}.ef-time-image.is-zoomed img{width:200%;height:auto;max-width:none;max-height:none}
+.ef-time-image-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}.ef-time-credit{color:#cfdfec;font-size:11px;line-height:1.5;overflow-wrap:anywhere;margin-top:8px}
+.ef-time-image-tools a,.ef-time-credit a,.ef-time-refs a,.ef-time-main>a{color:#cceaff;text-underline-offset:3px}
+.ef-time-compare{line-height:1.8;background:#173049;border-radius:10px;padding:12px}
+.ef-time-choices{display:grid;grid-template-columns:1fr;gap:9px}#ef-root .ef-time-choices button{text-align:left;min-height:48px;padding:12px 16px}#ef-root .ef-time-choices .ef-correct{color:#fff;background:#25605a;opacity:1;border-color:#b1eee2}
+.ef-time-feedback{font-size:14px;line-height:1.6;color:#f3d59a;margin:12px 0 0!important}
+.ef-time-refs{border-top:1px solid #d6b77c44;padding:12px 0;font-size:13px}.ef-time-refs summary{cursor:pointer;min-height:36px;font-weight:700}.ef-time-refs a{display:block;overflow-wrap:anywhere;padding:5px 0}
+.ef-time-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding-top:8px}#ef-root .ef-time-actions button:last-child{background:#f3d59a;color:#203049;min-width:min(210px,100%);font-weight:800}
+.ef-time-pass-title{margin:20px 0 4px}.ef-time-stamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+#ef-root .ef-time-stamp{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:92px;text-align:left;background:#14263a;border:1px dashed #a5a9b3;color:#d7e3ef}
+#ef-root .ef-time-stamp.is-earned{border:2px solid #f0cf90;background:#3e342d;color:#ffe4a7}
+.ef-time-stamp-code{font-size:10px;letter-spacing:.11em;font-weight:800}.ef-time-stamp span:last-child{font-size:12px}
+@media(max-width:600px){.ef-time-tabs{gap:5px}.ef-time-main,.ef-time-mission{padding:13px}.ef-time-tabs strong{font-size:14px}.ef-time-tabs span{font-size:10px}.ef-time-actions button{flex:1;min-width:0!important}.ef-time-fact,.ef-time-unknown{padding:12px}.ef-time-image{height:clamp(180px,37vh,310px)}}

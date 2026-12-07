@@ -1,9 +1,9 @@
-# 地球の翼 / EARTH FLIGHT v1.2.0
+# 地球の翼 / EARTH FLIGHT v1.3.0
 
 独立したフライトモジュール（flight.js / flight.css）。既存の MapLibre 地球儀を再利用し、世界遺産データと検索・図鑑を保持する。
 
 ## 今回の実装
-- 5つの自動コース＋自由飛行。既存の世界遺産キーを参照し、重複する日本の世界遺産を自由飛行では除外。
+- 5つの自動コース＋タイムトラベル＋自由飛行。既存の世界遺産キーを参照し、重複する日本の世界遺産を自由飛行では除外。
 - 地球儀 → 接近 → 観賞の3段階カメラ、雲の場面転換、専用HUD、全画面、停止・再開・スキップ・離脱。
 - 自動音声再生なし。音をONにした場合のみオリジナルのシンセ環境音を再生。動きを抑える設定とOSの設定に対応。非表示タブでは一時停止。
 - 最終観賞まで到達した遺産だけをこの端末に記録。飛ばした場所は未訪問扱い。全地点観賞したコースだけ完了回数を記録。
@@ -11,7 +11,7 @@
 - 「昼と夜」は現時点の昼夜境界を既存機能で表示。都市の夜景・オーロラ映像ではない。
 
 ## 未実装・次のステージ
-現状は衛星写真・地図による飛行と、ライセンス確認済みの実写静止画を組み合わせたシネマ演出。3D地形は試験機能（初期OFF）。立体建造物、実写空撮動画、歴史再現は未実装。音声ガイドは日本語の端末内読み上げ音声が利用可能な場合のみ再生。教育用途では生成画像を実写と区別し、史実と推定も区別する。将来の動画・写真は再配布可能な権利を確認した素材のみ登録。現在のEOX衛星画像配信は非商用向け条件があるため商用版へ自動転用しない。
+現状は衛星写真・地図による飛行と、ライセンス確認済みの実写静止画を組み合わせたシネマ演出。3D地形は試験機能（初期OFF）。立体建造物、実写空撮動画、建造時の生成再現画は未実装。歴史資料と建造期の文章案内による時の扉は実装済み。音声ガイドは日本語の端末内読み上げ音声が利用可能な場合のみ再生。教育用途では生成画像を実写と区別し、史実と推定も区別する。将来の動画・写真は再配布可能な権利を確認した素材のみ登録。現在のEOX衛星画像配信は非商用向け条件があるため商用版へ自動転用しない。
 
 ## 検証
 `node --test flight/flight.test.cjs`。ブラウザで入口、各コース、写真なし、端末幅320/768/1440、停止・再開・スキップ、Escape、退出時復元、キーボード、音声、保存、再読み込みを確認する。
@@ -36,3 +36,12 @@
 | イグアスの滝 | Chensiyuan / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [1_iguaz_falls_aerial_panorama_rainbow_2014.jpg](https://commons.wikimedia.org/wiki/File:1_iguaz_falls_aerial_panorama_rainbow_2014.jpg) |
 | グレートバリアリーフ | Nerdge / [Public domain](https://commons.wikimedia.org/wiki/File:Great_Barrier_Reef_(aerial_view).JPG) | [Great_Barrier_Reef_(aerial_view).JPG](https://commons.wikimedia.org/wiki/File:Great_Barrier_Reef_(aerial_view).JPG) |
 | 姫路城 | Loggieloggie / [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Himeji_Castle_20260403120700.jpg](https://commons.wikimedia.org/wiki/File:Himeji_Castle_20260403120700.jpg) |
+
+## 時の扉（v1.3.0）
+ギザ・アンコール・マチュ・ピチュ・姫路城の4地点。飛行して現地に到達後、時間制限のない学習ステーションに入る。現代の写真、19〜20世紀初頭の実際の歴史資料、建造された時代の文章をボタンで切り替える。確認されている史実と不明な点を分け、参考資料を明示。史料は建造当時の写真ではない。生成再現画は未作成・未登録。画像は2倍表示と原本リンク、外部読み込み失敗時の案内を備える。写真OFF設定も継承。各地点のクイズ正解で専用スタンプを端末保存し、既存の訪問記録と区別する。パスポートから各地点の時の扉へ再訪できる。
+
+### 歴史資料
+- ギザのピラミッド：1857年、[南西から見たピラミッド](https://commons.wikimedia.org/wiki/File:The_pyramids_of_El_Geezeh._From_the_South-west%2C_RP-F-F25403-L.jpg)、Francis Frith / Rijksmuseum、CC0 1.0。[エジプト観光・考古省：大ピラミッド](https://egymonuments.gov.eg/monuments/the-great-pyramid/)・[スコットランド国立博物館：外装石](https://www.nms.ac.uk/discover-catalogue/casing-stone-from-the-great-pyramid-of-giza)・[UNESCO：世界遺産の説明](https://whc.unesco.org/en/list/86/)
+- アンコール・ワット：1866年、[アンコール・ワットの記録写真](https://commons.wikimedia.org/wiki/File:Angkor1866.jpg)、Émile Gsell、Public domain。[APSARA国家機構：アンコール・ワット](https://apsaraauthority.gov.kh/2021/06/14/angkor-wat/)・[UNESCO：アンコール](https://whc.unesco.org/en/list/668/)
+- マチュ・ピチュ：1912年、[調査時のマチュ・ピチュ](https://commons.wikimedia.org/wiki/File:Machupicchu_hb10.jpg)、Hiram Bingham III / National Geographic (1913)、Public domain (US)。[UNESCO：マチュ・ピチュ](https://whc.unesco.org/en/list/274/)
+- 姫路城：1870年ごろ、[姫路城内の見取り図](https://commons.wikimedia.org/wiki/File:Himeji-Castle-Painting-Early-Meiji-Period.png)、作者不詳 / Wikimedia Commons、Public Domain Mark 1.0。[UNESCO：姫路城](https://whc.unesco.org/ja/list/661/)

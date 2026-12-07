@@ -1,8 +1,169 @@
-/* Earth Flight 1.2.0 — original Manabitane experience. */
+/* Earth Flight 1.3.0 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.2.0";
+  const VERSION="1.3.0";
+  const TIME=Object.freeze({
+  "w-86": {
+    "title": "ギザのピラミッド",
+    "era": "紀元前26世紀ごろ",
+    "period": "古代エジプト・古王国時代",
+    "then": "クフ王の大ピラミッドがつくられた時代へ。完成した大ピラミッドは、表面がなめらかな白い石灰岩でおおわれていました。",
+    "facts": [
+      "クフ王の墓としてつくられた大ピラミッド。もとの高さは146.5 m。",
+      "外側にはきめの細かい石灰岩が使われ、表面を平らに整えていた。"
+    ],
+    "unknown": "巨大な石をどのように運び、どんな方法で積み上げたのか。建設の細かな手順にはまだ研究が続いているよ。",
+    "compare": "現在の段々に見える石の面と、昔はなめらかな外装があったことを比べよう。古い写真でも、建造時の外装がすべて残っているわけではないよ。",
+    "archive": {
+      "title": "南西から見たピラミッド",
+      "date": "1857年",
+      "author": "Francis Frith / Rijksmuseum",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "alt": "1857年に南西から撮影されたギザのピラミッド",
+      "source": "https://commons.wikimedia.org/wiki/File:The_pyramids_of_El_Geezeh._From_the_South-west%2C_RP-F-F25403-L.jpg",
+      "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/The_pyramids_of_El_Geezeh._From_the_South-west%2C_RP-F-F25403-L.jpg/1280px-The_pyramids_of_El_Geezeh._From_the_South-west%2C_RP-F-F25403-L.jpg"
+    },
+    "sources": [
+      [
+        "エジプト観光・考古省：大ピラミッド",
+        "https://egymonuments.gov.eg/monuments/the-great-pyramid/"
+      ],
+      [
+        "スコットランド国立博物館：外装石",
+        "https://www.nms.ac.uk/discover-catalogue/casing-stone-from-the-great-pyramid-of-giza"
+      ],
+      [
+        "UNESCO：世界遺産の説明",
+        "https://whc.unesco.org/en/list/86/"
+      ]
+    ],
+    "question": "つくられたころの大ピラミッドの表面は、どんな姿だった？",
+    "choices": [
+      "木の板でおおわれていた",
+      "なめらかな白い石灰岩でおおわれていた",
+      "ガラスの板がはられていた"
+    ],
+    "correct": 1,
+    "explain": "白い石灰岩の外装石が表面をおおっていたことがわかっているよ。"
+  },
+  "w-668": {
+    "title": "アンコール・ワット",
+    "era": "12世紀前半",
+    "period": "クメール王国",
+    "then": "スーリヤヴァルマン2世の時代へ。大きな寺院が建てられ、広い水路と石造りの建物が整えられました。",
+    "facts": [
+      "12世紀、スーリヤヴァルマン2世の治世に建てられた。",
+      "もとはヴィシュヌ神と結びつくヒンドゥー教の寺院で、その後、仏教の信仰の場にもなった。"
+    ],
+    "unknown": "建造当時の人々の服装、にぎわい、周辺の建物の細部などを一枚の絵として完全に復元することはできない。",
+    "compare": "大きな塔や水路を見比べよう。1866年の記録写真も建造された時代から何百年も後のものだよ。",
+    "archive": {
+      "title": "アンコール・ワットの記録写真",
+      "date": "1866年",
+      "author": "Émile Gsell",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "alt": "1866年に撮影されたアンコール・ワット",
+      "source": "https://commons.wikimedia.org/wiki/File:Angkor1866.jpg",
+      "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Angkor1866.jpg/1280px-Angkor1866.jpg"
+    },
+    "sources": [
+      [
+        "APSARA国家機構：アンコール・ワット",
+        "https://apsaraauthority.gov.kh/2021/06/14/angkor-wat/"
+      ],
+      [
+        "UNESCO：アンコール",
+        "https://whc.unesco.org/en/list/668/"
+      ]
+    ],
+    "question": "アンコール・ワットが建てられたのはいつ？",
+    "choices": [
+      "20世紀",
+      "紀元前3000年ごろ",
+      "12世紀"
+    ],
+    "correct": 2,
+    "explain": "クメール王国のスーリヤヴァルマン2世の時代、12世紀に建てられたよ。"
+  },
+  "w-274": {
+    "title": "マチュ・ピチュ",
+    "era": "15世紀",
+    "period": "インカ帝国",
+    "then": "アンデスの山々にインカの人々が築いた場所へ。急な山の斜面を利用して、石の建物や段々畑がつくられました。",
+    "facts": [
+      "15世紀に建設された、アンデスの高い山の中にある遺跡。",
+      "石造りの建物や農耕用の段々畑、水を導くしくみが残る。"
+    ],
+    "unknown": "遺跡全体がどのような目的で使われていたかなど、今もはっきりしていないことがある。",
+    "compare": "1912年の写真は調査時に草木を取り除いた後の記録。現在の写真と、石の壁や段々畑を見比べよう。",
+    "archive": {
+      "title": "調査時のマチュ・ピチュ",
+      "date": "1912年",
+      "author": "Hiram Bingham III / National Geographic (1913)",
+      "license": "Public domain (US)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "alt": "1912年の調査時に撮影されたマチュ・ピチュ",
+      "source": "https://commons.wikimedia.org/wiki/File:Machupicchu_hb10.jpg",
+      "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Machupicchu_hb10.jpg/1280px-Machupicchu_hb10.jpg"
+    },
+    "sources": [
+      [
+        "UNESCO：マチュ・ピチュ",
+        "https://whc.unesco.org/en/list/274/"
+      ]
+    ],
+    "question": "マチュ・ピチュで、山の斜面を利用して作られたものは？",
+    "choices": [
+      "石の壁で支えた段々畑",
+      "地下鉄",
+      "氷で作った道路"
+    ],
+    "correct": 0,
+    "explain": "急な斜面を段々に整え、土地を利用する工夫があったんだね。"
+  },
+  "himeji": {
+    "title": "姫路城",
+    "era": "17世紀初め",
+    "period": "江戸時代の始まり",
+    "then": "大きく改修されたばかりの姫路城へ。白い壁と何層にも重なる屋根があり、城を守るための道や門にも工夫がありました。",
+    "facts": [
+      "現在に残る城の主な建物は17世紀初めの日本の城づくりを伝える。",
+      "白いしっくいの壁、石垣、門や曲がりくねった通路が特徴。"
+    ],
+    "unknown": "城下町に暮らす人の一日や、各建物の当時の細かな使われ方は資料によってわかる範囲が異なる。",
+    "compare": "明治初期ごろの見取り図は、江戸時代初めの写真ではないよ。城の建物、堀、入り組んだ道を現在の写真や地図と比べてみよう。",
+    "archive": {
+      "title": "姫路城内の見取り図",
+      "date": "1870年ごろ",
+      "author": "作者不詳 / Wikimedia Commons",
+      "license": "Public Domain Mark 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "alt": "明治初期ごろに描かれた姫路城内の見取り図",
+      "source": "https://commons.wikimedia.org/wiki/File:Himeji-Castle-Painting-Early-Meiji-Period.png",
+      "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Himeji-Castle-Painting-Early-Meiji-Period.png/1280px-Himeji-Castle-Painting-Early-Meiji-Period.png"
+    },
+    "sources": [
+      [
+        "UNESCO：姫路城",
+        "https://whc.unesco.org/ja/list/661/"
+      ]
+    ],
+    "question": "姫路城で城を守るために工夫されたものは？",
+    "choices": [
+      "海底トンネル",
+      "門や曲がりくねった通路",
+      "飛行機の滑走路"
+    ],
+    "correct": 1,
+    "explain": "門・石垣・曲がりくねった通路など、城を守るための工夫が重なっているよ。"
+  }
+});
+  function readTimeStamps(storage){try{const v=JSON.parse(storage.getItem("sekaiisan-time-stamps-v1")||"{}");return Object.fromEntries(Object.entries(v).filter(([k,d])=>Object.hasOwn(TIME,k)&&typeof d==="string"&&Number.isFinite(Date.parse(d))));}catch(e){return {};}}
+  function timeCheck(key,answer){const t=TIME[key];return !!(t&&Number.isInteger(answer)&&answer===t.correct);}
+  function timeImage(key,tab,enabled){if(!enabled||!Object.hasOwn(TIME,key))return null;if(tab==="archive")return TIME[key].archive;if(tab==="now")return SCENES[key]||null;return null;}
   const SCENES=Object.freeze({
   "fuji": {
     "title": "富士山",
@@ -136,7 +297,7 @@
   "w-166": "海に面して建つオペラハウスです。帆のような屋根の形を想像してみよう。",
   "w-394": "海辺の潟に発達した町です。水路と建物のつながりを考えてみよう。"
 });
-  const COVERS=Object.freeze({world:"fuji",japan:"himeji",nature:"w-303",history:"w-86"});
+  const COVERS=Object.freeze({world:"fuji",japan:"himeji",nature:"w-303",history:"w-86",time:"w-86"});
   function guideFor(site,night=false){if(night)return {caption:"今、この場所は昼かな、夜かな？ 地球の明るい部分と暗い部分を見比べよう。",spoken:"今、この場所は昼かな、夜かな？ 地球の明るい部分と暗い部分を見比べよう。"};const s=SCENES[site.key];const caption=s?.caption||GUIDE[site.key]||"まわりの地形と、世界遺産の場所を見てみよう。旅のあとで図鑑も開いてね。";return {caption,spoken:s?.spoken||caption};}
   function sceneFor(site,night,enabled){return enabled&&!night?SCENES[site.key]||null:null;}
   const ROUTES=[
@@ -145,7 +306,8 @@
     {id:"nature",no:"03",title:"大自然の旅",sub:"山、渓谷、滝、サンゴ礁。",theme:"nature",keys:["w-120","w-75","w-308","w-303","w-1","w-154"]},
     {id:"history",no:"04",title:"文明と歴史の旅",sub:"人が残した歴史を空から。",theme:"history",keys:["w-86","w-326","w-252","w-438","w-668","w-274"]},
     {id:"night",no:"05",title:"昼と夜の地球",sub:"今、太陽が照らしているのは？",theme:"night",night:true,keys:["fuji","w-166","w-252","w-86","w-394","w-75","w-274"]},
-    {id:"free",no:"06",title:"自由飛行",sub:"行きたい場所を、自分で選ぶ。",theme:"free",keys:[]}
+    {id:"time",no:"06",title:"時の扉｜タイムトラベル",sub:"写真と歴史資料で、時代をこえる。",theme:"time",timeTravel:true,keys:["w-86","w-668","w-274","himeji"]},
+    {id:"free",no:"07",title:"自由飛行",sub:"行きたい場所を、自分で選ぶ。",theme:"free",keys:[]}
   ];
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const clean=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･\-－]/g,"");
@@ -195,7 +357,7 @@
     const wrap=document.querySelector(".mapwrap"),mapEl=document.getElementById("map"),panel=document.getElementById("panel"),entry=document.getElementById("ef-entry");
     if(!wrap||!mapEl||!panel||!entry)return;
     const sites=api.sites().filter(validSite),byKey=new Map(sites.map(s=>[s.key,s]));
-    let passport=readPassport(localStorageSafe(),sites),saved=true;
+    let passport=readPassport(localStorageSafe(),sites),saved=true,timeStamps=readTimeStamps(localStorageSafe()),timeSaved=true,timeTab="then",timeAnswer=null,timeZoom=false,timeSeen=new Set();
     let map=null,snapshot=null,mode="closed",route=null,stops=[],index=0,phases=[],phaseIndex=0,remaining=0,startedAt=0,timer=0,token=0,paused=false,manualSkip=false,visitedThisTrip=new Set(),lastFocus=null,freeCount=12,fullOwned=false;
     let gentle=matchMedia("(prefers-reduced-motion: reduce)").matches,soundOn=false,terrainOn=false,terrainActive=false,terrainFailed=false,photoOn=true,narrationOn=false;
     const sound=makeSound();
@@ -249,6 +411,7 @@
     }
     function localStorageSafe(){try{return window.localStorage;}catch(e){return {getItem(){return null;},setItem(){throw e;}};}}
     function persist(){try{localStorageSafe().setItem("sekaiisan-earth-flight-v1",JSON.stringify(passport));saved=true;}catch(e){saved=false;} }
+    function persistTime(){try{localStorageSafe().setItem("sekaiisan-time-stamps-v1",JSON.stringify(timeStamps));timeSaved=true;}catch(e){timeSaved=false;}}
     const root=document.createElement("div");root.id="ef-root";root.hidden=true;
     root.innerHTML=`<div class="ef-scene" data-ef-scene hidden></div><div class="ef-cloud" aria-hidden="true"></div><div class="ef-vignette" aria-hidden="true"></div>
     <header class="ef-head"><div class="ef-brand"><span class="ef-kicker">MANABITANE · EARTH FLIGHT</span><span class="ef-brand-name">地球の翼</span></div><div class="ef-top-actions"><button type="button" data-ef="full">全画面</button><button type="button" data-ef="exit" aria-label="フライトを閉じて地球儀へ戻る">とじる ×</button></div></header>
@@ -256,7 +419,7 @@
     <section class="ef-sheet" data-ef-view="sources" hidden><button type="button" data-ef="lobby">← コースへ</button><h2>写真の出典</h2><p class="ef-note">すべて実際の写真です。Wikimedia Commonsの原本と各ライセンスを掲載します。アプリ上では表示範囲の切り取り・拡大・移動を行います。写真は個別の原ライセンスに従います。</p><div data-ef-source-list></div></section><section class="ef-sheet" data-ef-view="free" hidden><button type="button" data-ef="lobby">← コースへ</button><h2>どこへ飛ぶ？</h2><label class="ef-search">世界遺産・国の名前<input type="search" data-ef-search placeholder="例：富士山、ペルー" autocomplete="off"></label><p class="ef-note" data-ef-resultcount></p><div class="ef-free-list" data-ef-results></div><button type="button" data-ef="more">もっと見る</button></section>
     <section class="ef-sheet" data-ef-view="passport" hidden><button type="button" data-ef="lobby">← コースへ</button><div class="ef-kicker">MY EARTH PASSPORT</div><h2>地球のパスポート</h2><div data-ef-passport></div></section>
     <section class="ef-flight" data-ef-view="flying" hidden><div class="ef-hud"><div class="ef-kicker" data-ef-course></div><div class="ef-progress-row"><progress data-ef-progress max="1" value="0" aria-label="フライトの進み具合"></progress><span data-ef-step></span></div></div><div class="ef-caption" aria-live="polite"><div class="ef-location" data-ef-country></div><h2 data-ef-name></h2><p data-ef-status></p><p data-ef-observation class="ef-observation" hidden></p><div data-ef-voice-note class="ef-medium"></div><div data-ef-medium class="ef-medium"></div><div data-ef-photo-credit class="ef-photo-credit" hidden></div><a data-ef-terrain-credit hidden class="ef-terrain-credit" href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener noreferrer">立体地形：© Mapterhorn・各標高データ提供元</a></div><div class="ef-controls"><button type="button" data-ef="lobby">コース</button><button type="button" data-ef="pause">一時停止</button><button type="button" data-ef="next">次へ</button><button type="button" data-ef="sound" aria-pressed="false">音：OFF</button><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button></div></section>
-    <section class="ef-sheet ef-arrival" data-ef-view="done" hidden><div class="ef-kicker">WELCOME BACK</div><h2>おかえりなさい。</h2><p data-ef-summary></p><div class="ef-arrivals" data-ef-arrivals></div><div class="ef-options"><button type="button" data-ef="lobby">次の旅を選ぶ</button><button type="button" data-ef="passport">パスポートを見る</button><button type="button" data-ef="exit">地球儀へ戻る</button></div></section>`;
+    <section class="ef-sheet ef-time" data-ef-view="time" hidden><div data-ef-time-content></div></section><section class="ef-sheet ef-arrival" data-ef-view="done" hidden><div class="ef-kicker">WELCOME BACK</div><h2>おかえりなさい。</h2><p data-ef-summary></p><div class="ef-arrivals" data-ef-arrivals></div><div class="ef-options"><button type="button" data-ef="lobby">次の旅を選ぶ</button><button type="button" data-ef="passport">パスポートを見る</button><button type="button" data-ef="exit">地球儀へ戻る</button></div></section>`;
     wrap.appendChild(root);
     const $=s=>root.querySelector(s),$$=s=>Array.from(root.querySelectorAll(s));
     const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
@@ -276,7 +439,7 @@
       if(selected&&byKey.has(selected)){const s=byKey.get(selected),b=button("いま見ている場所へ飛ぶ","site",s.key);b.className="ef-current";b.append(el("strong","",s.name));list.append(b);}
       ROUTES.forEach(r=>{
         const targets=routeSites(r,sites),b=button("","route",r.id);b.className="ef-route ef-theme-"+r.theme;
-        b.append(el("span","ef-route-no",r.no+" / FLIGHT"),el("strong","",r.title),el("span","ef-route-desc",r.sub),el("span","ef-route-meta",r.id==="free"?"全 "+sites.length.toLocaleString("ja-JP")+" 件から選ぶ":targets.length+"か所 · 約"+Math.max(1,Math.ceil(duration(r,targets.length,gentle)))+"分"));
+        b.append(el("span","ef-route-no",r.no+" / FLIGHT"),el("strong","",r.title),el("span","ef-route-desc",r.sub),el("span","ef-route-meta",r.id==="free"?"全 "+sites.length.toLocaleString("ja-JP")+" 件から選ぶ":r.timeTravel?targets.length+"時代 · 自分のペースで探検":targets.length+"か所 · 約"+Math.max(1,Math.ceil(duration(r,targets.length,gentle)))+"分"));
         const cover=photoOn&&SCENES[COVERS[r.id]];
         if(cover){const img=el("img","ef-route-image");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.style.objectPosition=cover.position;img.onerror=()=>img.remove();img.src=cover.src;b.prepend(img);b.append(el("span","ef-route-credit",cover.author+" · "+cover.license));}
         b.disabled=r.id!=="free"&&!targets.length;list.append(b);
@@ -297,11 +460,75 @@
       const p=el("progress");p.max=Math.max(1,sites.length);p.value=keys.length;p.setAttribute("aria-label","訪問した世界遺産");out.append(p);
       const c=el("div","ef-completions");ROUTES.filter(r=>r.id!=="free").forEach(r=>c.append(el("span","",r.title+"： "+(passport.completed[r.id]||0)+"回")));out.append(c);
       const list=el("div","ef-stamps");keys.forEach(k=>{const s=byKey.get(k);if(!s)return;const b=button("","detail",k);b.className="ef-stamp";b.append(el("span","ef-stamp-mark","VISITED"),el("strong","",s.name),el("span","",s.country));list.append(b);});if(!keys.length)list.append(el("p","ef-note","フライトで訪れた場所の記録がここに集まるよ。"));out.append(list);
+      out.append(el("h3","ef-time-pass-title","時のたからもの"),el("p","ef-note",Object.keys(timeStamps).length+" / "+Object.keys(TIME).length+" 時代のスタンプ"+(timeSaved?"":"（端末に保存できません）")));const ts=el("div","ef-time-stamps");Object.entries(TIME).forEach(([k,t])=>{const item=button("","time-revisit",k);item.className="ef-time-stamp"+(timeStamps[k]?" is-earned":"");item.append(el("span","ef-time-stamp-code",timeStamps[k]?"TIME EXPLORER":"未発見"),el("strong","",t.title),el("span","",t.era));ts.append(item);});out.append(ts);
     }
     function show(view,focus=true){
       mode=view;root.dataset.mode=view;$$("[data-ef-view]").forEach(n=>n.hidden=n.dataset.efView!==view);
-      if(view==="lobby")renderRoutes();if(view==="free")renderFree();if(view==="passport")renderPassport();if(view==="sources")renderSources();
+      if(view==="lobby")renderRoutes();if(view==="free")renderFree();if(view==="passport")renderPassport();if(view==="sources")renderSources();if(view==="time")renderTime();
       if(focus){const s=$('[data-ef-view="'+view+'"]'),target=s.querySelector('h2')||s.querySelector('button');if(target){target.setAttribute("tabindex","-1");target.focus({preventScroll:true});}s.scrollTop=0;}
+    }
+    function link(label,url){
+      const a=el("a","",label);a.href=url;a.target="_blank";a.rel="noopener noreferrer";return a;
+    }
+    function renderTime(){
+      const s=stops[index],t=s&&TIME[s.key],out=$("[data-ef-time-content]");
+      if(!t){out.replaceChildren(el("p","","この場所の時代資料は準備中です。"),button("次へ","time-next"));return;}
+      const scroll=$('[data-ef-view="time"]').scrollTop;
+      out.replaceChildren();
+      const heading=el("div","ef-time-heading");
+      const eyebrow=el("div","ef-kicker","TIME GATE · "+String(index+1).padStart(2,"0")+" / "+String(stops.length).padStart(2,"0"));
+      const h=el("h2","",t.title);h.tabIndex=-1;
+      heading.append(eyebrow,h,el("div","ef-time-era",t.era+"｜"+t.period),el("p","ef-note","同じ場所の、ちがう時代を見比べよう。"));
+      out.append(heading);
+      const tabs=el("div","ef-time-tabs");tabs.setAttribute("role","group");tabs.setAttribute("aria-label","時代をえらぶ");
+      [["now","現在","現地の写真"],["archive",t.archive.date,"歴史資料"],["then",t.era,"建造された時代"]].forEach(([k,label,desc])=>{
+        const b=button("","time-tab",k);b.setAttribute("aria-pressed",String(timeTab===k));b.append(el("strong","",label),el("span","",desc));tabs.append(b);
+      });out.append(tabs);
+      const main=el("section","ef-time-main");
+      if(timeTab==="then"){
+        main.append(el("div","ef-time-tag","歴史の手がかり｜文章による案内"),el("h3","",t.period+"へ"),el("p","ef-time-story",t.then));
+        const fact=el("div","ef-time-fact");fact.append(el("h4","","資料からわかること"));const ul=el("ul","");t.facts.forEach(f=>ul.append(el("li","",f)));fact.append(ul);
+        const unknown=el("div","ef-time-unknown");unknown.append(el("h4","","まだわからないこと"),el("p","",t.unknown));main.append(fact,unknown,el("p","ef-note","建造時の実写はありません。再現イラストは資料に基づく推定として、今後追加します。"));
+      }else{
+        const image=timeImage(s.key,timeTab,photoOn);
+        const archive=timeTab==="archive";
+        main.append(el("div","ef-time-tag",archive?"歴史資料｜"+t.archive.date:"現代の記録写真｜撮影時の風景"),el("h3","",archive?t.archive.title:t.title));
+        if(image){
+          const area=el("div","ef-time-image");area.classList.toggle("is-zoomed",timeZoom);
+          const img=el("img","");img.alt=image.alt||image.title+"の現代の写真";img.decoding="async";img.referrerPolicy="no-referrer";
+          img.onerror=()=>{area.replaceChildren(el("p","ef-note","画像を読み込めませんでした。下の原本リンクから確認できます。"));};
+          img.src=image.src;area.append(img);main.append(area);
+          const tools=el("div","ef-time-image-tools");const zoom=button(timeZoom?"元の大きさ":"2倍で見る","time-zoom");zoom.setAttribute("aria-pressed",String(timeZoom));tools.append(zoom,link("原本を開く",image.source));main.append(tools);
+          const credit=el("div","ef-time-credit");credit.append(document.createTextNode(image.author+" · "),link(image.license,image.licenseUrl),document.createTextNode(" · "),link("原本・出典",image.source));main.append(credit);
+        }else main.append(el("p","ef-note","絶景写真がOFFのため、画像は表示しません。"),link("資料の原本を開く",archive?t.archive.source:SCENES[s.key].source));
+        main.append(el("p","ef-time-compare",t.compare));
+        if(archive)main.append(el("p","ef-note","建造された当時の画像ではありません。記録・制作された年代を確かめよう。"));
+      }
+      out.append(main);
+      const mission=el("section","ef-time-mission");
+      const earned=Object.hasOwn(timeStamps,s.key);
+      mission.append(el("div","ef-kicker","TIME MISSION"),el("h3","",earned?"時のたからもの 獲得済み":"時のたからものを見つけよう！"),el("p","",t.question));
+      const choices=el("div","ef-time-choices");t.choices.forEach((v,i)=>{const b=button(v,"time-answer",String(i));b.disabled=earned||timeAnswer===t.correct;b.setAttribute("aria-pressed",String(timeAnswer===i));if(earned&&i===t.correct)b.classList.add("ef-correct");choices.append(b);});mission.append(choices);
+      const feedback=el("p","ef-time-feedback",earned?t.explain:timeAnswer!==null?"もう一度、建造された時代の手がかりを読んでみよう。":"正解すると、時間のスタンプがパスポートに残るよ。");feedback.setAttribute("role","status");mission.append(feedback);
+      out.append(mission);
+      const refs=el("details","ef-time-refs");refs.append(el("summary","","歴史解説の参考資料"));t.sources.forEach(([label,url])=>refs.append(link(label,url)));out.append(refs);
+      const actions=el("div","ef-time-actions");actions.append(button("コースへ戻る","lobby"),button(index+1<stops.length?"次の時代へ →":"旅を終える →","time-next"));out.append(actions);
+      $('[data-ef-view="time"]').scrollTop=scroll;
+    }
+    function enterTime(){
+      stopPhase();clearScene();setRelief(false);sound.quiet();
+      timeTab="then";timeAnswer=null;timeZoom=false;
+      timeSeen.add(stops[index].key);show("time");
+    }
+    function nextTime(){
+      if(mode!=="time")return;
+      index++;if(index>=stops.length){finish();return;}
+      show("flying",false);beginStop();
+    }
+    function revisitTime(key){
+      const s=byKey.get(key);if(!s||!TIME[key])return;
+      const r={id:"free",title:"時の扉｜"+TIME[key].title,timeTravel:true,keys:[key]};
+      start(r,[s]);
     }
     function capture(){
       const handlers=["dragPan","scrollZoom","boxZoom","dragRotate","keyboard","doubleClickZoom","touchZoomRotate","touchPitch"].map(k=>[map[k],map[k]&&map[k].isEnabled&&map[k].isEnabled()]);
@@ -344,7 +571,7 @@
     function stopPhase(){
       token++;clearTimeout(timer);timer=0;if(map)map.stop();root.classList.remove("ef-crossing");root.classList.add("ef-scene-paused");sound.quiet();stopNarration();
     }
-    function cancelTrip(){stopPhase();clearScene();setRelief(false);paused=false;phases=[];phaseIndex=0;remaining=0;manualSkip=false;visitedThisTrip.clear();$('[data-ef="pause"]').textContent="一時停止";}
+    function cancelTrip(){stopPhase();clearScene();setRelief(false);timeSeen.clear();timeAnswer=null;timeZoom=false;paused=false;phases=[];phaseIndex=0;remaining=0;manualSkip=false;visitedThisTrip.clear();$('[data-ef="pause"]').textContent="一時停止";}
     function close(){
       if(mode==="closed")return;
       cancelTrip();sound.close();map.off("error",terrainError);try{if(map.getSource("ef-dem"))map.removeSource("ef-dem");}catch(e){}mode="closed";root.hidden=true;wrap.classList.remove("ef-active","ef-gentle");wrap.removeAttribute("role");wrap.removeAttribute("aria-modal");wrap.setAttribute("aria-label","地球儀");
@@ -397,7 +624,7 @@
       const id=++token;startedAt=performance.now();const ms=Math.max(0,remaining);
       try{if(gentle){map.jumpTo(ph.camera);}else{map[ph.method]({...ph.camera,duration:ms,essential:false});}}catch(e){try{map.jumpTo({...ph.camera,pitch:0,bearing:0});}catch(e2){api.message("地球儀の表示を続けられませんでした");close();return;}}
       timer=setTimeout(()=>{if(id!==token||paused||mode!=="flying")return;map.stop();root.classList.remove("ef-crossing");
-        if(ph.id==="view"){stopNarration();record();index++;beginStop();}
+        if(ph.id==="view"){stopNarration();record();if(route.timeTravel&&TIME[s.key]){enterTime();return;}index++;beginStop();}
         else{phaseIndex++;remaining=phases[phaseIndex].ms;runPhase();}
       },ms+60);
     }
@@ -409,8 +636,8 @@
     function skip(){if(mode!=="flying")return;stopPhase();manualSkip=true;paused=false;$('[data-ef="pause"]').textContent="一時停止";index++;beginStop();}
     function finish(){
       stopPhase();clearScene();setRelief(false);sound.close();paused=false;$('[data-ef="pause"]').textContent="一時停止";
-      if(route.id!=="free"&&stops.every(s=>visitedThisTrip.has(s.key))){passport.completed[route.id]=(passport.completed[route.id]||0)+1;persist();}
-      $("[data-ef-summary]").textContent=route.title+"で "+visitedThisTrip.size+" か所を訪れました。気になる世界遺産をもっと調べよう。";
+      if(route.id!=="free"&&stops.every(s=>visitedThisTrip.has(s.key)&&(!route.timeTravel||timeSeen.has(s.key)))){passport.completed[route.id]=(passport.completed[route.id]||0)+1;persist();}
+      $("[data-ef-summary]").textContent=route.title+"で "+visitedThisTrip.size+" か所を訪れました。"+(route.timeTravel?" 時の扉を "+timeSeen.size+" か所で開きました。":"")+"気になる世界遺産をもっと調べよう。";
       const out=$("[data-ef-arrivals]");out.replaceChildren();
       stops.filter(s=>visitedThisTrip.has(s.key)).forEach(s=>{const b=button("","detail",s.key);b.append(el("strong","",s.name),el("span","",s.country+" · もっと知る"));out.append(b);});
       show("done");syncOptions();
@@ -425,10 +652,15 @@
       case "lobby":lobby();break;
       case "passport":cancelTrip();show("passport");break;
       case "sources":cancelTrip();show("sources");break;
+      case "time-revisit":revisitTime(k);break;
+      case "time-tab":if(mode==="time"&&["now","archive","then"].includes(k)){timeTab=k;timeZoom=false;renderTime();$('[data-ef="time-tab"][data-ef-key="'+k+'"]')?.focus({preventScroll:true});}break;
+      case "time-zoom":if(mode==="time"){timeZoom=!timeZoom;renderTime();$('[data-ef="time-zoom"]')?.focus({preventScroll:true});}break;
+      case "time-answer":if(mode==="time"){const s=stops[index],n=Number(k);if(s&&TIME[s.key]&&Number.isInteger(n)&&n>=0&&n<TIME[s.key].choices.length&&!Object.hasOwn(timeStamps,s.key)){timeAnswer=n;if(timeCheck(s.key,n)){timeStamps[s.key]=new Date().toISOString();persistTime();}renderTime();const f=$('[data-ef="time-answer"][data-ef-key="'+n+'"]');if(f&&!f.disabled)f.focus({preventScroll:true});else $('[data-ef="time-next"]')?.focus({preventScroll:true});}}break;
+      case "time-next":nextTime();break;
       case "photos":photoOn=!photoOn;syncOptions();if(mode==="lobby")renderRoutes();break;
       case "narration":narrationOn=!narrationOn;syncOptions();if(!narrationOn){stopNarration();$("[data-ef-voice-note]").textContent="";}else if(mode==="flying"&&!paused&&phases[phaseIndex]?.id==="view")narrate(stops[index]);break;
       case "route":{const r=ROUTES.find(r=>r.id===k);if(!r)break;if(r.id==="free"){freeCount=12;$("[data-ef-search]").value="";show("free");}else start(r,routeSites(r,sites));break;}
-      case "site":{const s=byKey.get(k);if(s)start(ROUTES[5],[s]);break;}
+      case "site":{const s=byKey.get(k);if(s)start(ROUTES.find(r=>r.id==="free"),[s]);break;}
       case "more":freeCount+=24;renderFree();break;
       case "detail":close();api.select(k);break;
       case "pause":pause();break;
@@ -452,7 +684,7 @@
     syncOptions();
     return {active:()=>mode!=="closed",close};
   }
-  return {VERSION,ROUTES,SCENES,COVERS,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,readPassport,mount,validSite};
+  return {VERSION,ROUTES,SCENES,COVERS,TIME,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,readPassport,mount,validSite};
 })();
   if(typeof module==='object'&&module.exports)module.exports=lib;
   else root.EarthFlight=lib;
