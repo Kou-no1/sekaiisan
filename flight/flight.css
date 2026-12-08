@@ -156,3 +156,48 @@
 .ef-film-banner strong{font-size:clamp(20px,3vw,29px)}.ef-film-banner>span:last-child{font-size:11px;color:#d5e8f4;font-weight:500}
 @media(max-width:600px){.ef-film-active .ef-caption h2{font-size:clamp(21px,5vw,30px)}.ef-film-credit{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.ef-film{transition:none!important}}
+
+/* Photo-only camera motions: labeled still-photo presentation, never represented as actual footage.
+   Apply only in landscape and when motion is enabled; portrait remains a full, uncropped photo. */
+@media(orientation:landscape) and (prefers-reduced-motion:no-preference){
+.ef-scene[data-camera-style="rise"] img{animation-name:ef-scene-rise}
+.ef-scene[data-camera-style="sweep"] img{animation-name:ef-scene-sweep}
+.ef-scene[data-camera-style="orbit"] img{animation-name:ef-scene-orbit}
+.ef-scene[data-camera-style="reveal"] img{animation-name:ef-scene-reveal}
+}
+@keyframes ef-scene-rise{from{transform:scale(1.04) translateY(-.6%)}to{transform:scale(1.12) translateY(1.4%)}}
+@keyframes ef-scene-sweep{from{transform:scale(1.10) translateX(1.6%)}to{transform:scale(1.10) translateX(-1.6%)}}
+@keyframes ef-scene-orbit{from{transform:scale(1.05) translateX(-.6%)}to{transform:scale(1.12) translateX(1.4%)}}
+@keyframes ef-scene-reveal{from{transform:scale(1.12) translate(.7%,-.5%)}to{transform:scale(1.03) translate(0,0)}}
+
+/* v1.12: route leg, next destination and replay. The readout never blocks scene interactions. */
+.ef-journey-leg{display:grid;gap:3px;margin-top:8px;padding-top:7px;border-top:1px solid #d5e6f540;font-size:12px;line-height:1.45;overflow-wrap:anywhere;color:#e2edf8}
+.ef-journey-leg [data-ef-leg-next]{font-weight:700;color:#f4dcae}
+#ef-root [data-ef="replay-view"]{min-height:48px}
+#ef-root [data-ef="replay-view"]:disabled{opacity:.65}
+@media(max-width:600px){.ef-journey-leg{font-size:11px;line-height:1.35;gap:2px;margin-top:5px;padding-top:4px}.ef-hud{width:min(270px,75%)}}
+@media(max-height:500px) and (orientation:landscape){.ef-journey-leg{font-size:10px;line-height:1.3;margin-top:3px;padding-top:3px}.ef-hud{width:min(280px,42%)}}
+
+/* v1.13: itinerary composer. */
+.ef-free-style{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ef-tour-builder{padding:16px;background:#102d46;border:1px solid #c9dfed72;border-radius:16px;margin:14px 0 18px}
+.ef-tour-builder h3{font-size:22px;margin:0 0 6px;color:#f5ddac}
+.ef-tour-builder p{margin:8px 0;font-size:15px}
+.ef-tour-builder .ef-tour-help,.ef-tour-builder .ef-note{font-size:13px;color:#e1eaf2}
+.ef-tour-list{margin:12px 0;padding-left:30px;display:grid;gap:8px}
+.ef-tour-stop{padding:9px 8px;border:1px solid #a7d3ff4d;border-radius:10px;background:#091b30;min-width:0}
+.ef-tour-stop::marker{color:#f5ddac;font-weight:800}
+.ef-tour-stop-main{display:grid;gap:3px;overflow-wrap:anywhere}
+.ef-tour-stop-main strong{font-size:16px}.ef-tour-stop-main span{font-size:12px;color:#dce8f3}
+.ef-tour-stop-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#ef-root .ef-tour-stop-actions button{min-width:48px;min-height:48px;padding:8px 12px}
+.ef-tour-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#ef-root .ef-tour-actions button{min-height:48px;font-size:14px}
+#ef-root [data-ef="tour-start"]{grid-column:1/-1;background:#f1d6a0;color:#152b40;border-color:#f6e5c3;font-size:18px;min-height:56px}
+#ef-root [data-ef="tour-start"]:disabled{opacity:.7}
+#ef-root .ef-tour-entry{min-height:58px;background:#213f56;border-color:#f1d6a0}
+.ef-tour-entry strong{font-size:18px}.ef-tour-entry span{font-size:13px}
+.ef-tour-choice{font-size:14px!important;font-weight:700!important;color:#f1d6a0;opacity:1!important}
+#ef-root [data-ef="tour-toggle"][aria-pressed="true"]{border:2px solid #f3d9a8;background:#23475e}
+#ef-root [data-ef="tour-toggle"]{min-height:84px}
+@media(max-width:600px){.ef-free-style{grid-template-columns:1fr}.ef-tour-builder{padding:12px}.ef-tour-actions{grid-template-columns:1fr}.ef-tour-actions button{grid-column:1/-1}.ef-tour-list{padding-left:25px}.ef-free-list button strong{font-size:15px}}
