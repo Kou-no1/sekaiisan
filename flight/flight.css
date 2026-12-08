@@ -156,3 +156,12 @@
 .ef-film-banner strong{font-size:clamp(20px,3vw,29px)}.ef-film-banner>span:last-child{font-size:11px;color:#d5e8f4;font-weight:500}
 @media(max-width:600px){.ef-film-active .ef-caption h2{font-size:clamp(21px,5vw,30px)}.ef-film-credit{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.ef-film{transition:none!important}}
+
+/* Primary / secondary / tertiary control semantics (master v2.3). */
+#ef-root .ef-options button,#ef-root .ef-controls button,#ef-root .ef-pilot-actions button,#ef-root .ef-pilot-keys button,#ef-root .ef-time-actions button{min-height:48px!important;min-width:48px}
+#ef-root .ef-options,#ef-root .ef-controls,#ef-root .ef-pilot-actions,#ef-root .ef-time-actions{gap:8px}
+#ef-root [data-ef="film-tour"]{border:2px solid #efd7a5}
+#ef-root [data-ef-view="flying"] [data-ef="next"]{background:#f0d6a1;color:#172d44;border-color:#fff0cc}
+#ef-root [data-ef-view="flying"] [data-ef="pause"]{border-color:#a4c9e2}
+#ef-root button:active:not(:disabled){transform:translateY(1px)}
+@media(max-height:500px) and (orientation:landscape){.ef-controls{max-height:65px}}

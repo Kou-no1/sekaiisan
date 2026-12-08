@@ -1,8 +1,8 @@
-/* Earth Flight 1.10.0 — original Manabitane experience. */
+/* Earth Flight 1.11.0 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.10.0";
+  const VERSION="1.11.0";
   // Pilot distances describe the representative heritage point, not the whole protected area.
   const PILOT_EARTH_KM=6371;
   const radians=n=>n*Math.PI/180,degrees=n=>n*180/Math.PI;
@@ -900,6 +900,7 @@
       if(!ss.length)return;
       cancelTrip();route=r;stops=ss;index=0;visitedThisTrip=new Set();api.setNight(!!r.night);show("flying");syncOptions();beginStop();
     }
+    function startCinemaTour(){if(!cinema||gentle||!photoOn)return false;if(filmQuality==="off")filmQuality="standard";const ss=cinemaLib.KEYS.map(k=>byKey.get(k)).filter(Boolean);if(!ss.length)return false;start({id:"free",title:"実写シネマの旅",keys:ss.map(s=>s.key)},ss);return true;}
     function beginStop(){
       cinema?.reset();
       const s=stops[index];if(!s){finish();return;}
@@ -979,7 +980,7 @@
       case "time-next":nextTime();break;
       case "photos":photoSetting(!photoOn);if(mode==="lobby")renderRoutes();break;
       case "film":if(cinema&&!gentle&&photoOn){filmQuality=cinemaLib.nextMode(filmQuality);cinema.reset();syncOptions();if(mode==="lobby")renderRoutes();if(mode==="flying"&&!paused){const s=stops[index],clip=cinemaClip(s),ph=phases[phaseIndex]?.id;if(clip&&["approach","view"].includes(ph)&&cinema.prepare(clip,filmQuality)&&ph==="view")cinema.play();}}break;
-      case "film-tour":if(cinema&&!gentle&&photoOn){if(filmQuality==="off")filmQuality="standard";const ss=cinemaLib.KEYS.map(k=>byKey.get(k)).filter(Boolean);start({id:"free",title:"実写シネマの旅",keys:ss.map(s=>s.key)},ss);}break;
+      case "film-tour":startCinemaTour();break;
       case "narration":narrationOn=!narrationOn;syncOptions();if(!narrationOn){stopNarration();$("[data-ef-voice-note]").textContent="";}else if(mode==="flying"&&!paused&&phases[phaseIndex]?.id==="view")narrate(stops[index]);break;
       case "route":{const r=ROUTES.find(r=>r.id===k);if(!r)break;if(r.id==="free"){freeStyle="auto";freeCount=12;$("[data-ef-search]").value="";show("free");}else start(r,routeSites(r,sites));break;}
       case "site":{const s=byKey.get(k);if(s)start(ROUTES.find(r=>r.id==="free"),[s]);break;}
@@ -1058,8 +1059,8 @@
       let session=null;try{session=window.sessionStorage;}catch(e){}
       entrance=window.EarthEntrance.mount({
         scenes:SCENES,storage:localStorageSafe(),session,
-        photos:()=>photoOn,setPhotos:photoSetting,
-        state:()=>{const st=expedition?.stats();return {ready:!!api.getMap(),mapStatus:api.mapStatus?.()||"loading",museum:!!museum,scale:!!museum&&!!window.EarthScale,expedition:!!expedition,catalog:sites.length,
+        photos:()=>photoOn,setPhotos:photoSetting,setMotion:v=>{gentle=!!v;if(gentle){cinema?.reset();setRelief(false);}syncOptions();},
+        state:()=>{const st=expedition?.stats();return {ready:!!api.getMap(),mapStatus:api.mapStatus?.()||"loading",museum:!!museum,scale:!!museum&&!!window.EarthScale,expedition:!!expedition,cinema:!!cinema,gentle,photos:photoOn,catalog:sites.length,
           progress:{rank:st?.rank.name||"はじめての旅人",visits:Object.keys(passport.visits).length,completed:st?.completed||0,total:st?.total||16,nextAt:st?.next?.at??null}};},
         launch:id=>{
           if(id==="globe")return true;
@@ -1070,6 +1071,7 @@
           if(mode==="closed")open();
           if(mode==="closed"||!map)return false;
           if(id==="flight"){show("lobby");return true;}
+          if(id==="cinema")return startCinemaTour();
           if(id==="pilot"){freeStyle="pilot";freeCount=12;$("[data-ef-search]").value="";show("free");return true;}
           if(id==="time"){const r=ROUTES.find(r=>r.id==="time");if(!r)return false;const ss=routeSites(r,sites);if(!ss.length)return false;start(r,ss);return true;}
           if(id==="passport"){cancelTrip();show("passport");return true;}

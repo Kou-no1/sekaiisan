@@ -38,3 +38,31 @@
 #ef-entrance-dialog .ee-card-action:disabled .ee-card-photo{filter:brightness(.68)}
 #ef-entrance-dialog .ee-card-action:disabled .ee-card-cta{color:#c5d1dc}
 @media(max-width:380px){.ee-header{flex-wrap:wrap}.ee-brand{flex:1 1 130px}.ee-head-actions{flex:0 0 auto}.ee-grid{grid-template-columns:minmax(0,1fr)}.ee-hero h1{font-size:40px}.ee-card-body>strong{font-size:19px}.ee-card-meta{display:block}}
+
+/* Master v2.3: purpose before decoration. */
+#ef-entrance-dialog button{min-height:48px;min-width:48px}
+#ef-entrance-dialog .ee-hero{min-height:0;padding:24px max(20px,calc((100% - 1120px)/2)) 12px}
+.ee-hero h1{font-size:clamp(34px,4.5vw,62px);margin:4px 0 6px;line-height:1.18}
+.ee-hero .ee-kicker{margin-bottom:5px}.ee-hero .ee-lead{font-size:clamp(16px,1.8vw,21px);line-height:1.45;margin:0}
+.ee-hero-bottom{margin-top:12px}.ee-hero-nav button{min-height:48px!important}.ee-hero-credit{font-size:11px}
+.ee-attractions{margin:18px auto 22px;max-width:1160px}.ee-attractions h2,.ee-records h2{font-size:clamp(24px,3vw,34px);margin:2px 0 8px}
+.ee-ready{font-size:14px;line-height:1.45;margin:0 0 8px;color:#d6e8f3}
+.ee-settings{display:flex;align-items:center;gap:10px;margin:0 0 12px}.ee-settings .ee-note{font-size:13px}
+.ee-grid{gap:12px}.ee-card{border:1px solid #7595ad;border-radius:14px}
+#ef-entrance-dialog .ee-card-action{min-height:56px}
+#ef-entrance-dialog .ee-card-action:active:not(:disabled){transform:translateY(1px);background:#31546b}
+#ef-entrance-dialog .ee-primary-card{background:#294b63;border:2px solid #efd6a2;border-radius:13px}
+#ef-entrance-dialog .ee-primary-card .ee-card-cta{background:#f0d7a2;color:#182b40;border-radius:8px;padding:8px 10px}
+#ef-entrance-dialog .ee-card-action:disabled .ee-card-cta{color:#d4dce4;background:#24384b;border:1px solid #7895a8}
+.ee-card-body>strong{font-size:clamp(18px,2.2vw,22px)}.ee-card-description{font-size:16px;line-height:1.45}.ee-card-meta{font-size:13px}.ee-card-cta{font-size:16px;line-height:1.45;white-space:normal}
+.ee-preview-badge{position:absolute;right:7px;bottom:7px;background:#122d43;color:#fff;border:1px solid #94b8cb;border-radius:7px;padding:4px 6px;font-size:12px;line-height:1.4}
+.ee-records{max-width:1160px;margin:20px auto;padding:0 20px}.ee-records .ee-journey{margin:10px 0;padding:0}.ee-record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ee-record-grid .ee-card-action{flex-direction:row!important}.ee-record-grid .ee-card-photo{width:30%;aspect-ratio:auto;flex-shrink:0}.ee-record-grid .ee-card-body{flex:1}
+.ee-scale-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;width:100%;padding:8px;color:#ecf8ff;gap:4px;font-size:13px}
+.ee-scale-bars{display:flex;align-items:flex-end;justify-content:center;gap:16px}.ee-scale-bars>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.ee-scale-bars small{font-size:12px}.ee-scale-bars>div>span:last-child{font-size:10px;text-align:center}.ee-scale-bar{width:22px;background:#e9c87f;border:1px solid #fff1c9;border-radius:3px 3px 0 0}
+.ee-passport-preview{display:flex;flex-direction:column;gap:6px;padding:12px;text-align:center;color:#e9d4aa;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:760px){#ef-entrance-dialog .ee-hero{min-height:0;padding:16px 14px 10px}.ee-hero h1{font-size:34px}.ee-hero .ee-lead{font-size:16px}.ee-hero-bottom{margin-top:8px}.ee-header{flex-wrap:nowrap}.ee-brand small{font-size:9px}.ee-brand strong{font-size:15px}#ef-entrance-dialog .ee-head-actions button{font-size:13px;padding:5px 8px;min-height:48px}.ee-head-actions{gap:8px}
+.ee-attractions,.ee-records{padding:0 12px;margin:12px auto}.ee-attractions h2,.ee-records h2{font-size:24px}.ee-attractions>.ee-kicker{font-size:10px}.ee-ready{font-size:13px}.ee-settings{gap:8px;margin-bottom:8px}.ee-settings .ee-note{font-size:12px}
+.ee-grid,.ee-record-grid{grid-template-columns:1fr;gap:10px}#ef-entrance-dialog .ee-card-action{flex-direction:row;align-items:stretch;min-height:112px}.ee-card-photo,.ee-record-grid .ee-card-photo{width:34%;flex-shrink:0;aspect-ratio:auto;min-width:0}.ee-card-body{padding:10px;gap:5px;min-width:0}.ee-card-body>strong{font-size:17px}.ee-card-description{font-size:15px}.ee-card-meta{font-size:12px;display:block}.ee-card-cta{font-size:16px;padding-top:3px}.ee-card-credit{padding:3px 10px 6px;font-size:10px}.ee-preview-badge{font-size:10px;left:4px;right:4px;text-align:center;bottom:4px}.ee-scale-bars{gap:5px}.ee-scale-preview{padding:3px;font-size:11px}.ee-scale-bars>div>span:last-child{font-size:8px}.ee-scale-bar{width:17px}
+}
+@media(max-width:380px){.ee-header{flex-wrap:wrap}.ee-head-actions{gap:8px}.ee-hero h1{font-size:30px}.ee-hero-bottom{margin-top:4px}.ee-hero-credit{font-size:10px}.ee-card-description{font-size:14px}.ee-card-body>strong{font-size:16px}.ee-card-photo{width:30%}.ee-card-body{padding:8px}}
+@media(max-height:480px) and (orientation:landscape){#ef-entrance-dialog .ee-hero{min-height:0;padding:8px 18px 4px}.ee-hero h1{font-size:27px}.ee-hero .ee-lead{font-size:16px}.ee-hero-bottom{margin-top:4px}.ee-attractions{margin-top:6px}.ee-settings{margin-bottom:6px}.ee-hero-nav button{min-height:48px!important}.ee-attractions h2{font-size:21px}}

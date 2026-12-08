@@ -106,3 +106,23 @@ test("video failure falls back to photo and reduced motion disables cinema",asyn
  await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.deepEqual(x.errors,[]);
  }finally{await x.close();}
 });
+
+test("master v2.3: six learning purposes, unique destination cards, 48px targets and first view",async()=>{
+ for(const [w,h] of [[320,568],[375,667],[390,844],[768,1024],[1024,768],[1440,900],[844,390]]){
+  const x=await newPage(w,h,{images:false});try{const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+   const v=await p.locator(ee).evaluate(d=>{const grid=d.querySelector("[data-ee-grid]"),buttons=[...grid.querySelectorAll("button[data-ee=launch]")],scroll=d.querySelector(".ee-scroll"),first=buttons[0].getBoundingClientRect();return {count:buttons.length,keys:buttons.map(b=>b.dataset.key),visibleFirst:first.top<scroll.getBoundingClientRect().bottom,overflow:scroll.scrollWidth-scroll.clientWidth,sizes:buttons.map(b=>[b.getBoundingClientRect().width,b.getBoundingClientRect().height]),records:d.querySelectorAll("[data-ee-records] button").length};});
+   assert.equal(v.count,6);assert.equal(new Set(v.keys).size,6);assert.equal(v.records,2);assert(v.visibleFirst,"first learning card not in viewport at "+w+"x"+h);assert(v.overflow<=2,"horizontal overflow at "+w);assert(v.sizes.every(([a,b])=>a>=48&&b>=48));
+   assert.equal(await p.locator(ee+' [data-ee="launch"][data-key="museum"]').count(),1);
+   assert(await p.locator(ee+' [data-ee="launch"][data-key="museum"]').isEnabled());
+   assert(await p.locator(ee+' [data-ee="launch"][data-key="cinema"]').isDisabled());assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+ }
+});
+test("cinema can launch in one action and reduced motion is explicit",async()=>{
+ const x=await newPage(1000,820,{map:true,images:true,films:true,motion:true});try{const p=x.page;await p.goto(origin);await mapReady(x,"flight");
+ const b=p.locator(ee+' [data-ee="launch"][data-key="cinema"]');assert(await b.isEnabled());
+ await p.locator(ee+' [data-ee="motion"]').click();assert(await b.isDisabled());assert((await b.textContent()).includes("通常"));
+ await p.locator(ee+' [data-ee="motion"]').click();assert(await b.isEnabled());await b.click();await visible(p,'#ef-root [data-ef-view="flying"]');
+ assert((await p.locator("[data-ef-course]").textContent()).includes("実写シネマ"));await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});

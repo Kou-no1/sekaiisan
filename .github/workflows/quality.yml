@@ -1,7 +1,7 @@
 name: Earth Flight quality checks
 on:
   push:
-    branches: [main]
+    branches: [main, 'review/**']
     paths:
       - 'index.html'
       - 'flight/**'
