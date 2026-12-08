@@ -66,3 +66,11 @@
 }
 @media(max-width:380px){.ee-header{flex-wrap:wrap}.ee-head-actions{gap:8px}.ee-hero h1{font-size:30px}.ee-hero-bottom{margin-top:4px}.ee-hero-credit{font-size:10px}.ee-card-description{font-size:14px}.ee-card-body>strong{font-size:16px}.ee-card-photo{width:30%}.ee-card-body{padding:8px}}
 @media(max-height:480px) and (orientation:landscape){#ef-entrance-dialog .ee-hero{min-height:0;padding:8px 18px 4px}.ee-hero h1{font-size:27px}.ee-hero .ee-lead{font-size:16px}.ee-hero-bottom{margin-top:4px}.ee-attractions{margin-top:6px}.ee-settings{margin-bottom:6px}.ee-hero-nav button{min-height:48px!important}.ee-attractions h2{font-size:21px}}
+
+/* Put the motion option alongside the heading to keep learning cards in view. */
+.ee-action-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.ee-action-heading h2{flex:1;min-width:0;margin:0!important}
+#ef-entrance-dialog .ee-action-heading button{flex:none;min-height:48px;font-size:14px;padding:8px 12px}
+.ee-ready{margin:0 0 10px}
+@media(max-width:380px){.ee-action-heading h2{font-size:21px!important}#ef-entrance-dialog .ee-action-heading button{font-size:13px;padding:7px 8px}}
+@media(max-height:480px) and (orientation:landscape){.ee-hero .ee-kicker{margin:0}.ee-hero h1{font-size:25px}.ee-hero .ee-lead{font-size:15px}.ee-hero-bottom{margin-top:3px}.ee-attractions>.ee-kicker{display:none}.ee-action-heading h2{font-size:21px!important}.ee-ready{font-size:12px}.ee-action-heading{margin-bottom:3px}}

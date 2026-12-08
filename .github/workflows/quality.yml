@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -34,3 +36,18 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Chromium smoke tests (network blocked + local MapLibre WebGL)
         run: node --test flight/browser-smoke.cjs
+
+      - name: Capture before and after CTA layouts
+        if: always() && github.ref != 'refs/heads/main'
+        run: |
+          mkdir -p "$RUNNER_TEMP/earth-cta-baseline"
+          git archive 4e917c5dbedb403e071cfd493f5cdeef9e10ab89 | tar -x -C "$RUNNER_TEMP/earth-cta-baseline"
+          EARTH_CTA_BASELINE="$RUNNER_TEMP/earth-cta-baseline" node flight/cta-review.cjs
+      - name: Upload CTA captures and measured layout
+        if: always() && github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: earth-cta-before-after
+          path: qa-artifacts/cta-review/
+          if-no-files-found: warn
+          retention-days: 14
