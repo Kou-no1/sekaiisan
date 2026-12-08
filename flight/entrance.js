@@ -1,7 +1,7 @@
-/* Earth Entrance 1.9.0 */
+/* Earth Entrance 1.9.1 */
 (function(root){const m=(function entranceModule(){
  "use strict";
- const VERSION="1.9.0",PREF="sekaiisan-entrance-pref-v1",SEEN="sekaiisan-entrance-seen-v1";
+ const VERSION="1.9.1",PREF="sekaiisan-entrance-pref-v1",SEEN="sekaiisan-entrance-seen-v1";
  const HERO_KEYS=["fuji","w-274","w-303","w-86"];
  const ATTRACTIONS=[
   {id:"flight",no:"01",en:"EARTH FLIGHT",title:"地球の翼",text:"雲をこえて、世界の絶景へ。",meta:"7つのコース・自由飛行",photo:"fuji",group:"flight",needsMap:true},
@@ -42,11 +42,11 @@
   function renderHero(){
     const token=++heroToken,photo=$("[data-ee-photo]"),credit=$("[data-ee-credit]"),s=heroes[hero];
     photo.replaceChildren();credit.replaceChildren();
-    const enabled=api.photos()&&!!s;
+    photo.classList.remove("is-ready");const enabled=api.photos()&&!!s;
     $("[data-ee-hero-nav]").hidden=!enabled||heroes.length<2;
     $("[data-ee-hero-index]").textContent=heroes.length?(hero+1)+" / "+heroes.length:"";
     if(!enabled){credit.textContent="世界の遺産を探検しよう";return;}
-    const img=el("img","");img.alt=s.title+"の"+s.kind;img.decoding="async";img.referrerPolicy="no-referrer";img.style.objectPosition=s.position||"50% 50%";
+    const img=el("img","");img.alt=s.title+"の"+s.kind;img.decoding="async";img.fetchPriority="high";img.referrerPolicy="no-referrer";img.style.objectPosition=s.position||"50% 50%";
     img.onload=()=>{if(token!==heroToken)return;photo.classList.add("is-ready");};
     img.onerror=()=>{if(token!==heroToken)return;photo.replaceChildren();credit.replaceChildren(el("span","","風景写真を読み込めませんでした"));};
     photo.classList.remove("is-ready");photo.append(img);img.src=s.src;
@@ -57,7 +57,7 @@
     for(const a of ATTRACTIONS){
       const card=el("article","ee-card ee-card-"+a.id),b=el("button","ee-card-action");b.type="button";b.dataset.ee="launch";b.dataset.key=a.id;
       const pic=el("div","ee-card-photo"),s=api.scenes[a.photo];let hasImage=api.photos()&&safeScene(s);
-      if(hasImage){const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.style.objectPosition=s.position||"50% 50%";img.onerror=()=>{pic.replaceChildren(el("span","ee-card-number",a.no));};pic.append(img);img.src=s.src;}
+      if(hasImage){const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.style.objectPosition=s.position||"50% 50%";img.onerror=()=>{pic.replaceChildren(el("span","ee-card-number",a.no));};pic.append(img);img.src=window.EarthQuality?.galleryUrl(s.src,640)||s.src;}
       else pic.append(el("span","ee-card-number",a.no));
       const body=el("div","ee-card-body");
       body.append(el("span","ee-kicker",a.no+" / "+a.en),el("strong","",a.title),el("span","ee-card-description",a.text),el("span","ee-card-meta",a.meta),el("span","ee-card-cta","体験する →"));b.append(pic,body);card.append(b);
@@ -67,14 +67,15 @@
     readyKey="";syncAvailability();
   }
   function syncAvailability(){
-    if(!active)return;const st=state(),fingerprint=[st.ready,st.museum,st.scale,st.expedition].map(Boolean).join("/");
+    if(!active)return;const st=state(),fingerprint=[st.ready,st.museum,st.scale,st.expedition,st.mapStatus].join("/");
     if(readyKey===fingerprint)return;
     readyKey=fingerprint;
     for(const b of $$('[data-ee="launch"]')){
       const a=byId(b.dataset.key),ok=availability(a?.id,st);b.disabled=!ok;
-      const c=b.querySelector(".ee-card-cta");if(c)c.textContent=ok?"体験する →":a?.needsMap?"地球儀の準備待ち":"現在利用できません";
+      const c=b.querySelector(".ee-card-cta");if(c)c.textContent=ok?"体験する →":a?.needsMap?(st.mapStatus==="failed"?"地球儀を準備できません":"地球儀の準備待ち"):"現在利用できません";
     }
-    $("[data-ee-ready]").textContent=st.ready?"地球儀の準備ができました。":"地球儀を準備中です。展示室・ミッションは先に楽しめます。";
+    $("[data-ee-ready]").textContent=st.ready?"地球儀の準備ができました。":st.mapStatus==="failed"?"地球儀を準備できませんでした。展示室・ミッション・一覧は利用できます。":"地球儀を準備中です。展示室・ミッションは先に楽しめます。";
+    if(st.ready&&poll){clearInterval(poll);poll=0;}
   }
   function syncProgress(){
     const st=state(),p=st.progress||{};const counts=Number.isFinite(p.visits)?p.visits:0,done=Number.isFinite(p.completed)?p.completed:0,total=Number.isFinite(p.total)?p.total:16;
@@ -86,7 +87,7 @@
   }
   function syncImages(){const b=$('[data-ee="images"]');b.setAttribute("aria-pressed",String(api.photos()));b.textContent=api.photos()?"画像：ON":"画像：OFF";renderHero();renderCards();}
   function close(){
-    if(!active)return;active=false;clearInterval(poll);poll=0;heroToken++;$("[data-ee-photo]").replaceChildren();
+    if(!active)return;active=false;clearInterval(poll);poll=0;heroToken++;$("[data-ee-photo]").replaceChildren();$("[data-ee-grid]").replaceChildren();
     if(dlg.open){try{dlg.close();}catch(e){dlg.removeAttribute("open");}}
     if(prior?.isConnected)prior.focus({preventScroll:true});api.onClose?.();
   }
@@ -98,7 +99,7 @@
     set(api.session,SEEN,"1");$("[data-ee-pref]").checked=get(api.storage,PREF)==="globe";
     $("[data-ee-pref-note]").textContent="入口は地球儀の「冒険のエントランス」からいつでも開けます。";
     syncProgress();syncImages();syncAvailability();
-    $(".ee-scroll").scrollTop=0;$("#ee-title").focus({preventScroll:true});poll=setInterval(syncAvailability,350);return true;
+    $(".ee-scroll").scrollTop=0;$("#ee-title").focus({preventScroll:true});if(!state().ready)poll=setInterval(syncAvailability,600);return true;
   }
   function maybeOpen(hash){return shouldOpen({hash,preference:get(api.storage,PREF),seen:get(api.session,SEEN),modalSupported:typeof dlg.showModal==="function"})&&open();}
   dlg.addEventListener("click",e=>{

@@ -1,7 +1,7 @@
-/* Earth Museum 1.9.0 */
+/* Earth Museum 1.9.1 */
 (function(root){const m=(function museumModule(){
   "use strict";
-  const VERSION="1.9.0",STORAGE="sekaiisan-museum-v1";
+  const VERSION="1.9.1",STORAGE="sekaiisan-museum-v1";
   const DIMENSIONS=Object.freeze({fuji:[3245,1729],"w-438":[2304,1536],"w-668":[4328,2212],"w-86":[1833,1208],"w-75":[3264,2448],"w-274":[6048,3417],"w-303":[8832,4171],"w-154":[2272,1704],himeji:[8192,6144]});
   const ARCHIVES=Object.freeze({"w-86":[3432,2494],"w-668":[1390,1080],"w-274":[3072,1910],himeji:[2403,1631]});
   const GUIDES=Object.freeze({
@@ -100,7 +100,7 @@
         const b=btn("","card",s.key);b.className="em-card";
         const pic=el("div","em-thumb"),m=mediaFor(scenes,time,art,s.key,filter==="history"?"history":"now",api.photos());
         const kind=s.type==="n"?"自然遺産":s.type==="m"?"複合遺産":"文化遺産";
-        if(m&&imageUrl(m)){const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>pic.replaceChildren(el("span","",kind));img.src=imageUrl(m);pic.append(img);}else pic.append(el("span","",kind));
+        if(m&&imageUrl(m)){const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>pic.replaceChildren(el("span","",kind));img.src=window.EarthQuality?.galleryUrl(imageUrl(m),640)||imageUrl(m);pic.append(img);}else pic.append(el("span","",kind));
         const body=el("div","em-card-body");body.append(el("span","em-eyebrow",has(scenes,s.key)?has(time,s.key)?"写真・歴史資料":"写真展示":"基本情報"),el("strong","",s.name),el("span","em-note",s.country));
         const r=records[s.key],marks=[r?.favorite?"★ お気に入り":"",r?.observed?"✓ 観察済み":""].filter(Boolean).join(" ");
         if(marks)body.append(el("span","em-marks",marks));
@@ -173,15 +173,16 @@
     }
     function choose(k,t="now"){if(!byKey.has(k))return;key=k;tab=t;scale=1;high=false;display=false;render();scroll().scrollTop=0;focusHeading();}
     function open(k=null,t="now"){
-      if(active){if(k)choose(k,t);return;}
+      if(active){if(k)choose(k,t);return true;}
+      if(typeof dlg.showModal!=="function")return false;
       scaleActive=false;
       active=true;priorFocus=document.activeElement;key=byKey.has(k)?k:null;tab=t;filter="photo";limit=24;scale=1;high=false;display=false;$("[data-em-search]").value="";
       const host=document.fullscreenElement||document.body;if(dlg.parentNode!==host)host.append(dlg);
-      try{dlg.showModal();}catch(e){dlg.setAttribute("open","");}
-      render();scroll().scrollTop=0;focusHeading();
+      try{dlg.showModal();}catch(e){active=false;if(dlg.parentNode!==document.body)document.body.append(dlg);return false;}
+      render();scroll().scrollTop=0;focusHeading();return true;
     }
     function close(){
-      if(!active)return;active=false;loadId++;viewer=null;drag=null;display=false;dlg.classList.remove("em-display");
+      if(!active)return;active=false;loadId++;viewer=null;drag=null;display=false;dlg.classList.remove("em-display");$("[data-em-grid]").replaceChildren();$("[data-em-detail]").replaceChildren();
       if(dlg.open){try{dlg.close();}catch(e){dlg.removeAttribute("open");}}
       if(dlg.parentNode!==document.body)document.body.append(dlg);
       if(priorFocus?.isConnected)priorFocus.focus({preventScroll:true});api.onClose?.();
@@ -214,7 +215,7 @@
     dlg.addEventListener("input",e=>{if(key&&e.target.matches("[data-em-note]")){persist(key,{note:e.target.value.slice(0,600)});$("[data-em-save]").textContent=saved?"観察メモを端末に保存しました。":"この端末では記録を保存できません。";}});
     dlg.addEventListener("cancel",e=>{e.preventDefault();if(scaleActive){backScale();}else if(display){display=false;sync();const b=$('[data-em="display"]');if(b){b.textContent="大型画面で見る";b.setAttribute("aria-pressed","false");}requestAnimationFrame(()=>resize());}else close();});
     dlg.addEventListener("keydown",e=>e.stopPropagation());
-    dlg.addEventListener("close",()=>{if(active)close();});
+    dlg.addEventListener("close",()=>{if(active&&!dlg.open)close();});
     window.addEventListener("resize",()=>{if(active)resize(true);});
     document.addEventListener("fullscreenchange",()=>{if(active)requestAnimationFrame(()=>resize(true));});
     if(window.EarthScale){scaleLab=window.EarthScale.mount($("[data-em-scale]"),{storage:api.storage,back:backScale,exhibit:k=>choose(k)});}else $('[data-em="scale"]').hidden=true;

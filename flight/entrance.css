@@ -32,3 +32,9 @@
 @media(max-width:360px){.ee-head-actions button[data-ee="images"]{padding:6px!important;font-size:10px!important}.ee-brand strong{font-size:15px}.ee-hero{min-height:410px}.ee-card-body>strong{font-size:15px}.ee-card-body .ee-kicker{letter-spacing:.03em}.ee-card-meta{display:none}}
 @media(max-height:480px) and (orientation:landscape){.ee-hero{min-height:370px;padding:22px 28px 13px}.ee-hero h1{font-size:50px}.ee-lead{font-size:19px;margin-bottom:13px}.ee-hero-bottom{margin-top:15px}}
 @media(prefers-reduced-motion:reduce){.ee-hero-photo img{transition:none!important}}
+
+/* Avoid forced horizontal scroll; show a clear disabled state with readable text. */
+#ef-entrance-dialog .ee-card-action:disabled{opacity:1}
+#ef-entrance-dialog .ee-card-action:disabled .ee-card-photo{filter:brightness(.68)}
+#ef-entrance-dialog .ee-card-action:disabled .ee-card-cta{color:#c5d1dc}
+@media(max-width:380px){.ee-header{flex-wrap:wrap}.ee-brand{flex:1 1 130px}.ee-head-actions{flex:0 0 auto}.ee-grid{grid-template-columns:minmax(0,1fr)}.ee-hero h1{font-size:40px}.ee-card-body>strong{font-size:19px}.ee-card-meta{display:block}}
