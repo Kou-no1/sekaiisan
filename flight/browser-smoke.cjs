@@ -21,6 +21,7 @@ async function newPage(width,height,opts={}){
  return {page,errors,messages,close:()=>context.close()};
 }
 const ee="#ef-entrance-dialog",em="#ef-museum-dialog",ex="#ef-expedition-dialog";
+test("loader adapters work with actual Window timers",async()=>{const x=await newPage(500,400);try{await x.page.goto(origin+"/#himeji");const v=await x.page.evaluate(async()=>{let appended=0;await EarthQuality.libraryLoader(["fixture"],{loaded:()=>appended===1,create:()=>({remove(){}}),append:s=>{appended++;s.onload()},schedule:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),timeout:100});return appended;});assert.equal(v,1);}finally{await x.close();}});
 const visible=async(p,s)=>{await p.locator(s).waitFor({state:"visible",timeout:10000});};
 const wait=async(p,fn)=>p.waitForFunction(fn,null,{timeout:10000});
 async function mapReady(x,key){const p=x.page;try{await p.waitForFunction(k=>document.querySelector('#ef-entrance-dialog [data-ee="launch"][data-key="'+k+'"]')?.disabled===false,key,{timeout:20000});}catch(e){const state=await p.evaluate(()=>({library:window.maplibregl?.version||null,phase:document.querySelector("#map")?.dataset.loadPhase,loading:document.querySelector("#loading")?.textContent,canvas:document.querySelectorAll("#map canvas").length,status:document.querySelector("[data-ee-ready]")?.textContent}));console.log("Globe diagnostic:",JSON.stringify(state),JSON.stringify(x.messages.slice(-20)));throw e;}}

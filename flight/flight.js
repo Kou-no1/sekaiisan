@@ -1,8 +1,8 @@
-/* Earth Flight 1.9.2 — original Manabitane experience. */
+/* Earth Flight 1.9.3 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.9.2";
+  const VERSION="1.9.3";
   // Pilot distances describe the representative heritage point, not the whole protected area.
   const PILOT_EARTH_KM=6371;
   const radians=n=>n*Math.PI/180,degrees=n=>n*180/Math.PI;
