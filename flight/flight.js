@@ -1,8 +1,8 @@
-/* Earth Flight 1.8.0 — original Manabitane experience. */
+/* Earth Flight 1.9.0 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.8.0";
+  const VERSION="1.9.0";
   // Pilot distances describe the representative heritage point, not the whole protected area.
   const PILOT_EARTH_KM=6371;
   const radians=n=>n*Math.PI/180,degrees=n=>n*180/Math.PI;
@@ -483,7 +483,7 @@
     let pilotStamps=readPilotStamps(localStorageSafe(),sites),pilotSaved=true;
     function persistPilot(){try{localStorageSafe().setItem("sekaiisan-pilot-stamps-v1",JSON.stringify(pilotStamps));pilotSaved=true;}catch(e){pilotSaved=false;}}
     const sound=makeSound();
-    let museum=null,expedition=null,expeditionOrigin="";
+    let museum=null,expedition=null,entrance=null,expeditionOrigin="";
     function openExhibit(key=null,tab="now"){if(!museum)return;if(mode==="flying"&&!paused)pause();museum.open(key,tab);}
 
     function openExpedition(origin=""){
@@ -816,6 +816,7 @@
     }
     function cancelTrip(){releasePilot();pilotState=null;pilotSite=null;wideView=false;root.classList.remove("ef-wide");stopPhase();clearScene();setRelief(false);timeSeen.clear();timeAnswer=null;timeZoom=false;paused=false;phases=[];phaseIndex=0;remaining=0;manualSkip=false;visitedThisTrip.clear();$('[data-ef="pause"]').textContent="一時停止";}
     function close(){
+      if(entrance?.active())entrance.close();
       if(expedition?.active())expedition.close("external");
       if(museum?.active())museum.close();
       if(mode==="closed")return;
@@ -944,7 +945,7 @@
     const pilotKeys={ArrowUp:"forward",w:"forward",ArrowDown:"back",s:"back",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right",q:"out",e:"in"};
     
     document.addEventListener("keydown",e=>{
-      if(expedition?.active()||museum?.active()||mode==="closed")return;
+      if(entrance?.active()||expedition?.active()||museum?.active()||mode==="closed")return;
       if(mode==="pilot"&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const key=pilotKeys[e.key]||pilotKeys[e.key.toLowerCase()];if(key){e.preventDefault();e.stopImmediatePropagation();actPilot(key);return;}}
       if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();close();}
       else if(e.key==="Tab"){
@@ -982,8 +983,34 @@
       const entry=document.getElementById("ef-expedition-entry");if(entry)entry.hidden=true;
       $$('[data-ef="expedition"]').forEach(b=>b.hidden=true);
     }
+    if(window.EarthEntrance){
+      let session=null;try{session=window.sessionStorage;}catch(e){}
+      entrance=window.EarthEntrance.mount({
+        scenes:SCENES,storage:localStorageSafe(),session,
+        photos:()=>photoOn,setPhotos:v=>{photoOn=!!v;syncOptions();},
+        state:()=>{const st=expedition?.stats();return {ready:!!api.getMap(),museum:!!museum,scale:!!museum&&!!window.EarthScale,expedition:!!expedition,catalog:sites.length,
+          progress:{rank:st?.rank.name||"はじめての旅人",visits:Object.keys(passport.visits).length,completed:st?.completed||0,total:st?.total||16,nextAt:st?.next?.at??null}};},
+        launch:id=>{
+          if(id==="globe")return true;
+          if(id==="museum"){if(!museum)return false;openExhibit();return museum.active();}
+          if(id==="scale"){if(!museum||!window.EarthScale)return false;openExhibit();if(!museum.active())return false;museum.openScale();return true;}
+          if(id==="expedition"){if(!expedition)return false;openExpedition();return expedition.active();}
+          if(!api.getMap())return false;
+          if(mode==="closed")open();
+          if(mode==="closed"||!map)return false;
+          if(id==="flight"){show("lobby");return true;}
+          if(id==="pilot"){freeStyle="pilot";freeCount=12;$("[data-ef-search]").value="";show("free");return true;}
+          if(id==="time"){const r=ROUTES.find(r=>r.id==="time");if(!r)return false;const ss=routeSites(r,sites);if(!ss.length)return false;start(r,ss);return true;}
+          if(id==="passport"){cancelTrip();show("passport");return true;}
+          return false;
+        },
+        failed:()=>{if(mode!=="closed"&&snapshot)try{close();}catch(e){}}
+      });
+      const b=document.getElementById("ef-entrance-entry");b?.addEventListener("click",()=>{if(!entrance.open())api.message("この端末では入口を開けません。下のボタンから体験を選んでね。");});
+      requestAnimationFrame(()=>{if(mode==="closed"&&!museum?.active()&&!expedition?.active())entrance.maybeOpen(location.hash);});
+    }else{const b=document.getElementById("ef-entrance-entry");if(b)b.hidden=true;}
     syncOptions();
-    return {active:()=>mode!=="closed"||!!museum?.active()||!!expedition?.active(),close};
+    return {active:()=>mode!=="closed"||!!museum?.active()||!!expedition?.active()||!!entrance?.active(),mapActive:()=>mode!=="closed",close};
   }
   return {VERSION,ROUTES,SCENES,COVERS,TIME,RECONSTRUCTIONS,reconstructionFor,validLocalArt,SCORE,scorePlan,makeSound,pilotDestination,pilotDistance,pilotBearing,pilotInitial,pilotStep,pilotRadius,pilotArrived,pilotDirection,compassName,readPilotStamps,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,readPassport,mount,validSite};
 })();

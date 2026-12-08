@@ -1,7 +1,7 @@
-/* Earth Museum 1.8.0 */
+/* Earth Museum 1.9.0 */
 (function(root){const m=(function museumModule(){
   "use strict";
-  const VERSION="1.8.0",STORAGE="sekaiisan-museum-v1";
+  const VERSION="1.9.0",STORAGE="sekaiisan-museum-v1";
   const DIMENSIONS=Object.freeze({fuji:[3245,1729],"w-438":[2304,1536],"w-668":[4328,2212],"w-86":[1833,1208],"w-75":[3264,2448],"w-274":[6048,3417],"w-303":[8832,4171],"w-154":[2272,1704],himeji:[8192,6144]});
   const ARCHIVES=Object.freeze({"w-86":[3432,2494],"w-668":[1390,1080],"w-274":[3072,1910],himeji:[2403,1631]});
   const GUIDES=Object.freeze({

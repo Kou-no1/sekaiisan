@@ -1,7 +1,7 @@
-/* Earth Expedition 1.8.0 */
+/* Earth Expedition 1.9.0 */
 (function(root){const m=(function expeditionModule(){
  "use strict";
- const VERSION="1.8.0";
+ const VERSION="1.9.0";
  const REGIONS=[["AS","アジア","fuji"],["EU","ヨーロッパ","w-394"],["AF","アフリカ","w-86"],["NA","北アメリカ","w-75"],["SA","南アメリカ","w-274"],["OC","オセアニア","w-154"]];
  const RANKS=[
  {at:0,name:"はじめての旅人",en:"TRAVELER"},{at:2,name:"地球の旅人",en:"EARTH TRAVELER"},{at:5,name:"発見の探検家",en:"DISCOVERER"},{at:8,name:"世界の冒険家",en:"ADVENTURER"},{at:12,name:"地球マスター",en:"EARTH MASTER"},{at:16,name:"グランドエクスプローラー",en:"GRAND EXPLORER"}
