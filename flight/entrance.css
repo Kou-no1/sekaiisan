@@ -57,3 +57,5 @@
 .ee-hero-bottom{margin-top:14px}
 @media(max-width:760px){.ee-hero{min-height:0;padding:16px 14px 12px}.ee-hero h1{font-size:clamp(32px,7vw,48px)}.ee-lead{font-size:16px;line-height:1.45}.ee-hero .ee-kicker{margin-bottom:6px}.ee-hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ef-entrance-dialog .ee-hero-actions button{font-size:14px;padding:8px 7px}.ee-card-description{font-size:16px}.ee-card-meta{font-size:13px}.ee-card-cta{font-size:16px}.ee-hero-bottom{margin-top:10px}}
 @media(max-width:360px){.ee-hero-actions{grid-template-columns:1fr}.ee-hero h1{font-size:32px}}
+
+@media(max-width:760px){#ef-entrance-dialog .ee-tour-entry{grid-column:1/-1}}

@@ -1,10 +1,10 @@
-/* Earth Entrance 1.11.0 */
+/* Earth Entrance 1.13.0 */
 (function(root){const m=(function entranceModule(){
  "use strict";
- const VERSION="1.11.0",PREF="sekaiisan-entrance-pref-v1",SEEN="sekaiisan-entrance-seen-v1";
+ const VERSION="1.13.0",PREF="sekaiisan-entrance-pref-v1",SEEN="sekaiisan-entrance-seen-v1";
  const HERO_KEYS=["fuji","w-274","w-303","w-86"];
  const ATTRACTIONS=[
-  {id:"flight",cta:"空の旅を選ぶ",no:"01",en:"EARTH FLIGHT",title:"地球の翼",text:"雲をこえて、世界の絶景へ。",meta:"7つのコース・自由飛行",photo:"fuji",group:"flight",needsMap:true},
+  {id:"flight",cta:"空の旅を選ぶ",no:"01",en:"EARTH FLIGHT",title:"地球の翼",text:"雲をこえて、世界の絶景へ。",meta:"7つのコース・自分だけの旅",photo:"fuji",group:"flight",needsMap:true},
   {id:"pilot",cta:"自分で飛んでみる",no:"02",en:"MANUAL FLIGHT",title:"地球のパイロット",text:"自分で操縦して目的地へ。",meta:"方角・距離・到着スタンプ",photo:"w-75",group:"flight",needsMap:true},
   {id:"time",cta:"昔の世界へ行く",no:"03",en:"TIME GATE",title:"時の扉",text:"歴史資料から昔の世界を探る。",meta:"4地点のタイムトラベル",photo:"w-86",group:"flight",needsMap:true},
   {id:"museum",cta:"写真をじっくり見る",no:"04",en:"EARTH MUSEUM",title:"世界遺産ミュージアム",text:"細部まで見て、発見を記録しよう。",meta:"写真・歴史資料・観察メモ",photo:"himeji",group:"learn",needsMap:false},
@@ -16,7 +16,8 @@
  const get=(storage,key)=>{try{return storage?.getItem(key)||null;}catch(e){return null;}};
  const set=(storage,key,value)=>{try{storage?.setItem(key,value);return !!storage;}catch(e){return false;}};
  const CINEMA_ENTRY=Object.freeze({id:"cinema",needsMap:true,title:"絶景シネマの旅"});
- const byId=id=>id==="cinema"?CINEMA_ENTRY:ATTRACTIONS.find(a=>a.id===id);
+ const TOUR_ENTRY=Object.freeze({id:"tour",needsMap:true,title:"自分だけの旅"});
+ const byId=id=>id==="cinema"?CINEMA_ENTRY:id==="tour"?TOUR_ENTRY:ATTRACTIONS.find(a=>a.id===id);
  function shouldOpen({hash="",preference=null,seen=null,modalSupported=true}={}){return modalSupported&&!hash&&preference!=="globe"&&seen!=="1";}
  function availability(id,state){const a=byId(id);return !!a&&(!a.needsMap||!!state.ready)&&(id!=="cinema"||!!state.cinema)&&(id!=="museum"||!!state.museum)&&(id!=="scale"||!!state.scale)&&(id!=="expedition"||!!state.expedition);}
  function safeScene(s){
@@ -28,7 +29,7 @@
   dlg.innerHTML=`<div class="ee-shell">
     <header class="ee-header"><div class="ee-brand"><small>MANABITANE · EARTH FLIGHT</small><strong>世界遺産ちきゅうぎ</strong></div><div class="ee-head-actions"><button type="button" data-ee="images" aria-pressed="true">画像：ON</button><button type="button" data-ee="launch" data-key="globe" class="ee-exit">地球儀へ →</button></div></header>
     <main class="ee-scroll">
-      <section class="ee-hero" aria-label="世界の風景"><div class="ee-hero-photo" data-ee-photo></div><div class="ee-hero-content"><p class="ee-kicker">THE WORLD IS YOUR CLASSROOM</p><h1 id="ee-title" tabindex="-1">地球を、飛ぼう。</h1><p class="ee-lead">空から世界遺産へ。きみだけの発見を集めよう。</p><div class="ee-feature"><p class="ee-feature-label">おすすめのアトラクション</p><button type="button" data-ee="launch" data-key="cinema" aria-describedby="ee-feature-note" class="ee-primary ee-feature-button"><strong>3つの絶景をめぐる →</strong><span>富士山・イグアスの滝・ヨセミテ</span></button><p id="ee-feature-note" class="ee-film-note">実写映像・写真・地球儀で旅をする（通信・設定により映像は写真や地図になります）</p></div><div class="ee-hero-actions"><button type="button" data-ee="launch" data-key="flight" class="ee-secondary">ほかの空の旅を選ぶ →</button><button type="button" data-ee="launch" data-key="museum" class="ee-secondary">写真を見て発見する →</button></div><p class="ee-ready" data-ee-ready role="status"></p></div><div class="ee-hero-bottom"><div class="ee-hero-credit" data-ee-credit></div><div class="ee-hero-nav" data-ee-hero-nav><button type="button" data-ee="prev" aria-label="前の風景">‹</button><span data-ee-hero-index aria-live="polite"></span><button type="button" data-ee="next" aria-label="次の風景">›</button></div></div></section>
+      <section class="ee-hero" aria-label="世界の風景"><div class="ee-hero-photo" data-ee-photo></div><div class="ee-hero-content"><p class="ee-kicker">THE WORLD IS YOUR CLASSROOM</p><h1 id="ee-title" tabindex="-1">地球を、飛ぼう。</h1><p class="ee-lead">空から世界遺産へ。きみだけの発見を集めよう。</p><div class="ee-feature"><p class="ee-feature-label">おすすめのアトラクション</p><button type="button" data-ee="launch" data-key="cinema" aria-describedby="ee-feature-note" class="ee-primary ee-feature-button"><strong>3つの絶景をめぐる →</strong><span>富士山・イグアスの滝・ヨセミテ</span></button><p id="ee-feature-note" class="ee-film-note">実写映像・写真・地球儀で旅をする（通信・設定により映像は写真や地図になります）</p></div><div class="ee-hero-actions"><button type="button" data-ee="launch" data-key="flight" class="ee-secondary">ほかの空の旅を選ぶ →</button><button type="button" data-ee="launch" data-key="museum" class="ee-secondary">写真を見て発見する →</button><button type="button" data-ee="launch" data-key="tour" class="ee-secondary ee-tour-entry">自分だけの旅をつくる →</button></div><p class="ee-ready" data-ee-ready role="status"></p></div><div class="ee-hero-bottom"><div class="ee-hero-credit" data-ee-credit></div><div class="ee-hero-nav" data-ee-hero-nav><button type="button" data-ee="prev" aria-label="前の風景">‹</button><span data-ee-hero-index aria-live="polite"></span><button type="button" data-ee="next" aria-label="次の風景">›</button></div></div></section>
       <section class="ee-journey" aria-label="探検の記録"><div class="ee-rank"><small>EXPLORER RANK</small><strong data-ee-rank>はじめての旅人</strong><span data-ee-rank-note></span></div><div class="ee-stat"><strong data-ee-visits>0</strong><small>訪れた遺産</small></div><div class="ee-stat"><strong data-ee-missions>0 / 16</strong><small>ミッション</small></div><div class="ee-stat"><strong data-ee-catalog></strong><small>世界遺産データ</small></div></section>
       <section class="ee-attractions"><p class="ee-kicker">CHOOSE YOUR ADVENTURE</p><h2>きょうは、どこへ行く？</h2><div class="ee-grid" data-ee-grid></div></section>
       <footer class="ee-footer"><div><label class="ee-pref"><input type="checkbox" data-ee-pref> 次回から地球儀を先に開く</label><p class="ee-note" data-ee-pref-note>入口は地球儀の「冒険のエントランス」からいつでも開けます。</p></div><button type="button" data-ee="launch" data-key="globe">地球儀に戻る</button></footer>
@@ -118,5 +119,5 @@
   dlg.addEventListener("keydown",e=>e.stopPropagation());
   return {open,close,maybeOpen,active:()=>active};
  }
- return {VERSION,HERO_KEYS,ATTRACTIONS,CINEMA_ENTRY,PREF,SEEN,shouldOpen,availability,safeScene,nextHero,mount};
+ return {VERSION,HERO_KEYS,ATTRACTIONS,CINEMA_ENTRY,TOUR_ENTRY,PREF,SEEN,shouldOpen,availability,safeScene,nextHero,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthEntrance=m;})(typeof window!=='undefined'?window:globalThis);
