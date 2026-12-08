@@ -1,10 +1,13 @@
-/* Earth Museum 1.9.1 */
+/* Earth Museum 1.9.2 */
 (function(root){const m=(function museumModule(){
   "use strict";
-  const VERSION="1.9.1",STORAGE="sekaiisan-museum-v1";
-  const DIMENSIONS=Object.freeze({fuji:[3245,1729],"w-438":[2304,1536],"w-668":[4328,2212],"w-86":[1833,1208],"w-75":[3264,2448],"w-274":[6048,3417],"w-303":[8832,4171],"w-154":[2272,1704],himeji:[8192,6144]});
+  const VERSION="1.9.2",STORAGE="sekaiisan-museum-v1";
+  const DIMENSIONS=Object.freeze({"w-120":[5848,4387],"w-308":[6327,4200],"w-252":[4000,3000],fuji:[3245,1729],"w-438":[2304,1536],"w-668":[4328,2212],"w-86":[1833,1208],"w-75":[3264,2448],"w-274":[6048,3417],"w-303":[8832,4171],"w-154":[2272,1704],himeji:[8192,6144]});
   const ARCHIVES=Object.freeze({"w-86":[3432,2494],"w-668":[1390,1080],"w-274":[3072,1910],himeji:[2403,1631]});
   const GUIDES=Object.freeze({
+    "w-120":["山と氷河","雪や氷はどんな場所に集まっている？","高い峰・谷・氷河の表面を見比べよう。"],
+    "w-308":["氷河と谷","谷を囲む岩壁や滝にはどんな特徴がある？","平らな谷底と切り立った岩壁を比べよう。"],
+    "w-252":["左右の配置","タージ・マハルには左右対称に見える部分があるかな？","中心の建物・塔・庭園の配置を見比べよう。"],
     fuji:["山の形","山頂から裾野にかけて、斜面の形はどう変わる？","斜面の形・雪の境目・周りの山々を見比べよう。富士山は信仰や芸術との関わりから登録された文化遺産だよ。"],
     "w-438":["地形と建物","長城はなぜ山の尾根に沿って続いているのかな？","城壁・階段・見張り台・周囲の地形の高低差を見てみよう。"],
     "w-668":["建物と水","寺院の周囲には、どんな形の水路や空間がある？","中心の建物・左右の配置・周囲の水や森を探そう。"],
@@ -100,7 +103,7 @@
         const b=btn("","card",s.key);b.className="em-card";
         const pic=el("div","em-thumb"),m=mediaFor(scenes,time,art,s.key,filter==="history"?"history":"now",api.photos());
         const kind=s.type==="n"?"自然遺産":s.type==="m"?"複合遺産":"文化遺産";
-        if(m&&imageUrl(m)){const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>pic.replaceChildren(el("span","",kind));img.src=window.EarthQuality?.galleryUrl(imageUrl(m),640)||imageUrl(m);pic.append(img);}else pic.append(el("span","",kind));
+        if(m&&imageUrl(m)){const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>pic.replaceChildren(el("span","",kind));img.src=window.EarthQuality?.galleryUrl(imageUrl(m),330)||imageUrl(m);img.srcset=window.EarthQuality?.cardSources(imageUrl(m))||"";img.sizes="(max-width:740px) 50vw, 360px";pic.append(img);}else pic.append(el("span","",kind));
         const body=el("div","em-card-body");body.append(el("span","em-eyebrow",has(scenes,s.key)?has(time,s.key)?"写真・歴史資料":"写真展示":"基本情報"),el("strong","",s.name),el("span","em-note",s.country));
         const r=records[s.key],marks=[r?.favorite?"★ お気に入り":"",r?.observed?"✓ 観察済み":""].filter(Boolean).join(" ");
         if(marks)body.append(el("span","em-marks",marks));

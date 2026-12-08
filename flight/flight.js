@@ -1,8 +1,8 @@
-/* Earth Flight 1.9.1 — original Manabitane experience. */
+/* Earth Flight 1.9.2 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.9.1";
+  const VERSION="1.9.2";
   // Pilot distances describe the representative heritage point, not the whole protected area.
   const PILOT_EARTH_KM=6371;
   const radians=n=>n*Math.PI/180,degrees=n=>n*180/Math.PI;
@@ -241,6 +241,45 @@
   function timeCheck(key,answer){const t=TIME[key];return !!(t&&Number.isInteger(answer)&&answer===t.correct);}
   function timeImage(key,tab,enabled){if(!enabled||!Object.hasOwn(TIME,key))return null;if(tab==="archive")return TIME[key].archive;if(tab==="now")return SCENES[key]||null;return null;}
   const SCENES=Object.freeze({
+"w-120":{
+  "title": "エベレストとクンブ氷河",
+  "file": "Mount_Everest_from_Kala_Patthar.jpg",
+  "author": "Matheus Hobold Sovernigo",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "kind": "現地写真",
+  "caption": "山の斜面と氷河を見てみよう。雪や氷が集まって流れる様子を想像してみよう。",
+  "spoken": "山の斜面と氷河を見てみよう。雪や氷が集まって流れる様子を想像してみよう。",
+  "position": "50% 46%",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Mount_Everest_from_Kala_Patthar.jpg/1280px-Mount_Everest_from_Kala_Patthar.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Mount_Everest_from_Kala_Patthar.jpg"
+},
+"w-308":{
+  "title": "ヨセミテ渓谷",
+  "file": "Yosemite_Valley_from_Tunnel.jpg",
+  "author": "Williamgayde",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "kind": "現地写真",
+  "caption": "谷を囲む大きな岩壁と滝を探そう。氷河などのはたらきで形づくられた谷の広がりに注目しよう。",
+  "spoken": "谷を囲む大きな岩壁と滝を探そう。氷河などのはたらきで形づくられた谷の広がりに注目しよう。",
+  "position": "50% 50%",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Yosemite_Valley_from_Tunnel.jpg/1280px-Yosemite_Valley_from_Tunnel.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Yosemite_Valley_from_Tunnel.jpg"
+},
+"w-252":{
+  "title": "タージ・マハル",
+  "file": "Taj_Mahal,_19_May_2012.jpg",
+  "author": "Nitish kumar",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "kind": "現地写真",
+  "caption": "白い建物と庭園を見てみよう。中心線の左右にある塔や建物の配置を比べよう。",
+  "spoken": "白い建物と庭園を見てみよう。中心線の左右にある塔や建物の配置を比べよう。",
+  "position": "50% 45%",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Taj_Mahal%2C_19_May_2012.jpg/1280px-Taj_Mahal%2C_19_May_2012.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Taj_Mahal%2C_19_May_2012.jpg"
+},
   "fuji": {
     "title": "富士山",
     "file": "Mount_Fuji_from_a_JAL_flight.jpg",

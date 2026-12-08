@@ -1,7 +1,7 @@
-/* Earth Entrance 1.9.1 */
+/* Earth Entrance 1.9.2 */
 (function(root){const m=(function entranceModule(){
  "use strict";
- const VERSION="1.9.1",PREF="sekaiisan-entrance-pref-v1",SEEN="sekaiisan-entrance-seen-v1";
+ const VERSION="1.9.2",PREF="sekaiisan-entrance-pref-v1",SEEN="sekaiisan-entrance-seen-v1";
  const HERO_KEYS=["fuji","w-274","w-303","w-86"];
  const ATTRACTIONS=[
   {id:"flight",no:"01",en:"EARTH FLIGHT",title:"地球の翼",text:"雲をこえて、世界の絶景へ。",meta:"7つのコース・自由飛行",photo:"fuji",group:"flight",needsMap:true},
@@ -57,7 +57,7 @@
     for(const a of ATTRACTIONS){
       const card=el("article","ee-card ee-card-"+a.id),b=el("button","ee-card-action");b.type="button";b.dataset.ee="launch";b.dataset.key=a.id;
       const pic=el("div","ee-card-photo"),s=api.scenes[a.photo];let hasImage=api.photos()&&safeScene(s);
-      if(hasImage){const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.style.objectPosition=s.position||"50% 50%";img.onerror=()=>{pic.replaceChildren(el("span","ee-card-number",a.no));};pic.append(img);img.src=window.EarthQuality?.galleryUrl(s.src,640)||s.src;}
+      if(hasImage){const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.style.objectPosition=s.position||"50% 50%";img.onerror=()=>{pic.replaceChildren(el("span","ee-card-number",a.no));};pic.append(img);img.src=window.EarthQuality?.galleryUrl(s.src,330)||s.src;img.srcset=window.EarthQuality?.cardSources(s.src)||"";img.sizes="(max-width:380px) 100vw, (max-width:760px) 50vw, 360px";}
       else pic.append(el("span","ee-card-number",a.no));
       const body=el("div","ee-card-body");
       body.append(el("span","ee-kicker",a.no+" / "+a.en),el("strong","",a.title),el("span","ee-card-description",a.text),el("span","ee-card-meta",a.meta),el("span","ee-card-cta","体験する →"));b.append(pic,body);card.append(b);

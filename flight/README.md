@@ -1,4 +1,4 @@
-# 地球の翼 / EARTH FLIGHT v1.9.1
+# 地球の翼 / EARTH FLIGHT v1.9.2
 
 独立したフライトモジュール（flight.js / flight.css）。既存の MapLibre 地球儀を再利用し、世界遺産データと検索・図鑑を保持する。
 
@@ -89,3 +89,14 @@
 - 地図のライブラリ取得をミラーごとに7秒で切り替え、地図準備に15秒以上かかった場合は代替学習機能を案内。準備完了すれば入口の飛行ボタンを復帰させる。深いリンクの説明は地図を待たずに開く。
 - 旧地球儀のクリック処理をパネルと地図に限定し、モーダル・フライト内イベントを除外。地図未準備時のカメラ操作をガード。写真の遅延取得を観賞中の同一地点にだけ反映し、次の1地点を先読み。写真カードは640pxサムネイル、メイン風景は1280px。高精細展示は従来の明示操作のみ。終了時の画像ノード解放・タイマー停止。小画面のフライト操作バーをスクロール可能に。
 - 自動テスト: `node --test flight/flight.test.cjs flight/museum.test.cjs flight/scale.test.cjs flight/expedition.test.cjs flight/entrance.test.cjs flight/quality.test.cjs`。ブラウザスモーク: `npm install --no-save playwright@1.56.1 && npx playwright install chromium && node --test flight/browser-smoke.cjs`。外部通信を遮断したChromiumで320/768/1440幅、深いリンク、展示・保存、クイズ・ミッション、入口設定を確認するテスト。実際のWebGL描画・外部画像・端末音声は別途確認が必要。テストの実行結果はCIを参照。
+
+## v1.9.2 展示・描画品質
+- エベレスト、ヨセミテ、タージ・マハルの実写3地点を追加（写真展示は12地点）。撮影者・ライセンス・原画像サイズ・原本へのリンクを登録。自然・歴史コースにも適用。外部配信の接続状況によっては地図に戻る。
+- Commonsのファイルページに掲載される330/960pxの標準サムネイルをsrcsetで切替。観賞は1280px、明示的な高精細表示は従来どおり。MapLibre GL JS 5.24.1に更新（同5系の修正リリース）。
+- ChromiumでローカルMapLibreとソフトウェアWebGLを使い、実際の地球儀を初期化する2つのテストを追加。フライトの停止・展示・再開待機・スキップ・復元、自力操縦・到着・スタンプ。衛星タイルや音声の実環境テストではない。
+
+| 新規展示 | 原本サイズ | 撮影者・ライセンス | 出典 |
+|---|---|---|---|
+| エベレストとクンブ氷河 | 5848 × 4387 | Matheus Hobold Sovernigo / CC BY-SA 4.0 | [原本](https://commons.wikimedia.org/wiki/File:Mount_Everest_from_Kala_Patthar.jpg) |
+| ヨセミテ渓谷 | 6327 × 4200 | Williamgayde / CC BY-SA 4.0 | [原本](https://commons.wikimedia.org/wiki/File:Yosemite_Valley_from_Tunnel.jpg) |
+| タージ・マハル | 4000 × 3000 | Nitish kumar / CC BY-SA 3.0 | [原本](https://commons.wikimedia.org/wiki/File:Taj_Mahal%2C_19_May_2012.jpg) |
