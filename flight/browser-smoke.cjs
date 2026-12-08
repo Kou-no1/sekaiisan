@@ -128,3 +128,16 @@ test("custom itinerary is keyboard-editable, persists order and starts a globe f
  assert((await p.locator("[data-ef-leg-next]").textContent()).includes("富士山"));await p.locator('#ef-root [data-ef="next"]').click();
  assert.equal(await p.locator("[data-ef-name]").textContent(),"富士山");await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("grade recommendations are optional, usable without WebGL and persist only learning settings",async()=>{const x=await newPage(320,568);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");const entry=p.locator(ee+' [data-ee="study-open"]');const rect=await entry.boundingBox();assert(rect.height>=48&&rect.y>=0&&rect.y+rect.height<=568);await entry.click();
+ const nav=p.locator(ee+" [data-ee-study]");await nav.locator('[data-ee="study-grade"][data-key="g6"]').click();
+ assert((await nav.locator("[data-ee-study-heading]").textContent()).includes("小6"));assert(await nav.locator('[data-ee="study-start"][data-key="castle"]').isEnabled());assert(await nav.locator('[data-ee="study-start"][data-key="history"]').isDisabled());
+ await nav.locator('[data-ee="study-start"][data-key="castle"]').click();await visible(p,em+"[open]");await p.locator(em+' [data-em="close"]').click();
+ assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-study-nav-v1"))),{version:1,grade:"g6",last:"castle"});
+ await p.reload();await visible(p,"#ef-entrance-entry");if(!await p.locator(ee).isVisible())await p.locator("#ef-entrance-entry").click();
+ assert((await entry.textContent()).includes("小6"));assert(await p.locator(ee+' [data-ee="study-resume"]').isEnabled());await entry.click();
+ await nav.locator('[data-ee="study-grade"][data-key="g1"]').click();assert.equal(await nav.locator('[data-ee="study-start"][data-key="history"]').count(),0);
+ await nav.locator('[data-ee="study-clear"]').click();assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-study-nav-v1"))),{version:1,grade:null,last:null});await nav.locator('[data-ee="study-back"]').click();assert(await p.locator(ee+' [data-key="museum"]').first().isVisible());assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+test("grade four recommended Japan route starts without extra course selection",async()=>{const x=await newPage(768,900,{map:true});try{const p=x.page;await p.goto(origin);await mapReady(x,"flight");await p.locator(ee+' [data-ee="study-open"]').click();await p.locator(ee+' [data-ee="study-grade"][data-key="g4"]').click();await p.locator(ee+' [data-ee="study-start"][data-key="japan"]').click();await visible(p,'#ef-root [data-ef-view="flying"]');assert((await p.locator("[data-ef-course]").textContent()).includes("日本の空の旅"));await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.deepEqual(x.errors,[]);}finally{await x.close();}});

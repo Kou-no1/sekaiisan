@@ -1,8 +1,8 @@
-/* Earth Flight 1.13.1 — original Manabitane experience. */
+/* Earth Flight 1.14.0 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.13.1";
+  const VERSION="1.14.0";
   // Pilot distances describe the representative heritage point, not the whole protected area.
   const PILOT_EARTH_KM=6371;
   const radians=n=>n*Math.PI/180,degrees=n=>n*180/Math.PI;
@@ -1197,6 +1197,7 @@
           if(mode==="closed")open();
           if(mode==="closed"||!map)return false;
           if(id==="flight"){show("lobby");return true;}
+          if(["route-japan","route-world","route-nature","route-history"].includes(id)){const r=ROUTES.find(x=>x.id===id.slice(6));const ss=r?routeSites(r,sites):[];if(!ss.length){close();return false;}start(r,ss);return true;}
            if(id==="cinema"){const ss=(cinemaLib?.KEYS||[]).map(k=>byKey.get(k)).filter(Boolean);if(!ss.length){close();return false;}start({id:"free",title:"絶景シネマの旅",fullCinema:true,keys:ss.map(s=>s.key)},ss);return true;}
           if(id==="tour"){editTour();return true;}
            if(id==="pilot"){freeStyle="pilot";freeCount=12;$("[data-ef-search]").value="";show("free");return true;}

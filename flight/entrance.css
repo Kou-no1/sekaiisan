@@ -59,3 +59,26 @@
 @media(max-width:360px){.ee-hero-actions{grid-template-columns:1fr}.ee-hero h1{font-size:32px}}
 
 @media(max-width:760px){#ef-entrance-dialog .ee-tour-entry{grid-column:1/-1}}
+
+/* v1.14: optional grade-oriented adventure; the existing free park remains available. */
+#ef-entrance-dialog [hidden]{display:none!important}
+.ee-study-entry{display:grid;gap:8px;max-width:560px;margin:0 0 14px}
+#ef-entrance-dialog .ee-study-main{display:grid;text-align:left;gap:4px;background:#194961;border:2px solid #afdef0;min-height:60px;padding:10px 14px}
+.ee-study-main strong{font-size:18px;line-height:1.3}.ee-study-main span{font-size:13px;font-weight:500}
+#ef-entrance-dialog [data-ee="study-resume"]{text-align:left;min-height:48px;font-size:14px;overflow-wrap:anywhere}
+.ee-study{max-width:1120px;margin:0 auto;padding:clamp(16px,4vw,40px)}
+.ee-study h1{font-size:clamp(30px,5vw,48px);margin:8px 0}
+.ee-study>.ee-kicker{margin-top:18px}.ee-study-lead{font-size:16px;line-height:1.65;color:#e2edf8}
+.ee-grade-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0}
+#ef-entrance-dialog .ee-grade{min-height:60px;font-size:18px;overflow-wrap:anywhere;padding:8px 5px}
+#ef-entrance-dialog .ee-grade[aria-pressed="true"]{background:#f2d7a0;color:#132c40;border:2px solid white}
+#ef-entrance-dialog .ee-grade[aria-pressed="true"]::before{content:"✓ ";font-weight:900}
+.ee-study-recommend{margin:24px 0 14px}.ee-study-recommend h2{font-size:25px;line-height:1.4;margin:0 0 6px}
+.ee-study-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.ee-study-relation{font-size:13px;font-weight:700;color:#eed7aa}
+.ee-study-cta{font-size:16px;font-weight:800;color:#f1d6a0;margin-top:auto;padding-top:8px}
+.ee-card-action:disabled .ee-study-cta{color:#d5dfeb}
+.ee-study a{color:#d7efff;text-decoration:underline}
+.ee-study .ee-note{font-size:13px;line-height:1.6}
+@media(max-width:760px){.ee-grade-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.ee-study-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ee-study{padding:14px}.ee-study-main strong{font-size:17px}}
+@media(max-width:380px){.ee-grade-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ee-study-grid{grid-template-columns:1fr}.ee-study-entry{margin-bottom:9px}}
