@@ -156,3 +156,16 @@
 .ef-film-banner strong{font-size:clamp(20px,3vw,29px)}.ef-film-banner>span:last-child{font-size:11px;color:#d5e8f4;font-weight:500}
 @media(max-width:600px){.ef-film-active .ef-caption h2{font-size:clamp(21px,5vw,30px)}.ef-film-credit{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.ef-film{transition:none!important}}
+
+/* Photo-only camera motions: labeled still-photo presentation, never represented as actual footage.
+   Apply only in landscape and when motion is enabled; portrait remains a full, uncropped photo. */
+@media(orientation:landscape) and (prefers-reduced-motion:no-preference){
+.ef-scene[data-camera-style="rise"] img{animation-name:ef-scene-rise}
+.ef-scene[data-camera-style="sweep"] img{animation-name:ef-scene-sweep}
+.ef-scene[data-camera-style="orbit"] img{animation-name:ef-scene-orbit}
+.ef-scene[data-camera-style="reveal"] img{animation-name:ef-scene-reveal}
+}
+@keyframes ef-scene-rise{from{transform:scale(1.04) translateY(-.6%)}to{transform:scale(1.12) translateY(1.4%)}}
+@keyframes ef-scene-sweep{from{transform:scale(1.10) translateX(1.6%)}to{transform:scale(1.10) translateX(-1.6%)}}
+@keyframes ef-scene-orbit{from{transform:scale(1.05) translateX(-.6%)}to{transform:scale(1.12) translateX(1.4%)}}
+@keyframes ef-scene-reveal{from{transform:scale(1.12) translate(.7%,-.5%)}to{transform:scale(1.03) translate(0,0)}}

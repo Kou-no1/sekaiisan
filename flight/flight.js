@@ -1,8 +1,8 @@
-/* Earth Flight 1.10.0 — original Manabitane experience. */
+/* Earth Flight 1.11.0 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.10.0";
+  const VERSION="1.11.0";
   // Pilot distances describe the representative heritage point, not the whole protected area.
   const PILOT_EARTH_KM=6371;
   const radians=n=>n*Math.PI/180,degrees=n=>n*180/Math.PI;
@@ -430,16 +430,28 @@
   function routeSites(route,sites){const m=new Map(sites.filter(validSite).map(s=>[s.key,s]));return route.keys.map(k=>m.get(k)).filter(Boolean);}
   function searchSites(sites,q){const v=clean(q);return sites.filter(validSite).filter(s=>!v||clean([s.name,s.country,s.en,s.reading].join(" ")).includes(v));}
   function duration(route, count, gentle=false,extraMs=0){return Math.round((count*(gentle?14.36:29.5)+3+Math.max(0,extraMs)/1000)/60*10)/10;}
+  // Map camera styles are illustrative, not actual aerial footage or flight trajectories.
+  const CAMERA_PROFILES=Object.freeze({
+    fuji:{style:"rise",pitch:42,from:-8,to:10,dx:0,dy:.65,zoom:.12},
+    "w-303":{style:"sweep",pitch:38,from:-26,to:27,dx:.9,dy:0,zoom:0},
+    "w-308":{style:"rise",pitch:48,from:5,to:-14,dx:.2,dy:.7,zoom:.14},
+    "w-86":{style:"orbit",pitch:40,from:-24,to:28,dx:.65,dy:.15,zoom:0},
+    "w-274":{style:"reveal",pitch:43,from:18,to:-13,dx:-.75,dy:.35,zoom:-.15},
+    himeji:{style:"orbit",pitch:35,from:-19,to:23,dx:.55,dy:.1,zoom:.1}
+  });
+  function cameraProfile(site){return Object.hasOwn(CAMERA_PROFILES,site.key)?CAMERA_PROFILES[site.key]:null;}
   function cameraPlan(site,photo,night,gentle,globeZoom,viewMs=14000){
     const c=[site.lng,clamp(site.lat,-85,85)];
     const z=night?Math.max(globeZoom+.5,1.3):photo?clamp((site.zoom|| (site.type==="c"?13:10))-.6,5.5,15):6.2;
-    const pitch=gentle||night?0:photo?48:18;
+    const profile=photo&&!gentle&&!night?cameraProfile(site):null;
+    const pitch=gentle||night?0:profile?profile.pitch:photo?48:18;
     const drift=gentle||night?0:Math.min(.8,360/Math.pow(2,z)*.35);
-    const end=drift?[((c[0]+drift+540)%360)-180,c[1]]:c;
+    const end=drift?[((c[0]+drift*(profile?.dx??1)+540)%360)-180,clamp(c[1]+drift*(profile?.dy??0),-85,85)]:c;
+    const endZoom=clamp(z+(profile?.zoom??0),0,15);
     return [
       {id:"cross",ms:gentle?180:9000,camera:{center:c,zoom:night?z:Math.min(z,5.1),pitch:0,bearing:0},method:"flyTo"},
-      {id:"approach",ms:gentle?180:6500,camera:{center:c,zoom:z,pitch,bearing:gentle||night?0:-12},method:"easeTo"},
-      {id:"view",ms:Math.max(14000,Math.min(30000,Number(viewMs)||14000)),camera:{center:end,zoom:z,pitch,bearing:gentle||night?0:15},method:"easeTo"}
+      {id:"approach",ms:gentle?180:6500,camera:{center:c,zoom:z,pitch,bearing:gentle||night?0:profile?.from??-12},method:"easeTo"},
+      {id:"view",ms:Math.max(14000,Math.min(30000,Number(viewMs)||14000)),camera:{center:end,zoom:endZoom,pitch,bearing:gentle||night?0:profile?.to??15},method:"easeTo"}
     ];
   }
   function readPassport(storage,sites){
@@ -615,7 +627,7 @@
       }catch(e){stopNarration();$("[data-ef-voice-note]").textContent="音声を再生できないため、字幕で案内します。";}
     }
     function clearScene(){
-      const layer=$("[data-ef-scene]");layer.hidden=true;layer.replaceChildren();sceneKey="";
+      const layer=$("[data-ef-scene]");layer.hidden=true;layer.replaceChildren();delete layer.dataset.cameraStyle;sceneKey="";
       root.classList.remove("ef-photo-active","ef-scene-paused");$("[data-ef-photo-credit]").hidden=true;
       $("[data-ef-observation]").hidden=true;$("[data-ef-voice-note]").textContent="";
     }
@@ -624,7 +636,7 @@
       if(!scene||!item?.ready||item.failed)return false;
       const layer=$("[data-ef-scene]");
       if(sceneKey!==site.key){
-        layer.replaceChildren();const img=item.img.cloneNode();img.alt=scene.title+"の"+scene.kind;img.style.objectPosition=scene.position;layer.append(img);
+        layer.replaceChildren();const img=item.img.cloneNode();img.alt=scene.title+"の"+scene.kind;img.style.objectPosition=scene.position;layer.dataset.cameraStyle=cameraProfile(site)?.style||"glide";layer.append(img);
         sceneKey=site.key;layer.hidden=false;
         const c=$("[data-ef-photo-credit]");c.replaceChildren();
         const source=el("a","",scene.author+" / "+scene.file.replaceAll("_"," "));source.href=scene.source;source.target="_blank";source.rel="noopener noreferrer";
@@ -1059,7 +1071,7 @@
       entrance=window.EarthEntrance.mount({
         scenes:SCENES,storage:localStorageSafe(),session,
         photos:()=>photoOn,setPhotos:photoSetting,
-        state:()=>{const st=expedition?.stats();return {ready:!!api.getMap(),mapStatus:api.mapStatus?.()||"loading",museum:!!museum,scale:!!museum&&!!window.EarthScale,expedition:!!expedition,catalog:sites.length,
+        state:()=>{const st=expedition?.stats();return {ready:!!api.getMap(),mapStatus:api.mapStatus?.()||"loading",museum:!!museum,scale:!!museum&&!!window.EarthScale,expedition:!!expedition,cinema:!!cinemaLib?.KEYS?.length,catalog:sites.length,
           progress:{rank:st?.rank.name||"はじめての旅人",visits:Object.keys(passport.visits).length,completed:st?.completed||0,total:st?.total||16,nextAt:st?.next?.at??null}};},
         launch:id=>{
           if(id==="globe")return true;
@@ -1070,6 +1082,7 @@
           if(mode==="closed")open();
           if(mode==="closed"||!map)return false;
           if(id==="flight"){show("lobby");return true;}
+           if(id==="cinema"){const ss=(cinemaLib?.KEYS||[]).map(k=>byKey.get(k)).filter(Boolean);if(!ss.length){close();return false;}start({id:"free",title:"絶景シネマの旅",keys:ss.map(s=>s.key)},ss);return true;}
           if(id==="pilot"){freeStyle="pilot";freeCount=12;$("[data-ef-search]").value="";show("free");return true;}
           if(id==="time"){const r=ROUTES.find(r=>r.id==="time");if(!r)return false;const ss=routeSites(r,sites);if(!ss.length)return false;start(r,ss);return true;}
           if(id==="passport"){cancelTrip();show("passport");return true;}
@@ -1083,7 +1096,7 @@
     syncOptions();
     return {active:()=>mode!=="closed"||!!museum?.active()||!!expedition?.active()||!!entrance?.active(),mapActive:()=>mode!=="closed",close};
   }
-  return {VERSION,ROUTES,SCENES,COVERS,TIME,RECONSTRUCTIONS,reconstructionFor,validLocalArt,SCORE,scorePlan,makeSound,pilotDestination,pilotDistance,pilotBearing,pilotInitial,pilotStep,pilotRadius,pilotArrived,pilotDirection,compassName,readPilotStamps,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,readPassport,mount,validSite};
+  return {VERSION,ROUTES,SCENES,COVERS,TIME,RECONSTRUCTIONS,reconstructionFor,validLocalArt,SCORE,scorePlan,makeSound,pilotDestination,pilotDistance,pilotBearing,pilotInitial,pilotStep,pilotRadius,pilotArrived,pilotDirection,compassName,readPilotStamps,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,cameraProfile,readPassport,mount,validSite};
 })();
   if(typeof module==='object'&&module.exports)module.exports=lib;
   else root.EarthFlight=lib;
