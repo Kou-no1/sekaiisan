@@ -100,3 +100,6 @@
 | エベレストとクンブ氷河 | 5848 × 4387 | Matheus Hobold Sovernigo / CC BY-SA 4.0 | [原本](https://commons.wikimedia.org/wiki/File:Mount_Everest_from_Kala_Patthar.jpg) |
 | ヨセミテ渓谷 | 6327 × 4200 | Williamgayde / CC BY-SA 4.0 | [原本](https://commons.wikimedia.org/wiki/File:Yosemite_Valley_from_Tunnel.jpg) |
 | タージ・マハル | 4000 × 3000 | Nitish kumar / CC BY-SA 3.0 | [原本](https://commons.wikimedia.org/wiki/File:Taj_Mahal%2C_19_May_2012.jpg) |
+
+### WebGL検証の診断強化（v1.9.2）
+前回CIでは地図なしの5項目は成功、実地球儀2項目は初期化待ちで失敗。ライブラリ、地形データ、コンストラクタ、スタイル、ソース、マーカー、準備完了の段階を地図要素に記録し、コンソールに失敗原因を出す。テストは通常Chromiumの新ヘッドレスとローカルの最小グローブを併用し、失敗時にステージ・コンソール・リクエスト失敗をログに出す。実ブラウザの結果で判断する。

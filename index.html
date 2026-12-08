@@ -693,8 +693,10 @@ function step(d) { const i = curList.indexOf(st.sel); const n = curList[i + d]; 
 
 /* ===== 地図 ===== */
 let map = null, markers = {}, overlay = [], ready = false, mapFailed = false, mapLoadTimer = 0;
+function mapPhase(phase) { $('#map').dataset.loadPhase = phase; }
+mapPhase('library');
 const mapStatus = () => ready && map && map.getLayer('wsites') ? 'ready' : mapFailed ? 'failed' : 'loading';
-function showMapFailure(message) { if (mapStatus() === 'ready') return; mapFailed = true; $('#loading').hidden = false; $('#loading').textContent = message; }
+function showMapFailure(message) { if (mapStatus() === 'ready') return; console.warn('Earth globe not ready:', $('#map').dataset.loadPhase, message); mapFailed = true; $('#loading').hidden = false; $('#loading').textContent = message; }
 const EMPTY = {type: 'FeatureCollection', features: []};
 function topo2geo(t) {
   const [kx, ky] = t.transform.scale, [dx, dy] = t.transform.translate;
@@ -824,8 +826,10 @@ function loadLib(i) {
   return new Promise((ok, ng) => { if (i >= LIB.length) return ng(Error('lib')); const s = document.createElement('script'); s.src = LIB[i]; let t = setTimeout(fail, 7000); function fail(){ clearTimeout(t); s.onload = s.onerror = null; s.remove(); loadLib(i+1).then(ok, ng); } s.onload = () => { if (window.maplibregl?.Map) {clearTimeout(t); ok();} else fail(); }; s.onerror=fail; document.head.appendChild(s); });
 }
 function initMap() {
+  mapPhase('geometry');
   const G = topo2geo(JSON.parse($('#geo').textContent));
   const land = '#eadfbd';
+  mapPhase('construct');
   map = new maplibregl.Map({
     container: 'map', attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 17.5, minZoom: .3,
     center: st.mode === 'w' ? [100, 25] : [134, 28], zoom: globeZoom(),
@@ -844,6 +848,7 @@ function initMap() {
       ]
     }
   });
+  mapPhase('style');
   mapLoadTimer = setTimeout(() => showMapFailure('地球儀の準備に時間がかかっています。一覧・ミュージアム・ミッションは使えます。'), 15000);
   map.touchZoomRotate.disableRotation();
   SITES.forEach(s => {
@@ -856,14 +861,16 @@ function initMap() {
   map.on('zoom', setZoomClass);
   map.on('click', e => { const w = pickWorld(e.point, matchMedia('(pointer: coarse)').matches ? 18 : 10); if (w) select(w.k); });
   map.on('mousemove', e => { if (!ready) return; map.getCanvas().style.cursor = pickWorld(e.point, 8) ? 'pointer' : ''; });
-  map.on('error', e => { if (e && (e.sourceId === 'photo' || e.sourceId === 's2')) { if (!toast.p) toast('航空写真の一部を読みこめませんでした'); toast.p = 1; } });
+  map.on('error', e => { if (e && (e.sourceId === 'photo' || e.sourceId === 's2')) { if (!toast.p) toast('航空写真の一部を読みこめませんでした'); toast.p = 1; } else { console.warn('Earth globe source error:', e?.sourceId || '', e?.error?.message || String(e?.error || 'unknown')); } });
+  map.once('style.load', () => mapPhase('sources'));
+  map.on('webglcontextlost', () => { console.warn('Earth globe WebGL context lost'); });
   map.on('load', () => {
-    ready = true; setZoomClass();
+    mapPhase('markers'); ready = true; setZoomClass();
     if (st.photoOK) setPhoto(true);
     setNight(st.night);
     setInterval(() => { if (!document.hidden && map.getSource('night')) map.getSource('night').setData(nightGeo()); }, 60000);
     Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1500))]).then(() => {
-      try { addWorldLayer(); renderList(); clearTimeout(mapLoadTimer); mapFailed = false; $('#loading').hidden = true;
+      try { addWorldLayer(); renderList(); clearTimeout(mapLoadTimer); mapFailed = false; mapPhase('ready'); $('#loading').hidden = true;
         if (efController && efController.mapActive()) return;
         const h = st.sel || location.hash.slice(1);
         if (byId[h] || byW[h]) select(h);
@@ -956,8 +963,8 @@ if (window.EarthFlight) {
 } else { document.getElementById('ef-entry').hidden = true; document.getElementById('ef-museum-entry').hidden = true; document.getElementById('ef-expedition-entry').hidden = true; document.getElementById('ef-entrance-entry').hidden = true; }
 loadLib(0).then(() => {
   try { initMap(); probePhoto(); }
-  catch (err) { clearTimeout(mapLoadTimer); ready = false; showMapFailure('この端末では地球儀を表示できませんでした。一覧と展示室は使えます。'); }
-}).catch(() => { showMapFailure('地図の部品を読みこめませんでした。一覧と展示室は使えます。'); });
+  catch (err) { console.warn('Earth globe initialization failed:', err?.message || String(err)); clearTimeout(mapLoadTimer); ready = false; showMapFailure('この端末では地球儀を表示できませんでした。一覧と展示室は使えます。'); }
+}).catch(err => { console.warn('Earth globe library failed:', err?.message || String(err)); showMapFailure('地図の部品を読みこめませんでした。一覧と展示室は使えます。'); });
 }
 </script>
 </body>

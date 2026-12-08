@@ -3,22 +3,27 @@
 // First run failure scenarios; map-enabled tests use local MapLibre and software WebGL.
 const {test}=require("node:test"),assert=require("node:assert/strict"),http=require("node:http"),fs=require("node:fs"),path=require("node:path"),{chromium}=require("playwright");
 const root=path.resolve(__dirname,".."),types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".png":"image/png",".svg":"image/svg+xml",".ico":"image/x-icon"};
+const vendor=path.join(root,'node_modules','maplibre-gl','dist');
+const maplibreName='maplibre-gl.js';
 const pixel=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xv7sAAAAASUVORK5CYII=","base64");
 let server,browser,origin;
 test.before(async()=>{
- server=http.createServer((req,res)=>{const rel=decodeURIComponent(new URL(req.url,"http://localhost").pathname).replace(/^\/+/,"")||"index.html";const filename=path.resolve(root,rel);if(!filename.startsWith(root+path.sep)||!fs.existsSync(filename)||!fs.statSync(filename).isFile()){res.writeHead(404);return res.end("not found");}res.setHeader("Content-Type",types[path.extname(filename)]||"application/octet-stream");fs.createReadStream(filename).pipe(res);});
- await new Promise(r=>server.listen(0,"127.0.0.1",r));origin="http://127.0.0.1:"+server.address().port;browser=await chromium.launch({headless:true,args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+ server=http.createServer((req,res)=>{const rel=decodeURIComponent(new URL(req.url,"http://localhost").pathname).replace(/^\/+/,"")||"index.html";if(rel==="__map-probe"){res.setHeader("Content-Type","text/html; charset=utf-8");return res.end('<!doctype html><html><head><style>#map{width:480px;height:320px}</style></head><body><div id="map"></div><script src="/__vendor/maplibre-gl.js"></script><script>window.probe={phase:"construct"};try{const map=new maplibregl.Map({container:"map",style:{version:8,projection:{type:"globe"},sources:{},layers:[{id:"sea",type:"background",paint:{"background-color":"#1b5a8c"}}]},center:[0,0],zoom:1});map.on("error",e=>{window.probe.error=e.error?.message||String(e.error)});map.on("load",()=>window.probe.phase="ready");}catch(e){window.probe.error=String(e)}</script></body></html>');}if(rel==="__vendor/maplibre-gl.js"){res.setHeader("Content-Type","application/javascript");return fs.createReadStream(path.join(vendor,maplibreName)).pipe(res);}const filename=path.resolve(root,rel);if(!filename.startsWith(root+path.sep)||!fs.existsSync(filename)||!fs.statSync(filename).isFile()){res.writeHead(404);return res.end("not found");}res.setHeader("Content-Type",types[path.extname(filename)]||"application/octet-stream");fs.createReadStream(filename).pipe(res);});
+ await new Promise(r=>server.listen(0,"127.0.0.1",r));origin="http://127.0.0.1:"+server.address().port;browser=await chromium.launch({headless:true,channel:"chromium",args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 });
 test.after(async()=>{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));});
 async function newPage(width,height,opts={}){
- const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce"});const page=await context.newPage(),errors=[];
- page.on("pageerror",e=>errors.push(String(e)));
- await page.route("**/*",route=>{const url=route.request().url();if(url.startsWith(origin+"/"))return route.continue();if(opts.map&&/maplibre-gl@5\.24\.1\/dist\/maplibre-gl\.(js|css)(?:\?|$)/.test(url)){const css=url.includes(".css");return route.fulfill({status:200,contentType:css?"text/css":"text/javascript",body:fs.readFileSync(path.join(root,"node_modules","maplibre-gl","dist",css?"maplibre-gl.css":"maplibre-gl.js"))});}if(opts.images&&/wikimedia\.org/.test(url))return route.fulfill({status:200,contentType:"image/png",body:pixel});return route.abort();});
- return {page,errors,close:()=>context.close()};
+ const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce"});const page=await context.newPage(),errors=[],messages=[];
+ page.on("pageerror",e=>{errors.push(String(e));messages.push("pageerror: "+e.message);});
+ page.on("console",m=>{if(["error","warning"].includes(m.type()))messages.push(m.type()+": "+m.text().slice(0,700));});
+ page.on("requestfailed",r=>{if(/maplibre|__vendor|blob:/.test(r.url()))messages.push("failed: "+r.url().slice(0,300)+" "+r.failure()?.errorText);});
+ await page.route("**/*",route=>{const url=route.request().url();if(url.startsWith(origin+"/"))return route.continue();if(opts.map&&/maplibre-gl@5\.24\.1\/dist\/maplibre-gl\.(js|css)(?:\?|$)/.test(url)){const css=url.includes(".css");messages.push("MapLibre fixture: "+url);return route.fulfill({status:200,contentType:css?"text/css":"application/javascript",headers:{"access-control-allow-origin":"*"},body:fs.readFileSync(path.join(vendor,css?"maplibre-gl.css":maplibreName))});}if(opts.images&&/wikimedia\.org/.test(url))return route.fulfill({status:200,contentType:"image/png",body:pixel});return route.abort();});
+ return {page,errors,messages,close:()=>context.close()};
 }
 const ee="#ef-entrance-dialog",em="#ef-museum-dialog",ex="#ef-expedition-dialog";
 const visible=async(p,s)=>{await p.locator(s).waitFor({state:"visible",timeout:10000});};
 const wait=async(p,fn)=>p.waitForFunction(fn,null,{timeout:10000});
+async function mapReady(x,key){const p=x.page;try{await p.waitForFunction(k=>document.querySelector('#ef-entrance-dialog [data-ee="launch"][data-key="'+k+'"]')?.disabled===false,key,{timeout:20000});}catch(e){const state=await p.evaluate(()=>({library:window.maplibregl?.version||null,phase:document.querySelector("#map")?.dataset.loadPhase,loading:document.querySelector("#loading")?.textContent,canvas:document.querySelectorAll("#map canvas").length,status:document.querySelector("[data-ee-ready]")?.textContent}));console.log("Globe diagnostic:",JSON.stringify(state),JSON.stringify(x.messages.slice(-20)));throw e;}}
 test("small, tablet and desktop entrance works when map CDN is blocked",async()=>{for(const [width,height] of [[320,568],[768,1024],[1440,900]]){
  const x=await newPage(width,height);try{const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await wait(p,()=>document.querySelector("[data-ee-ready]").textContent.includes("準備できませんでした"));
  assert(await p.locator(ee+' [data-ee="launch"][data-key="flight"]').first().isDisabled());assert(await p.locator(ee+' [data-ee="launch"][data-key="museum"]').first().isEnabled());
@@ -31,10 +36,13 @@ test("museum navigation does not select a hidden legacy card; notes, favorites a
 test("scale quiz and mission progress are connected without WebGL",async()=>{const x=await newPage(768,900);try{const p=x.page;await p.goto(origin);await p.locator(ee+' [data-ee="launch"][data-key="scale"]').click();await visible(p,em+" [data-em-scale]");for(const id of ["h1:2","h2:1"])await p.locator('[data-scale-action="answer"][data-scale-key="'+id+'"]').click();await p.locator('[data-scale-action="group"][data-scale-key="elevation"]').click();await p.locator('[data-scale-action="answer"][data-scale-key="e1:1"]').click();await p.locator('[data-scale-action="back"]').click();await p.locator(em+' [data-em="missions"]').click();await visible(p,ex+"[open]");assert((await p.locator(ex+" .ex-total").textContent()).includes("1 / 16"));assert.equal(new URL(p.url()).hash,"");assert.deepEqual(x.errors,[]);}finally{await x.close();}});
 test("entrance preference survives reload and direct entrance stays available",async()=>{const x=await newPage(390,844);try{const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+" [data-ee-pref]").check();await p.locator(ee+' [data-ee="launch"][data-key="globe"]').first().click();await p.evaluate(()=>sessionStorage.clear());await p.reload();await visible(p,"#ef-entrance-entry");assert.equal(await p.locator(ee).isVisible(),false);await p.locator("#ef-entrance-entry").click();await visible(p,ee+"[open]");assert(await p.locator(ee+" [data-ee-pref]").isChecked());assert.deepEqual(x.errors,[]);}finally{await x.close();}});
 
+test("local MapLibre can render a minimal globe in software WebGL",async()=>{
+ const x=await newPage(640,480,{map:true});try{await x.page.goto(origin+"/__map-probe");try{await x.page.waitForFunction(()=>window.probe?.phase==="ready",null,{timeout:15000});}catch(e){console.log("Minimal globe diagnostic:",JSON.stringify(await x.page.evaluate(()=>window.probe)),JSON.stringify(x.messages.slice(-20)));throw e;}assert.equal(await x.page.locator("#map canvas.maplibregl-canvas").count(),1);assert.deepEqual(x.errors,[]);}finally{await x.close();}
+});
 test("actual MapLibre globe: flight, pause, museum return, skip and restore",async()=>{
  const x=await newPage(1000,820,{map:true,images:true});try{
  const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
- await p.waitForFunction(()=>document.querySelector('#ef-entrance-dialog [data-ee="launch"][data-key="flight"]')?.disabled===false,null,{timeout:35000});
+ await mapReady(x,"flight");
  assert.equal(await p.locator("#map canvas.maplibregl-canvas").count(),1);
  await p.locator(ee+' [data-ee="launch"][data-key="flight"]').first().click();
  await visible(p,'#ef-root [data-ef-view="lobby"]');
@@ -54,7 +62,7 @@ test("actual MapLibre globe: flight, pause, museum return, skip and restore",asy
 });
 test("actual MapLibre globe: manual pilot arrival records a stamp",async()=>{
  const x=await newPage(900,850,{map:true});try{
- const p=x.page;await p.goto(origin);await p.waitForFunction(()=>document.querySelector('#ef-entrance-dialog [data-ee="launch"][data-key="pilot"]')?.disabled===false,null,{timeout:35000});
+ const p=x.page;await p.goto(origin);await mapReady(x,"pilot");
  await p.locator(ee+' [data-ee="launch"][data-key="pilot"]').click();
  await visible(p,'#ef-root [data-ef-view="free"]');
  const search=p.locator("#ef-root [data-ef-search]");await search.fill("富士山");
