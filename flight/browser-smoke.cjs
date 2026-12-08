@@ -55,7 +55,7 @@ test("actual MapLibre globe: flight, pause, museum return, skip and restore",asy
  await p.locator(em+' [data-em="close"]').click();assert.equal(await p.locator('#ef-root [data-ef="pause"]').textContent(),"再開");
  await p.locator('#ef-root [data-ef="next"]').click();
  assert((await p.locator("#ef-root [data-ef-step]").textContent()).startsWith("2 / "));
- await p.locator('#ef-root [data-ef="exit"]').click();await p.locator("#ef-root").waitFor({state:"hidden"});
+ await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();await p.locator("#ef-root").waitFor({state:"hidden"});
  assert.equal(await p.locator("#panel").evaluate(e=>e.inert),false);
  assert.equal(await p.locator("#map").evaluate(e=>e.inert),false);
  assert.deepEqual(x.errors,[]);
@@ -75,6 +75,6 @@ test("actual MapLibre globe: manual pilot arrival records a stamp",async()=>{
  assert(await arrive.isEnabled(),"pilot must reach the destination");
  await arrive.click();await visible(p,'#ef-root [data-ef-view="done"]');
  assert(await p.evaluate(()=>!!JSON.parse(localStorage.getItem("sekaiisan-pilot-stamps-v1")||"{}").fuji));
- await p.locator('#ef-root [data-ef="exit"]').click();assert.deepEqual(x.errors,[]);
+ await p.locator('#ef-root [data-ef-view="done"] [data-ef="exit"]').click();await p.locator("#ef-root").waitFor({state:"hidden"});assert.equal(await p.locator("#panel").evaluate(e=>e.inert),false);assert.equal(await p.locator("#map").evaluate(e=>e.inert),false);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}
 });
