@@ -114,7 +114,7 @@ test("feature tour shows the next stop, replays viewing only after arrival, and 
 test("custom itinerary is keyboard-editable, persists order and starts a globe flight",async()=>{const x=await newPage(390,844,{map:true,images:true});try{
  const p=x.page;await p.goto(origin);await mapReady(x,"tour");await p.locator(ee+' [data-key="tour"]').click();
  const free=p.locator('#ef-root [data-ef-view="free"]'),search=free.locator('[data-ef-search]'),start=free.locator('[data-ef="tour-start"]');
- assert(await start.isDisabled());await search.fill("富士山");await free.locator('[data-ef="tour-toggle"][data-ef-key="fuji"]').click();assert(await start.isDisabled());
+ assert(await start.isDisabled());await search.fill("富士山");await free.locator('[data-ef="tour-toggle"][data-ef-key="fuji"]').click();assert(await start.isDisabled());assert.equal(await p.evaluate(()=>document.activeElement.dataset.efKey),"fuji");assert.deepEqual(x.errors,[]);
  await search.fill("姫路城");await free.locator('[data-ef="tour-toggle"][data-ef-key="himeji"]').click();assert(await start.isEnabled());
  await free.locator('[data-ef="tour-up"][data-ef-key="himeji"]').focus();await p.keyboard.press("Enter");
  assert.equal(await free.locator(".ef-tour-stop-main strong").first().textContent(),"姫路城");
