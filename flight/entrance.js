@@ -1,7 +1,7 @@
-/* Earth Entrance 1.9.3 */
+/* Earth Entrance 1.10.0 */
 (function(root){const m=(function entranceModule(){
  "use strict";
- const VERSION="1.9.3",PREF="sekaiisan-entrance-pref-v1",SEEN="sekaiisan-entrance-seen-v1";
+ const VERSION="1.10.0",PREF="sekaiisan-entrance-pref-v1",SEEN="sekaiisan-entrance-seen-v1";
  const HERO_KEYS=["fuji","w-274","w-303","w-86"];
  const ATTRACTIONS=[
   {id:"flight",no:"01",en:"EARTH FLIGHT",title:"地球の翼",text:"雲をこえて、世界の絶景へ。",meta:"7つのコース・自由飛行",photo:"fuji",group:"flight",needsMap:true},

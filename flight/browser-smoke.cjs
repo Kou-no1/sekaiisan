@@ -6,6 +6,7 @@ const root=path.resolve(__dirname,".."),types={".html":"text/html; charset=utf-8
 const vendor=path.join(root,'node_modules','maplibre-gl','dist');
 const maplibreName='maplibre-gl.js';
 const pixel=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xv7sAAAAASUVORK5CYII=","base64");
+const cinemaFixture=Buffer.from("GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAMfEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEjTbuMU6uEHFO7a1OsggMJ7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjEuNy4xMDNXQYxMYXZmNjEuNy4xMDNEiYhAn0AAAAAAABZUrmvIrgEAAAAAAAA/14EBc8WIMmni68YE0aCcgQAitZyDdW5kiIEAhoVWX1ZQOYOBASPjg4QJ7yGq4JCwgUC6gSSagQJVsIRVuYEBElTDZ0B/c3OfY8CAZ8iZRaOHRU5DT0RFUkSHjExhdmY2MS43LjEwM3Nz2mPAi2PFiDJp4uvGBNGgZ8ilRaOHRU5DT0RFUkSHmExhdmM2MS4xOS4xMDEgbGlidnB4LXZwOWfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnVBW+eBAKPkgQAAgIJJg0IAA/ACNgA4JBwYQgAAoGgxD0j2TWRgAAB+Qd///3Ng8UYn03Iav//7VELidojkSg6O7O2vWhGwA4H/6lzFetXJT4EDwRAKI+yXHXLK37oyZsXjmyJ9hjHI67t4AKOUgQCnAIYAQJKcAElAAAMgAABUAACjlIEBTQCGAECSnABKwAADIAAAVAAAo5SBAfQAhgBAkpwAScAAAyAAAFQAAKOUgQKbAIYAQJKcAEigAAMgAABUAACjlIEDQQCGAECSnABHgAADIAAAVAAAo5SBA+gAhgBAkpwARuAAAyAAAFQAAKOUgQSPAIYAQJKcAEZAAAMgAABUAACjlIEFNQCGAECSnABFwAADIAAAVAAAo5SBBdwAhgBAkpwARUAAAyAAAFQAAKOUgQaDAIYAwJKcAEEAAAMgAABUAACjlIEHKQCGAECSnABE4AADIAAAVAAAHFO7a5G7j7OBALeK94EB8YIBqPCBAw==","base64");
 let server,browser,origin;
 test.before(async()=>{
  server=http.createServer((req,res)=>{const rel=decodeURIComponent(new URL(req.url,"http://localhost").pathname).replace(/^\/+/,"")||"index.html";if(rel==="__map-probe"){res.setHeader("Content-Type","text/html; charset=utf-8");return res.end('<!doctype html><html><head><style>#map{width:480px;height:320px}</style></head><body><div id="map"></div><script src="/__vendor/maplibre-gl.js"></script><script>window.probe={phase:"construct"};try{const map=new maplibregl.Map({container:"map",style:{version:8,projection:{type:"globe"},sources:{},layers:[{id:"sea",type:"background",paint:{"background-color":"#1b5a8c"}}]},center:[0,0],zoom:1});map.on("error",e=>{window.probe.error=e.error?.message||String(e.error)});map.on("load",()=>window.probe.phase="ready");}catch(e){window.probe.error=String(e)}</script></body></html>');}if(rel==="__vendor/maplibre-gl.js"){res.setHeader("Content-Type","application/javascript");return fs.createReadStream(path.join(vendor,maplibreName)).pipe(res);}const filename=path.resolve(root,rel);if(!filename.startsWith(root+path.sep)||!fs.existsSync(filename)||!fs.statSync(filename).isFile()){res.writeHead(404);return res.end("not found");}res.setHeader("Content-Type",types[path.extname(filename)]||"application/octet-stream");fs.createReadStream(filename).pipe(res);});
@@ -13,11 +14,11 @@ test.before(async()=>{
 });
 test.after(async()=>{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));});
 async function newPage(width,height,opts={}){
- const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce"});const page=await context.newPage(),errors=[],messages=[];
+ const context=await browser.newContext({viewport:{width,height},reducedMotion:opts.motion?"no-preference":"reduce"});const page=await context.newPage(),errors=[],messages=[];
  page.on("pageerror",e=>{errors.push(String(e));messages.push("pageerror: "+e.message);});
  page.on("console",m=>{if(["error","warning"].includes(m.type()))messages.push(m.type()+": "+m.text().slice(0,700));});
  page.on("requestfailed",r=>{if(/maplibre|__vendor|blob:/.test(r.url()))messages.push("failed: "+r.url().slice(0,300)+" "+r.failure()?.errorText);});
- await page.route("**/*",route=>{const url=route.request().url();if(url.startsWith(origin+"/"))return route.continue();if(opts.map&&/maplibre-gl@5\.24\.1\/dist\/maplibre-gl\.(js|css)(?:\?|$)/.test(url)){const css=url.includes(".css");messages.push("MapLibre fixture: "+url);return route.fulfill({status:200,contentType:css?"text/css":"application/javascript",headers:{"access-control-allow-origin":"*"},body:fs.readFileSync(path.join(vendor,css?"maplibre-gl.css":maplibreName))});}if(opts.images&&/wikimedia\.org/.test(url))return route.fulfill({status:200,contentType:"image/png",body:pixel});return route.abort();});
+ await page.route("**/*",route=>{const url=route.request().url();if(url.startsWith(origin+"/"))return route.continue();if(opts.map&&/maplibre-gl@5\.24\.1\/dist\/maplibre-gl\.(js|css)(?:\?|$)/.test(url)){const css=url.includes(".css");messages.push("MapLibre fixture: "+url);return route.fulfill({status:200,contentType:css?"text/css":"application/javascript",headers:{"access-control-allow-origin":"*"},body:fs.readFileSync(path.join(vendor,css?"maplibre-gl.css":maplibreName))});}if(/\/transcoded\/.*\.vp9\.webm$/.test(url)){if(opts.films)return route.fulfill({status:200,contentType:"video/webm",body:cinemaFixture});return route.abort();}if(opts.images&&/wikimedia\.org/.test(url))return route.fulfill({status:200,contentType:"image/png",body:pixel});return route.abort();});
  return {page,errors,messages,close:()=>context.close()};
 }
 const ee="#ef-entrance-dialog",em="#ef-museum-dialog",ex="#ef-expedition-dialog";
@@ -76,5 +77,32 @@ test("actual MapLibre globe: manual pilot arrival records a stamp",async()=>{
  await arrive.click();await visible(p,'#ef-root [data-ef-view="done"]');
  assert(await p.evaluate(()=>!!JSON.parse(localStorage.getItem("sekaiisan-pilot-stamps-v1")||"{}").fuji));
  await p.locator('#ef-root [data-ef-view="done"] [data-ef="exit"]').click();await p.locator("#ef-root").waitFor({state:"hidden"});assert.equal(await p.locator("#panel").evaluate(e=>e.inert),false);assert.equal(await p.locator("#map").evaluate(e=>e.inert),false);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
+
+test("real video decoder plays muted documentary fixture and releases it when skipping",async()=>{
+ const x=await newPage(1000,820,{map:true,images:true,films:true,motion:true});
+ try{const p=x.page;await p.goto(origin);await mapReady(x,"flight");await p.locator(ee+' [data-ee="launch"][data-key="flight"]').first().click();
+ await p.locator('#ef-root [data-ef="film-tour"]').click();
+ await p.waitForFunction(()=>document.querySelector("#ef-root")?.classList.contains("ef-film-active"),null,{timeout:35000});
+ const video=p.locator("[data-ef-film-layer] video");
+ assert(await video.evaluate(v=>v.muted&&v.playsInline&&v.readyState>=2&&v.videoWidth===64));
+ assert((await p.locator("[data-ef-film-credit]").textContent()).includes("Nesnad"));
+ await p.locator('#ef-root [data-ef="pause"]').click();assert(await video.evaluate(v=>v.paused));
+ await p.locator('#ef-root [data-ef="next"]').click();
+ assert.equal(await video.count(),0);assert((await p.locator("[data-ef-step]").textContent()).startsWith("2 / "));
+ await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();
+ assert.equal(await p.locator("[data-ef-film-layer] video").count(),0);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
+test("video failure falls back to photo and reduced motion disables cinema",async()=>{
+ const x=await newPage(1000,820,{map:true,images:true,motion:true});
+ try{const p=x.page;await p.goto(origin);await mapReady(x,"flight");await p.locator(ee+' [data-ee="launch"][data-key="flight"]').first().click();await p.locator('#ef-root [data-ef="film-tour"]').click();
+ await p.waitForFunction(()=>document.querySelector("#ef-root")?.classList.contains("ef-photo-active"),null,{timeout:35000});
+ assert.equal(await p.locator("[data-ef-film-credit]").isVisible(),false);
+ await p.locator('#ef-root [data-ef-view="flying"] [data-ef="gentle"]').click();
+ assert(await p.locator('#ef-root [data-ef-view="flying"] [data-ef="film"]').isDisabled());
+ assert.equal(await p.locator("[data-ef-film-layer] video").count(),0);
+ await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.deepEqual(x.errors,[]);
  }finally{await x.close();}
 });

@@ -1,7 +1,7 @@
-/* Earth Flight quality utilities 1.9.3 */
+/* Earth Flight quality utilities 1.10.0 */
 (function(root){const m=(function qualityModule(){
  "use strict";
- const VERSION="1.9.3";
+ const VERSION="1.10.0";
  function mapState(ready,failed){return ready?"ready":failed?"failed":"loading";}
  function galleryUrl(src,width){
    if(typeof src!=="string"||!/^https:\/\/thumb\.wikimedia\.org\/wikipedia\/commons\/thumb\/[a-f0-9]\/[a-f0-9]{2}\/[^/]+\/1280px-[^/]+$/.test(src))return src;

@@ -1,7 +1,7 @@
-/* Earth Scale Lab 1.9.3 */
+/* Earth Scale Lab 1.10.0 */
 (function(root){const m=(function scaleModule(){
  "use strict";
- const VERSION="1.9.3",STORAGE="sekaiisan-scale-v1";
+ const VERSION="1.10.0",STORAGE="sekaiisan-scale-v1";
  const GROUPS=[
   {id:"height",name:"巨大建造物",label:"高さ",unit:"m",note:"建造物自体の高さを比べるよ。どこからどこまで測ったかは各展示に書いてある。",ref:25,refLabel:"25mプールの長さ",refHint:"25mの長さを縦に並べたと仮定して比べるよ。"},
   {id:"elevation",name:"世界の高い山",label:"標高",unit:"m",note:"標高は海面を基準にした高さ。山のふもとからの高さではないよ。",ref:3776,refLabel:"富士山の標高",refHint:"同じ海面の高さを基準に比べよう。"},

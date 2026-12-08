@@ -143,3 +143,16 @@
 @media(max-width:600px){.ef-controls{bottom:max(50px,calc(env(safe-area-inset-bottom) + 42px));max-height:136px;padding:5px;gap:5px}.ef-controls button{min-height:40px!important}.ef-caption,.ef-photo-active .ef-caption,.ef-wide .ef-flight .ef-caption{bottom:205px;max-height:38vh;overflow:auto}.ef-caption h2{font-size:clamp(21px,5vw,30px)}}
 @media(max-height:500px) and (orientation:landscape){.ef-controls{bottom:36px;max-height:54px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:calc(100% - 24px)}.ef-caption,.ef-photo-active .ef-caption,.ef-wide .ef-flight .ef-caption{bottom:101px;max-height:40vh;overflow:auto}.ef-caption h2{font-size:22px!important}}
 @media(max-width:360px) and (orientation:portrait){.ef-controls{max-height:142px}.ef-caption,.ef-photo-active .ef-caption,.ef-wide .ef-flight .ef-caption{bottom:212px}.ef-hud{width:min(220px,66%)}}
+
+/* v1.10.0 real documentary film. Video appears only after the playing event. */
+.ef-film{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;overflow:hidden;background:#081522;transition:opacity .8s ease}
+.ef-film.is-playing{opacity:1}.ef-film[hidden]{display:none!important}
+.ef-film video{display:block;width:100%;height:100%;object-fit:contain;background:#081522}
+.ef-film-active [data-ef-photo-credit]{display:none!important}
+.ef-film-active .ef-vignette{background:linear-gradient(180deg,#071120a5,transparent 24%,transparent 55%,#071120c9 90%)}
+.ef-film-active .ef-caption h2{font-size:clamp(24px,4vw,45px)}
+.ef-film-credit{font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+#ef-root .ef-film-banner{display:flex;width:100%;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:16px 18px;min-height:100px;margin:12px 0 16px;background:linear-gradient(120deg,#1b3650,#3f6070);border:1px solid #ead1a27a}
+.ef-film-banner strong{font-size:clamp(20px,3vw,29px)}.ef-film-banner>span:last-child{font-size:11px;color:#d5e8f4;font-weight:500}
+@media(max-width:600px){.ef-film-active .ef-caption h2{font-size:clamp(21px,5vw,30px)}.ef-film-credit{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.ef-film{transition:none!important}}
