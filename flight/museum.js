@@ -1,7 +1,7 @@
-/* Earth Museum 1.7.0 */
+/* Earth Museum 1.8.0 */
 (function(root){const m=(function museumModule(){
   "use strict";
-  const VERSION="1.7.0",STORAGE="sekaiisan-museum-v1";
+  const VERSION="1.8.0",STORAGE="sekaiisan-museum-v1";
   const DIMENSIONS=Object.freeze({fuji:[3245,1729],"w-438":[2304,1536],"w-668":[4328,2212],"w-86":[1833,1208],"w-75":[3264,2448],"w-274":[6048,3417],"w-303":[8832,4171],"w-154":[2272,1704],himeji:[8192,6144]});
   const ARCHIVES=Object.freeze({"w-86":[3432,2494],"w-668":[1390,1080],"w-274":[3072,1910],himeji:[2403,1631]});
   const GUIDES=Object.freeze({
@@ -63,7 +63,7 @@
     dlg.id="ef-museum-dialog";dlg.setAttribute("aria-labelledby","ef-museum-title");
     dlg.innerHTML=`<div class="em-shell">
       <header class="em-nav"><div><span class="em-eyebrow">MANABITANE · EARTH MUSEUM</span><strong>世界遺産ミュージアム</strong></div><div class="em-nav-actions"><button type="button" data-em="photo" aria-pressed="true">画像：ON</button><button type="button" data-em="close">とじる ×</button></div></header>
-      <main class="em-scroll" data-em-scroll><section data-em-list><div class="em-hero"><span class="em-eyebrow">DISCOVER · OBSERVE · COLLECT</span><h2 id="ef-museum-title">世界を、もっと近くで。</h2><p>空の旅で出会った風景を、じっくり観察しよう。</p></div><div class="em-stats" data-em-stats></div><button type="button" class="es-banner" data-em="scale"><span class="es-banner-label"><span class="em-eyebrow">EARTH SCALE LAB</span><strong>地球のものさし</strong><small>巨大建造物・高い山・大自然を比べよう</small></span><span aria-hidden="true">↗</span></button>
+      <main class="em-scroll" data-em-scroll><section data-em-list><div class="em-hero"><span class="em-eyebrow">DISCOVER · OBSERVE · COLLECT</span><h2 id="ef-museum-title">世界を、もっと近くで。</h2><p>空の旅で出会った風景を、じっくり観察しよう。</p></div><div class="em-stats" data-em-stats></div><button type="button" class="em-expedition-banner" data-em="missions"><span><small>EARTH EXPEDITION</small><strong>地球探検ミッション</strong><span>これまでの学びを探検家ランクに</span></span><span aria-hidden="true">↗</span></button><button type="button" class="es-banner" data-em="scale"><span class="es-banner-label"><span class="em-eyebrow">EARTH SCALE LAB</span><strong>地球のものさし</strong><small>巨大建造物・高い山・大自然を比べよう</small></span><span aria-hidden="true">↗</span></button>
       <div class="em-filters" role="group" aria-label="展示の種類"><button type="button" data-em="filter" data-key="photo">写真展示</button><button type="button" data-em="filter" data-key="history">歴史資料</button><button type="button" data-em="filter" data-key="all">全遺産</button><button type="button" data-em="filter" data-key="favorite">お気に入り</button></div><label class="em-search">世界遺産・国名で探す<input type="search" data-em-search placeholder="例：富士山、ペルー" autocomplete="off"></label><p data-em-result role="status" class="em-note"></p><div class="em-grid" data-em-grid></div><div class="em-actions"><button type="button" data-em="more">もっと見る</button><button type="button" data-em="export">観察メモを書き出す</button></div></section><section data-em-detail hidden></section><section data-em-scale hidden></section></main></div>`;
     // Attach inside the fullscreen element when a tour is fullscreen; otherwise use the document.
     document.body.append(dlg);
@@ -192,6 +192,7 @@
       switch(b.dataset.em){
         case "close":close();break;
         case "scale":openScale(k||null);break;
+        case "missions":api.openMissions?.();break;
         case "photo":api.setPhotos(!api.photos());scale=1;high=false;if(scaleActive)sync();else render();break;
         case "filter":if(["photo","history","all","favorite"].includes(k)){filter=k;limit=24;list();}break;
         case "more":limit+=24;list();break;
@@ -217,7 +218,8 @@
     window.addEventListener("resize",()=>{if(active)resize(true);});
     document.addEventListener("fullscreenchange",()=>{if(active)requestAnimationFrame(()=>resize(true));});
     if(window.EarthScale){scaleLab=window.EarthScale.mount($("[data-em-scale]"),{storage:api.storage,back:backScale,exhibit:k=>choose(k)});}else $('[data-em="scale"]').hidden=true;
-    return {open,close,active:()=>active,stats:counts};
+    if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
+    return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
   return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,filterSites,mediaFor,imageUrl,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);
