@@ -201,3 +201,17 @@
 #ef-root [data-ef="tour-toggle"][aria-pressed="true"]{border:2px solid #f3d9a8;background:#23475e}
 #ef-root [data-ef="tour-toggle"]{min-height:84px}
 @media(max-width:600px){.ef-free-style{grid-template-columns:1fr}.ef-tour-builder{padding:12px}.ef-tour-actions{grid-template-columns:1fr}.ef-tour-actions button{grid-column:1/-1}.ef-tour-list{padding-left:25px}.ef-free-list button strong{font-size:15px}}
+
+/* Historical evidence comparison and story adventure */
+.ef-art-compare{margin:12px 0;border:1px solid #9ebbd173;border-radius:12px;padding:12px}
+.ef-art-compare summary{cursor:pointer;font-weight:800;line-height:1.5;min-height:44px;display:list-item}
+.ef-art-compare-content{display:grid;gap:8px}.ef-art-compare-content img{width:100%;max-height:420px;object-fit:contain;background:#0c1e30;border-radius:8px}
+.ef-story-select{margin:20px 0 24px;padding:16px;border:1px solid #e9d3aa70;background:#142b43;border-radius:16px}
+.ef-story-select h3{font-size:24px;margin:4px 0}.ef-story-select>p{font-size:15px;color:#e1eaf3;margin:6px 0 12px}
+.ef-story-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ef-story-route{min-height:185px!important}.ef-story-route .ef-route-meta{color:#ffdfa3}
+.ef-story-prompt{background:#132d47e8;border:1px solid #dfbd78;border-radius:9px;padding:8px 10px;color:#fff4dc;font-weight:700;line-height:1.5}
+.ef-story-result{padding:16px;margin:12px 0;border:1px solid #e5c98b;background:#17364b;border-radius:12px}
+.ef-story-result h3{margin:0 0 7px;color:#ffe1aa}
+.ef-wide [data-ef-story]{display:none!important}
+@media(max-width:700px){.ef-story-grid{grid-template-columns:1fr}.ef-story-select{padding:12px}.ef-story-route{min-height:150px!important}.ef-story-prompt{font-size:12px!important;padding:5px 7px}}
