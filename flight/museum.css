@@ -117,3 +117,14 @@
 
 /* v1.26 verified local art pack and guided crops */
 .em-asset-pack{margin:10px 0;padding:12px;border:1px solid #a2c7de80;border-radius:12px;background:#10283d;min-width:0}.em-asset-pack summary{font-weight:700;cursor:pointer;color:#ffe0a4;min-height:48px;display:flex;align-items:center}.em-asset-pack input{max-width:100%;box-sizing:border-box}.em-asset-pack [data-em-asset-status]{overflow-wrap:anywhere}.em-focus-guide{border:1px solid #a6bed77a;background:#16374e;border-radius:12px;padding:12px;margin:12px 0}.em-focus-guide h4{margin:0 0 8px;color:#ffe4b1;font-size:17px}.em-focus-options{display:flex;flex-wrap:wrap;gap:8px}.em-focus-options button{min-height:48px}.em-display .em-asset-pack{display:none}
+
+/* Independent comparison viewer: preserve the original aspect ratio at every zoom level. */
+.em-gallery-secondary-image.em-secondary-viewer{display:block;overflow:auto;max-height:48vh;overscroll-behavior:contain;min-height:100px}
+.em-secondary-viewer img{display:block;width:100%;height:auto;max-width:none!important;max-height:none!important;object-fit:contain}
+.em-secondary-viewer img[hidden]{display:none!important}
+.em-secondary-viewer>p{padding:12px}
+.em-gallery-secondary .em-atlas-tools{align-items:center}
+#ef-museum-dialog .em-gallery-secondary .em-atlas-tools button{flex:0 1 auto;min-width:44px;min-height:48px}
+#ef-museum-dialog .em-gallery-secondary .em-atlas-tools button[hidden]{display:none!important}
+.em-secondary-zoom{min-width:3.5em;text-align:center;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.em-gallery-secondary-image.em-secondary-viewer{max-height:44vh}}
