@@ -19,3 +19,6 @@ GPT Imagesで1536×1024原本を生成、WebP（413592 bytes）に変換。予�
 
 ### v1.18.2 安全な素材配置
 別配布ZIPを展開した後、開発ブランチのリポジトリ直下で `node flight/install-reconstruction.cjs <展開した素材フォルダ>/flight/assets/reconstructions/w-86-v116.webp` を実行。入力ファイルのSHA-256・寸法・容量を検証し、同じ素材が既にあれば何も変更しない。異なる既存ファイルがあればエラーとして上書きしない。続けて `node flight/check-reconstruction.cjs --require-assets`。git操作・公開は実行しない。本体はまだGitHub未配置、史実監修も別工程。
+
+### v1.20.0 比較展示
+4地点に比較展示と、先生が自分の画像を端末内で一時表示する機能を追加。新しい歴史再現画は未制作・未登録。ギザの別配布WebPもGitHubには未配置。生成画と歴史資料を区別し、画像をアップロード・永続保存しない。

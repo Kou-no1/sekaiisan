@@ -1,7 +1,7 @@
-/* Earth Museum 1.18.2 */
+/* Earth Museum 1.20.0 */
 (function(root){const m=(function museumModule(){
   "use strict";
-  const VERSION="1.18.2",STORAGE="sekaiisan-museum-v1";
+  const VERSION="1.20.0",STORAGE="sekaiisan-museum-v1";
   const DIMENSIONS=Object.freeze({"w-120":[5848,4387],"w-308":[6327,4200],"w-252":[4000,3000],fuji:[3245,1729],"w-438":[2304,1536],"w-668":[4328,2212],"w-86":[1833,1208],"w-75":[3264,2448],"w-274":[6048,3417],"w-303":[8832,4171],"w-154":[2272,1704],himeji:[8192,6144]});
   const ARCHIVES=Object.freeze({"w-86":[3432,2494],"w-668":[1390,1080],"w-274":[3072,1910],himeji:[2403,1631]});
   const GUIDES=Object.freeze({
@@ -39,6 +39,19 @@
     if(!high)return m.src;
     return m.width>3840?m.src.replace("/1280px-","/3840px-"):"https://upload.wikimedia.org/wikipedia/commons/"+x[1]+"/"+x[2];
   }
+  function historyComparison(scenes,time,art,key,enabled=true){
+    if(!has(time,key))return [];
+    const t=time[key];
+    return [{id:"now",title:"現在の記録",date:"撮影時の風景",media:mediaFor(scenes,time,art,key,"now",enabled),note:"現在の写真から見える形や材料を観察しよう。建造当時の写真ではありません。"},
+      {id:"history",title:"昔の記録資料",date:t.archive.date,media:mediaFor(scenes,time,art,key,"history",enabled),note:"記録された年代の資料です。建造当時の姿と同じとは限りません。"},
+      {id:"then",title:"つくられたころ",date:t.era+"｜"+t.period,media:mediaFor(scenes,time,art,key,"art",enabled),note:t.then,unknown:t.unknown}];
+  }
+  function evidenceQuestion(time,key){
+    if(!has(time,key))return null;
+    const t=time[key];
+    return {question:"「"+t.archive.date+"」の記録資料を見て、どんなことが言える？",choices:["資料の年代に記録された様子が分かる。建造当時の姿は別の資料でも確かめる。","建造当時の姿がすべて確実に分かる。","AIで描いた再現画と同じ証拠として扱える。"],correct:0,explain:"記録された時期・資料の種類・何が写っているかを確認し、そこから言えることと推定を区別しよう。"};
+  }
+  function validPreview(file){return !!file&&["image/png","image/jpeg","image/webp"].includes(file.type)&&Number.isFinite(file.size)&&file.size>0&&file.size<=12*1024*1024;}
   function zoomStep(value,delta){
     const levels=[1,1.5,2,3,4],i=Math.max(0,levels.indexOf(value));
     return levels[Math.max(0,Math.min(levels.length-1,i+Math.sign(delta)))];
@@ -61,7 +74,7 @@
   }
   function mount(api){
     const sites=api.sites,scenes=api.scenes,time=api.time,art=api.art,films=api.films||{},byKey=new Map(sites.map(s=>[s.key,s]));
-    let records=readRecords(api.storage,sites),saved=true,active=false,key=null,tab="now",filter="photo",limit=24,scale=1,high=false,display=false,loadId=0,viewer=null,drag=null,priorFocus=null,filmSession=null;
+    let records=readRecords(api.storage,sites),saved=true,active=false,key=null,tab="now",filter="photo",limit=24,scale=1,high=false,display=false,loadId=0,viewer=null,drag=null,priorFocus=null,filmSession=null,comparePreview=null;
     const dlg=document.createElement("dialog");
     dlg.id="ef-museum-dialog";dlg.setAttribute("aria-labelledby","ef-museum-title");
     dlg.innerHTML=`<div class="em-shell">
@@ -77,7 +90,7 @@
     const scroll=()=> $("[data-em-scroll]");
     let scaleLab=null,scaleActive=false,scaleFromKey=null,scaleFromTab="now";
     function counts(){return {observed:Object.values(records).filter(r=>r.observed).length,favorites:Object.values(records).filter(r=>r.favorite).length,keys:Object.keys(records).filter(k=>records[k].observed),scale:scaleLab?.stats()||null};}
-    function openScale(k=null){if(!scaleLab)return;releaseFilm();scaleFromKey=key;scaleFromTab=tab;scaleActive=true;loadId++;viewer=null;drag=null;display=false;sync();$("[data-em-list]").hidden=true;$("[data-em-detail]").hidden=true;$("[data-em-scale]").hidden=false;scaleLab.open(k);scroll().scrollTop=0;}
+    function openScale(k=null){if(!scaleLab)return;releaseFilm();releaseCompare();scaleFromKey=key;scaleFromTab=tab;scaleActive=true;loadId++;viewer=null;drag=null;display=false;sync();$("[data-em-list]").hidden=true;$("[data-em-detail]").hidden=true;$("[data-em-scale]").hidden=false;scaleLab.open(k);scroll().scrollTop=0;}
     function backScale(){scaleActive=false;key=scaleFromKey;tab=scaleFromTab;render();scroll().scrollTop=0;focusHeading();}
 
     function persist(k,patch){
@@ -92,19 +105,21 @@
     }
     function focusHeading(){const h=key?$("[data-em-detail] h2"):$("[data-em-list] h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}
     function list(){
-      releaseFilm();loadId++;viewer=null;drag=null;
+      releaseFilm();releaseCompare();loadId++;viewer=null;drag=null;
       const rows=filterSites(sites,scenes,time,records,$("[data-em-search]").value,filter,films),grid=$("[data-em-grid]"),stats=$("[data-em-stats]"),c=counts();
       stats.replaceChildren();
       for(const [label,n] of [["写真展示",sites.filter(s=>has(scenes,s.key)).length],["歴史資料",sites.filter(s=>has(time,s.key)).length],["実写映像",sites.filter(s=>has(films,s.key)).length],["観察済み",c.observed]]){const nbox=el("div","");nbox.append(el("strong","",String(n)),el("span","",label));stats.append(nbox);}
       $$('[data-em="filter"]').forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.key===filter)));
       $("[data-em-result]").textContent=rows.length.toLocaleString("ja-JP")+" 件"+(saved?"":" ｜ 記録を保存できない端末です");
       grid.replaceChildren();
+      if(filter==="history"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","TIME TRAVEL THEATER"),el("strong","","時代をこえて、歴史の手がかりを探そう"),el("p","","4つの遺産の現在・昔の記録・建造された時代を比較しよう。地球儀を読み込まなくても楽しめます。"));grid.append(lead);}
       for(const s of rows.slice(0,limit)){
         const b=btn("","card",s.key);b.className="em-card";
         const pic=el("div","em-thumb"),m=mediaFor(scenes,time,art,s.key,filter==="history"?"history":"now",api.photos());
         const kind=s.type==="n"?"自然遺産":s.type==="m"?"複合遺産":"文化遺産";
         if(m&&imageUrl(m)){const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>pic.replaceChildren(el("span","",kind));img.src=window.EarthQuality?.galleryUrl(imageUrl(m),330)||imageUrl(m);img.srcset=window.EarthQuality?.cardSources(imageUrl(m))||"";img.sizes="(max-width:740px) 50vw, 360px";pic.append(img);}else pic.append(el("span","",kind));
         const body=el("div","em-card-body");body.append(el("span","em-eyebrow",has(films,s.key)?"写真・実写映像":has(scenes,s.key)?has(time,s.key)?"写真・歴史資料":"写真展示":"基本情報"),el("strong","",s.name),el("span","em-note",s.country));
+        if(filter==="history"&&time[s.key])body.append(el("span","em-history-era",time[s.key].era+" → "+time[s.key].archive.date+" → 現在"),el("span","em-history-cta","時代をくらべる →"));
         const r=records[s.key],marks=[r?.favorite?"★ お気に入り":"",r?.observed?"✓ 観察済み":""].filter(Boolean).join(" ");
         if(marks)body.append(el("span","em-marks",marks));
         if(m)body.append(el("span","em-credit-small",m.author+" · "+m.license+" · 一部表示"));
@@ -195,15 +210,66 @@
       if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)frame.append(el("p","em-note","動きひかえめの端末設定を検出しました。自動再生はしません。写真のままでも観察できます。"));
       out.append(frame);filmSession={clip,quality:"standard",poster,host,play,stop,status,choices,video:null,timer:0};
     }
+    function releaseCompare(){
+      const current=comparePreview;comparePreview=null;
+      if(current?.url){URL.revokeObjectURL(current.url);current.url=null;}
+    }
+    function compareCard(entry){
+      const card=el("article","em-compare-card");card.dataset.emCompare=entry.id;
+      card.append(el("span","em-eyebrow",entry.title),el("h3","",entry.date));
+      const media=entry.media;
+      if(media&&imageUrl(media)){
+        const frame=el("div","em-compare-image"),img=el("img","");
+        const message=el("p","em-note","読み込み中…");frame.append(message);
+        img.alt=media.alt||media.title;img.decoding="async";img.referrerPolicy="no-referrer";
+        img.onload=()=>{if(frame.isConnected)frame.replaceChildren(img);};
+        img.onerror=()=>{if(frame.isConnected)message.textContent=media.generated?"再現画は別素材です。配置されていない場合は解説で学べます。":"画像を読み込めません。下の出典で確認できます。";};
+        card.append(frame);img.src=imageUrl(media);
+        const credit=el("div","em-credit");
+        if(media.generated)credit.append(el("strong","","AI生成の再現イラスト｜実写ではない"),el("p","",media.notes),link("参考資料",media.reference));
+        else credit.append(document.createTextNode(media.author+" · "),link(media.license,media.licenseUrl),document.createTextNode(" · "),link("原本・出典",media.source));
+        card.append(credit);
+      }else card.append(el("p","em-note",!api.photos()?"画像OFF。文章で比較できます。":entry.id==="then"?"この地点の再現画はまだ準備されていません。以下は資料に基づく文章による案内です。":"画像資料は準備中です。"));
+      card.append(el("p","",entry.note));
+      if(entry.unknown)card.append(el("p","em-uncertain","まだわからないこと： "+entry.unknown));
+      if(entry.media)card.append(btn("資料を大きく見る","tab",entry.id==="then"?"art":entry.id));
+      return card;
+    }
+    function addComparison(out,site,t){
+      const intro=el("section","em-compare");intro.append(el("span","em-eyebrow","TIME TRAVEL THEATER"),el("h3","","3つの時代の手がかりをくらべる"),el("p","em-note","構図・縮尺・資料の種類が異なるため、同じ位置の厳密な復元比較ではありません。"));
+      const grid=el("div","em-compare-grid");historyComparison(scenes,time,art,site.key,api.photos()).forEach(entry=>grid.append(compareCard(entry)));intro.append(grid);
+      const facts=el("section","em-info");facts.append(el("h3","","資料からわかっていること"));const ul=el("ul","");t.facts.forEach(v=>ul.append(el("li","",v)));facts.append(ul);
+      const refs=el("details","em-refs");refs.append(el("summary","","歴史解説の参考資料"));t.sources.forEach(([label,url])=>refs.append(link(label,url)));facts.append(refs);intro.append(facts);
+      const quiz=el("section","em-info em-evidence-quiz"),question=evidenceQuestion(time,site.key);
+      quiz.append(el("h3","","資料探偵チャレンジ"),el("p","em-question",question.question));const feedback=el("p","em-note","考えた答えを選んでね。");feedback.dataset.emEvidenceFeedback="";feedback.setAttribute("role","status");
+      const choices=el("div","em-evidence-options");question.choices.forEach((text,i)=>{const b=el("button","",text);b.type="button";b.dataset.emEvidenceAnswer=String(i);b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>{Array.from(choices.querySelectorAll("button")).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));feedback.textContent=i===question.correct?"✓ 正解！ "+question.explain:"もう一度考えよう。資料が記録された時期と建造された時期を比べてみてね。";});choices.append(b);});quiz.append(choices,feedback);intro.append(quiz);
+      if(api.photos()){
+        const local=el("details","em-local-preview");local.append(el("summary","","先生用｜端末の再現イラストを試す"));
+        const label=el("label","em-search","端末内のPNG・JPEG・WebP（12MB以下）");const input=el("input","");input.type="file";input.accept="image/png,image/jpeg,image/webp";input.dataset.emCompareFile="";label.append(input);
+        const status=el("p","em-note","画像は外部に送信・保存しません。内容は未検証です。");status.setAttribute("role","status");
+        const frame=el("div","em-compare-image");frame.hidden=true;
+        const clear=el("button","","試し表示を外す");clear.type="button";clear.disabled=true;clear.dataset.emCompareClear="";
+        function clearLocal(){if(comparePreview?.url)URL.revokeObjectURL(comparePreview.url);comparePreview=null;frame.replaceChildren();frame.hidden=true;clear.disabled=true;input.value="";}
+        clear.addEventListener("click",()=>{clearLocal();status.textContent="試し表示を外しました。";});
+        input.addEventListener("change",()=>{const file=input.files?.[0];clearLocal();if(!file)return;if(!validPreview(file)){status.textContent="PNG・JPEG・WebPの12MB以下を選んでね。";return;}
+          const url=URL.createObjectURL(file),session={url};comparePreview=session;
+          const img=el("img","");img.alt="端末で選んだ再現イラスト（未検証）";img.onload=()=>{if(comparePreview!==session||!frame.isConnected)return;frame.replaceChildren(el("strong","","端末の画像｜内容は未検証・史実の証拠ではない"),img);frame.hidden=false;clear.disabled=false;status.textContent="試し表示中。閉じると画像を解放します。";};
+          img.onerror=()=>{if(comparePreview!==session)return;clearLocal();status.textContent="画像を開けませんでした。";};img.src=url;
+        });
+        local.append(label,status,frame,clear);intro.append(local);
+      }
+      out.append(intro);
+    }
     function detail(){
       const s=byKey.get(key);if(!s)return;const out=$("[data-em-detail]"),r=records[key]||{},t=time[key],g=guide(s,api.guide(s));
-      releaseFilm();loadId++;viewer=null;drag=null;out.replaceChildren();
+      releaseFilm();releaseCompare();loadId++;viewer=null;drag=null;out.replaceChildren();
       const top=el("div","em-actions");top.append(btn("← 展示一覧","list"),btn(r.favorite?"★ お気に入り解除":"☆ お気に入り","favorite"));out.append(top);
       const heading=el("div","em-detail-heading");heading.append(el("span","em-eyebrow",s.type==="n"?"NATURAL HERITAGE":s.type==="m"?"MIXED HERITAGE":"CULTURAL HERITAGE"),el("h2","",s.name),el("p","em-note",s.country+(Number.isInteger(s.year)?" · "+s.year+"年登録":"")));out.append(heading);
-      const tabs=el("div","em-tabs"),options=[["now","現代の写真",has(scenes,key)],["film","実写映像",has(films,key)],["history","歴史資料",has(time,key)],["art","AI再現画",has(art,key)],["guide","解説",true]].filter(v=>v[2]);
+      const tabs=el("div","em-tabs"),options=[["now","現代の写真",has(scenes,key)],["film","実写映像",has(films,key)],["history","歴史資料",has(time,key)],["compare","時代をくらべる",has(time,key)],["art","AI再現画",has(art,key)],["guide","解説",true]].filter(v=>v[2]);
       if(!options.some(v=>v[0]===tab))tab=options[0][0];
       for(const [k,name] of options){const b=btn(name,"tab",k);b.setAttribute("aria-pressed",String(k===tab));tabs.append(b);}out.append(tabs);
-      if(tab==="film"){
+      if(tab==="compare"&&t){addComparison(out,s,t);}
+      else if(tab==="film"){
         if(api.photos()&&has(films,key)){out.append(el("p","em-tag",films[key].kind));buildFilm(out,s,films[key]);}else out.append(el("p","em-note","画像がOFFです。映像は読み込みません。上のボタンで表示を選べます。"));
       }else if(tab!=="guide"){
         const m=mediaFor(scenes,time,art,key,tab,api.photos());
@@ -227,16 +293,16 @@
     }
     function choose(k,t="now"){if(!byKey.has(k))return;key=k;tab=t;scale=1;high=false;display=false;render();scroll().scrollTop=0;focusHeading();}
     function open(k=null,t="now"){
-      if(active){if(k)choose(k,t);else if(t==="film"){key=null;filter="film";limit=24;$("[data-em-search]").value="";render();scroll().scrollTop=0;focusHeading();}return true;}
+      if(active){if(k)choose(k,t);else if(t==="film"||t==="compare"){key=null;filter=t==="film"?"film":"history";limit=24;$("[data-em-search]").value="";render();scroll().scrollTop=0;focusHeading();}return true;}
       if(typeof dlg.showModal!=="function")return false;
       scaleActive=false;
-      active=true;priorFocus=document.activeElement;key=byKey.has(k)?k:null;tab=t;filter=t==="film"?"film":"photo";limit=24;scale=1;high=false;display=false;$("[data-em-search]").value="";
+      active=true;priorFocus=document.activeElement;key=byKey.has(k)?k:null;tab=t;filter=t==="film"?"film":t==="compare"?"history":"photo";limit=24;scale=1;high=false;display=false;$("[data-em-search]").value="";
       const host=document.fullscreenElement||document.body;if(dlg.parentNode!==host)host.append(dlg);
       try{dlg.showModal();}catch(e){active=false;if(dlg.parentNode!==document.body)document.body.append(dlg);return false;}
       render();scroll().scrollTop=0;focusHeading();return true;
     }
     function close(){
-      if(!active)return;releaseFilm();active=false;loadId++;viewer=null;drag=null;display=false;dlg.classList.remove("em-display");$("[data-em-grid]").replaceChildren();$("[data-em-detail]").replaceChildren();
+      if(!active)return;releaseFilm();releaseCompare();active=false;loadId++;viewer=null;drag=null;display=false;dlg.classList.remove("em-display");$("[data-em-grid]").replaceChildren();$("[data-em-detail]").replaceChildren();
       if(dlg.open){try{dlg.close();}catch(e){dlg.removeAttribute("open");}}
       if(dlg.parentNode!==document.body)document.body.append(dlg);
       if(priorFocus?.isConnected)priorFocus.focus({preventScroll:true});api.onClose?.();
@@ -251,12 +317,12 @@
         case "photo":api.setPhotos(!api.photos());scale=1;high=false;if(scaleActive)sync();else render();break;
         case "filter":if(["photo","film","history","all","favorite"].includes(k)){filter=k;limit=24;list();}break;
         case "more":limit+=24;list();break;
-        case "card":choose(k,filter==="history"?"history":filter==="film"?"film":"now");break;
+        case "card":choose(k,filter==="history"?"compare":filter==="film"?"film":"now");break;
         case "list":key=null;display=false;render();scroll().scrollTop=0;focusHeading();break;
         case "film-quality":setFilmQuality(k);break;
         case "film-play":startFilm();break;
         case "film-stop":if(filmSession){detachFilmPlayer(filmSession);filmSession.status.textContent="映像を閉じました。写真や解説で観察できます。";filmSession.play.focus({preventScroll:true});}break;
-        case "tab":if(["now","film","history","art","guide"].includes(k)){tab=k;scale=1;high=false;detail();$('[data-em="tab"][data-key="'+k+'"]')?.focus({preventScroll:true});}break;
+        case "tab":if(["now","film","history","compare","art","guide"].includes(k)){tab=k;scale=1;high=false;detail();$('[data-em="tab"][data-key="'+k+'"]')?.focus({preventScroll:true});}break;
         case "zoom":if(viewer){scale=zoomStep(scale,Number(k));resize(true);}break;
         case "reset":scale=1;resize();break;
         case "high":high=!high;detail();$('[data-em="high"]')?.focus({preventScroll:true});break;
@@ -281,5 +347,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,filterSites,mediaFor,imageUrl,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);

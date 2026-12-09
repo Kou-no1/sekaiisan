@@ -46,3 +46,17 @@
 #ef-museum-dialog [data-em="film-play"]{flex:1 1 180px}
 .em-film-frame [data-em-film-status]{min-height:2.4em}
 @media(max-width:740px){.em-stats,.em-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.em-film-tools{display:grid;grid-template-columns:1fr}.em-film-quality{display:grid;grid-template-columns:1fr 1fr}.em-film-poster img{max-height:42vh}.em-film-video{max-height:45vh}.em-film-frame h3{font-size:19px}}
+
+/* v1.20 historical comparison: separate evidence from interpretation */
+.em-history-intro{grid-column:1/-1;padding:16px;background:#173b50;border:1px solid #dec594;border-radius:14px;display:grid;gap:7px}.em-history-intro strong{font-size:21px}.em-history-intro p{font-size:15px;margin:0;line-height:1.65}
+.em-history-era{font-size:12px;line-height:1.5;color:#d7e8f6}.em-history-cta{font-size:16px;font-weight:800;color:#ffe3ac}
+.em-compare{margin:14px 0}.em-compare>h3{font-size:clamp(23px,3vw,32px);margin:8px 0}
+.em-compare-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.em-compare-card{min-width:0;display:flex;flex-direction:column;gap:8px;padding:14px;background:#102c42;border:1px solid #b4cee17d;border-radius:14px;overflow-wrap:anywhere}
+.em-compare-card h3{font-size:18px;line-height:1.4;margin:0;color:#f1dbad}
+.em-compare-card p{font-size:15px;line-height:1.6;margin:0}.em-compare-card .em-note,.em-compare-card .em-credit p{font-size:12px}.em-compare-card button{margin-top:auto}
+.em-compare-image{display:grid;place-items:center;gap:8px;min-height:100px;background:#0a192b;border-radius:10px;padding:8px}.em-compare-image[hidden]{display:none!important}.em-compare-image img{display:block;width:100%;max-height:46vh;object-fit:contain}.em-compare-image strong{font-size:14px;color:#ffdea0}
+.em-uncertain{background:#263e53;padding:10px;border-left:3px solid #f3d9a8;border-radius:7px}
+.em-evidence-options{display:grid;gap:8px}.em-evidence-options button{min-height:56px!important;text-align:left;font-size:16px!important}
+.em-local-preview{border:1px solid #9fbed579;border-radius:12px;padding:13px;margin:14px 0;background:#162f46}.em-local-preview summary{cursor:pointer;min-height:48px;font-weight:700;line-height:1.6}
+@media(max-width:760px){.em-compare-grid{grid-template-columns:1fr}.em-compare-card h3{font-size:19px}.em-compare-card{padding:12px}}

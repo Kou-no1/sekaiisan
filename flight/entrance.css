@@ -86,3 +86,5 @@
 /* v1.18.1 keeps existing grade card layouts; new story cards use the same accessible design. */
 
 @media(max-width:760px){#ef-entrance-dialog .ee-film-gallery-entry{grid-column:1/-1}}
+
+@media(max-width:760px){#ef-entrance-dialog .ee-history-gallery-entry{grid-column:1/-1}}
