@@ -25,3 +25,6 @@ GPT Imagesで1536×1024原本を生成、WebP（413592 bytes）に変換。予�
 
 ## v1.24.0 追加構造イラスト
 `w-274-v124.webp`（1536×1024 / 863156 bytes）を新規制作・WebP変換済み。台帳 `w-274-v124.json`。GitHub本体未配置、専門監修前。ギザとマチュ・ピチュのWebPは別素材パックから各々 `node flight/install-reconstruction.cjs <path/to/元のファイル名.webp>` で検証して配置。2点とも厳密検証する `node flight/check-reconstruction.cjs --require-assets` を公開前に実行。端末内一時比較は未検証ラベルを表示し、写真OFF・退出・展示切替で解放する。
+
+## v1.25.0 追加素材
+`w-668-v125.webp`（1536×1024、756204 bytes）を生成・変換済み。台帳 `w-668-v125.json`。3点のWebPを個別に既存インストーラーで配置し、`node flight/check-reconstruction.cjs --require-assets` で検証する。GitHubに本体未配置、専門監修前。姫路城は未制作（不適切な生成結果を除外）。

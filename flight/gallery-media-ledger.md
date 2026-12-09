@@ -17,3 +17,6 @@
 
 ## v1.24.0 再照合・構造イラスト
 8写真のCommons原本ページ（検索結果含む）の著作者・撮影日・寸法・ライセンスを再確認。8件のMD5先頭2桁をファイル名から計算して一致を確認。外部配信の実画像取得は未確認。マチュ・ピチュのGPT Images製作済み試作を追加。原本1536×1024、WebP 863156 bytes、SHA-256 3fceb31f37f418d2a600ef73e1685a7471356602cbd102709ba659e87a2eac6f。出典はUNESCO https://whc.unesco.org/en/list/274/ 。石壁・段々の土地・排水技術は資料に基づく。図の断面、建物配置、植生は未監修の模式化。バイナリは別素材でGitHub未配置。
+
+## v1.25.0 景観解説イラスト
+アンコール・ワットのGPT Images生成試作（1536×1024、WebP 756204 bytes、SHA-256 3497324c0ebc6c009f3a5dd24f352b2057e64ea29b3bf4774f16e0d21bdfa8cb）。参道と堀・寺院の特徴について APSARA National Authority https://apsaraauthority.gov.kh/2021/06/14/angkor-wat/ と UNESCO https://whc.unesco.org/en/list/668 を確認。生成画は実際の配置を正確に再現していない。画像は別素材、本体未配置、監修前。姫路城の画像生成2回は目的外の画面案だったため不採用。実写・史料・写真比較は維持。

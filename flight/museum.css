@@ -111,3 +111,6 @@
 
 /* v1.24: permanent source dimensions and local comparison preview. */
 .em-frame [data-em-original-size]{margin:8px 0 2px;font-weight:700;color:#d8eaf6;overflow-wrap:anywhere}.em-frame [data-em-display-size]{margin:2px 0 8px}.em-gallery-local-controls{margin:10px 0 14px}.em-gallery-local-controls input{max-width:100%;box-sizing:border-box}.em-gallery-local-controls [data-em-gallery-local-status]{overflow-wrap:anywhere}
+
+/* v1.25 guided photo / illustration pairs */
+.em-gallery-presets{padding:12px;border:1px solid #dfc28f;background:#1a3d53;border-radius:12px;margin:12px 0}.em-gallery-presets>strong{color:#ffe3ac;font-size:17px}.em-gallery-presets .em-question{margin:12px 0 0}.em-display .em-gallery-presets{display:none}

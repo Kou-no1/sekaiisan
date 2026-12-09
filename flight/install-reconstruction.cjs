@@ -8,5 +8,5 @@ function install(root,source,manifest){
  fs.mkdirSync(path.dirname(target),{recursive:true});
  fs.writeFileSync(target,data,{flag:"wx"});return inspect(root,manifest,true);
 }
-if(require.main===module){try{const source=process.argv[2];if(!source)throw Error("Usage: node flight/install-reconstruction.cjs /path/to/w-86-v116.webp");const root=path.resolve(__dirname,"..");const manifest=manifests(root).find(m=>path.basename(m.src)===path.basename(source));if(!manifest)throw Error("Unknown asset filename; use the original WebP filename");console.log(JSON.stringify(install(root,source,manifest),null,2));}catch(e){console.error(e.message);process.exitCode=1;}}
+if(require.main===module){try{const source=process.argv[2];if(!source)throw Error("Usage: node flight/install-reconstruction.cjs /path/to/original-asset.webp");const root=path.resolve(__dirname,"..");const manifest=manifests(root).find(m=>path.basename(m.src)===path.basename(source));if(!manifest)throw Error("Unknown asset filename; use the original WebP filename");console.log(JSON.stringify(install(root,source,manifest),null,2));}catch(e){console.error(e.message);process.exitCode=1;}}
 module.exports={install};

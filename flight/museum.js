@@ -1,7 +1,7 @@
-/* Earth Museum 1.24.0 */
+/* Earth Museum 1.25.0 */
 (function(root){const m=(function museumModule(){
   "use strict";
-  const VERSION="1.24.0",STORAGE="sekaiisan-museum-v1";
+  const VERSION="1.25.0",STORAGE="sekaiisan-museum-v1";
   const DIMENSIONS=Object.freeze({"w-120":[5848,4387],"w-308":[6327,4200],"w-252":[4000,3000],fuji:[3245,1729],"w-438":[2304,1536],"w-668":[4328,2212],"w-86":[1833,1208],"w-75":[3264,2448],"w-274":[6048,3417],"w-303":[8832,4171],"w-154":[2272,1704],himeji:[8192,6144]});
   const ARCHIVES=Object.freeze({"w-86":[3432,2494],"w-668":[1390,1080],"w-274":[3072,1910],himeji:[2403,1631]});
   const GUIDES=Object.freeze({
@@ -44,7 +44,7 @@
     const encoded=encodeURIComponent(file),dir=hash[0]+"/"+hash;
     return Object.freeze({site,id,title,angle,file,author,license:"CC "+lic.replace("by-sa/","BY-SA ").replace("by/","BY "),licenseUrl:"https://creativecommons.org/licenses/"+lic+"/",source:"https://commons.wikimedia.org/wiki/File:"+encoded,src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/"+dir+"/"+encoded+"/1280px-"+encoded,original:"https://upload.wikimedia.org/wikipedia/commons/"+dir+"/"+encoded,width,height,date,prompt,category:"現代の記録写真｜"+angle,kind:"photo"});
   }));
-  const GALLERY_ILLUSTRATIONS=Object.freeze({"w-274":Object.freeze({"src":"flight/assets/reconstructions/w-274-v124.webp","title":"山の斜面を生かす建築と段々畑","alt":"マチュ・ピチュを題材にしたAI生成の景観・石垣と地中の断面の解説イラスト","width":1536,"height":1024,"credit":"まなびたね / GPT Images","sha256":"3fceb31f37f418d2a600ef73e1685a7471356602cbd102709ba659e87a2eac6f","bytes":863156,"notes":"山の斜面にある石壁・段状の土地・排水の工夫を説明する教材用の試作です。左下の断面、土や石の層、建物・山の配置、光と植生は模式化・想像を含み、測量図・発掘図・建造当時の復元図ではありません。構造の専門監修前です。","reference":"https://whc.unesco.org/en/list/274/","generator":"GPT Images","kind":"AI生成の構造解説イラスト","status":"制作済み試作・画像本体別素材・監修前"})});
+  const GALLERY_ILLUSTRATIONS=Object.freeze({"w-274":Object.freeze({"src":"flight/assets/reconstructions/w-274-v124.webp","title":"山の斜面を生かす建築と段々畑","alt":"マチュ・ピチュを題材にしたAI生成の景観・石垣と地中の断面の解説イラスト","width":1536,"height":1024,"credit":"まなびたね / GPT Images","sha256":"3fceb31f37f418d2a600ef73e1685a7471356602cbd102709ba659e87a2eac6f","bytes":863156,"notes":"山の斜面にある石壁・段状の土地・排水の工夫を説明する教材用の試作です。左下の断面、土や石の層、建物・山の配置、光と植生は模式化・想像を含み、測量図・発掘図・建造当時の復元図ではありません。構造の専門監修前です。","reference":"https://whc.unesco.org/en/list/274/","generator":"GPT Images","kind":"AI生成の構造解説イラスト","status":"制作済み試作・画像本体別素材・監修前"}),"w-668":Object.freeze({"src":"flight/assets/reconstructions/w-668-v125.webp","title":"水と参道・寺院の配置を考える","alt":"アンコール・ワットの参道、水面、寺院の塔を描いたAI生成の景観解説イラスト","width":1536,"height":1024,"credit":"まなびたね / GPT Images","sha256":"3497324c0ebc6c009f3a5dd24f352b2057e64ea29b3bf4774f16e0d21bdfa8cb","bytes":756204,"notes":"アンコール・ワットの周囲の堀、西側の石の参道、寺院の塔という特徴を学ぶための景観イメージです。堀・参道・塔・門・回廊の位置関係や縮尺、植生、光は正確な実測・現地写真とは異なります。建造当時の復元図ではなく、専門監修前の試作です。実写空撮・西参道写真と比較し、実際の配置は現地管理機関の資料で確認してください。","reference":"https://apsaraauthority.gov.kh/2021/06/14/angkor-wat/","generator":"GPT Images","kind":"AI生成の景観解説イラスト","status":"制作済み試作・画像本体別素材・監修前","angle":"景観解説イラスト","id":"layout","prompt":"参道と水面、塔の関係を実写の空撮や西参道写真と比べよう。配置や縮尺が一致しない部分は推定・演出として区別しよう。"})});
   const GALLERY_KEYS=Object.freeze([...new Set(GALLERY_PHOTOS.map(m=>m.site))]);
   function galleryEntries(scenes,time,art,key){
     if(!GALLERY_KEYS.includes(key))return [];
@@ -54,10 +54,19 @@
       ...GALLERY_PHOTOS.filter(m=>m.site===key),
       ...(archive?[{...archive,id:"archive",angle:"歴史資料",kind:"archive",prompt:"記録された年代と資料の種類を確認しよう。建造当時の姿そのものではありません。"}]:[]),
       ...(generated?[{...generated,id:"reconstruction",angle:"AI再現画",kind:"art",prompt:generated.notes}]:[]),
-      ...(GALLERY_ILLUSTRATIONS[key]?[{...GALLERY_ILLUSTRATIONS[key],id:"structure",angle:"構造解説イラスト",kind:"illustration",category:"AI生成の構造解説イラスト｜実写ではない・監修前",generated:true,prompt:"石壁と段状の土地の関係を、実写写真と見比べよう。断面は仕組みを考えるためのイメージです。"}]:[])
+      ...(GALLERY_ILLUSTRATIONS[key]?[{...GALLERY_ILLUSTRATIONS[key],id:GALLERY_ILLUSTRATIONS[key].id||"structure",angle:GALLERY_ILLUSTRATIONS[key].angle||"構造解説イラスト",kind:"illustration",category:GALLERY_ILLUSTRATIONS[key].kind+"｜実写ではない・監修前",generated:true,prompt:GALLERY_ILLUSTRATIONS[key].prompt||"石壁と段状の土地の関係を、実写写真と見比べよう。断面は仕組みを考えるためのイメージです。"}]:[])
     ];
   }
   function galleryChoice(entries,id){return entries.find(m=>m.id===id)||entries[0]||null;}
+  const GALLERY_PRESETS=Object.freeze({
+    "w-86":[{id:"perspective",title:"全景と近景",a:"pyramid-complex",b:"great-pyramid",question:"遠くから見た形と近くで見た石の表面を比べよう。"},{id:"art",title:"現在と再現イメージ",a:"great-pyramid",b:"reconstruction",question:"資料から確認できる特徴と、推定・演出の部分を分けよう。"}],
+    "w-668":[{id:"perspective",title:"空からと参道から",a:"overview",b:"western-causeway",question:"見える建物や水面の位置は、見る場所によってどう変わる？"},{id:"art",title:"実写と景観イラスト",a:"western-causeway",b:"layout",question:"参道・水面・塔の位置関係を比較し、実際の写真と異なる部分を見つけよう。"}],
+    "w-274":[{id:"perspective",title:"全景と石壁の細部",a:"overview",b:"stone-walls",question:"広い景色の中にある石壁を、近くから見るとどう見える？"},{id:"art",title:"段々畑と構造イラスト",a:"terraces",b:"structure",question:"実写で確認できる石壁と、断面イメージの推定部分を区別しよう。"}],
+    himeji:[{id:"perspective",title:"天守と石垣の細部",a:"keep-wall",b:"stone-wall",question:"白壁、屋根、石垣の材料や形の違いを探そう。"}]
+  });
+  function galleryPresets(key,entries){
+    return [...(GALLERY_PRESETS[key]||[]),{id:"archive",title:"昔の記録と現在",a:"overview",b:"archive",question:"撮影・記録の年代と、写真に写っている範囲を確認しよう。"}].filter(p=>p.a!==p.b&&entries.some(m=>m.id===p.a)&&entries.some(m=>m.id===p.b));
+  }
   function historyComparison(scenes,time,art,key,enabled=true){
     if(!has(time,key))return [];
     const t=time[key];
@@ -390,15 +399,19 @@
       for(const m of entries){
         const b=btn("","gallery-select",m.id);b.setAttribute("aria-pressed",String(main.id===m.id));b.className="em-gallery-card";
         const thumb=el("div","em-gallery-thumb");
-        if(api.photos()&&imageUrl(m)&&!m.generated){
-          const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>thumb.replaceChildren(el("span","",m.angle));img.src=window.EarthQuality?.galleryUrl(imageUrl(m),330)||imageUrl(m);thumb.append(img);
+        if(api.photos()&&imageUrl(m)){
+          const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>thumb.replaceChildren(el("span","",m.generated?"AI試作・画像未配置":m.angle));img.src=m.generated?imageUrl(m):window.EarthQuality?.galleryUrl(imageUrl(m),330)||imageUrl(m);thumb.append(img);
         }else thumb.append(el("span","",m.generated?"AI・試作":m.angle));
-        const kind=m.kind==="illustration"?"AI構造解説・実写ではない":m.kind==="art"?"AI再現画・実写ではない":m.kind==="archive"?"歴史資料":"実写";
+        const kind=m.kind==="illustration"?(m.id==="layout"?"AI景観解説・実写ではない":"AI構造解説・実写ではない"):m.kind==="art"?"AI再現画・実写ではない":m.kind==="archive"?"歴史資料":"実写";
         const label=el("span","em-gallery-label");label.append(el("small","",kind+"｜"+m.angle),el("strong","",m.title||m.angle));b.append(thumb,label);tray.append(b);
       }
       section.append(tray);
       if(!entries.some(m=>m.generated))section.append(el("p","em-note","この遺産の生成再現画・構造イラストは未制作です。現在の写真と実在の歴史資料を展示しています。"));
       else section.append(el("p","em-note","AI生成素材は制作済み試作の登録情報です。画像本体が未配置の場合は解説を表示します。専門監修は未実施です。"));
+      const presets=galleryPresets(site.key,entries),guideBar=el("div","em-gallery-presets");guideBar.append(el("strong","","おすすめの観察セット"));
+      const presetButtons=el("div","em-gallery-compare-choices");presetButtons.setAttribute("role","group");presetButtons.setAttribute("aria-label","おすすめの観察セット");
+      for(const preset of presets){const b=btn(preset.title+" →","gallery-preset",preset.id);b.setAttribute("aria-pressed",String(galleryId===preset.a&&galleryCompare===preset.b));presetButtons.append(b);}
+      guideBar.append(presetButtons);const selectedPreset=presets.find(p=>p.a===galleryId&&p.b===galleryCompare);if(selectedPreset){const q=el("p","em-question",selectedPreset.question);q.dataset.emGalleryPresetQuestion="";guideBar.append(q);}section.append(guideBar);
       const bar=el("div","em-gallery-bar");bar.append(el("strong","","比較する資料を選ぶ（任意）"));
       const choices=el("div","em-gallery-compare-choices");choices.setAttribute("role","group");choices.setAttribute("aria-label","比較する写真・資料");
       const off=btn("比較なし","gallery-compare","none");off.setAttribute("aria-pressed",String(!galleryCompare));choices.append(off);
@@ -492,6 +505,7 @@
         case "more":limit+=24;list();break;
         case "card":choose(k,filter==="gallery"?"gallery":filter==="history"?"compare":filter==="film"?"film":"now");break;
         case "gallery-select":if(tab==="gallery"&&galleryEntries(scenes,time,art,key).some(m=>m.id===k)){const prev=galleryId;if(galleryCompare===k)galleryCompare=prev;galleryId=k;scale=1;high=false;detail();$(`[data-em="gallery-select"][data-key="${k}"]`)?.focus({preventScroll:true});}break;
+        case "gallery-preset":if(tab==="gallery"){const p=galleryPresets(key,galleryEntries(scenes,time,art,key)).find(p=>p.id===k);if(p){galleryId=p.a;galleryCompare=p.b;scale=1;high=false;detail();$(`[data-em="gallery-preset"][data-key="${k}"]`)?.focus({preventScroll:true});}}break;
         case "gallery-local-clear":releaseGalleryLocal();detail();$("[data-em-gallery-file]")?.focus({preventScroll:true});break;
         case "gallery-compare":if(tab==="gallery"&&(k==="none"||k==="local"&&galleryLocal||k!==galleryId&&galleryEntries(scenes,time,art,key).some(m=>m.id===k))){galleryCompare=k==="none"?null:k;detail();$(`[data-em="gallery-compare"][data-key="${k}"]`)?.focus({preventScroll:true});}break;
         case "list":key=null;display=false;render();scroll().scrollTop=0;focusHeading();break;
@@ -524,5 +538,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryPresets,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);

@@ -18,6 +18,6 @@ function inspect(root,manifest,required=false){
  if(!fs.existsSync(filename)){if(required)throw Error("Missing asset: "+manifest.src);return {state:"missing",path:manifest.src};}
  return verifyBytes(fs.readFileSync(filename),manifest);
 }
-function manifests(root){return ["w-86.json","w-274-v124.json"].map(name=>JSON.parse(fs.readFileSync(path.join(root,"flight/assets/reconstructions",name),"utf8")));}
+function manifests(root){return ["w-86.json","w-274-v124.json","w-668-v125.json"].map(name=>JSON.parse(fs.readFileSync(path.join(root,"flight/assets/reconstructions",name),"utf8")));}
 if(require.main===module){const root=path.resolve(__dirname,"..");try{for(const m of manifests(root)){const result=inspect(root,m,process.argv.includes("--require-assets"));console.log(JSON.stringify(result,null,2));if(result.state==="missing")console.log("Preview remains available via local file selection; release gate is not satisfied.");}}catch(e){console.error(e.message);process.exitCode=1;}}
 module.exports={webpSize,inspect,verifyBytes,manifests};
