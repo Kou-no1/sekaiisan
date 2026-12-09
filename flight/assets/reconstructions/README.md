@@ -13,3 +13,6 @@
 
 ## v1.16 新しい試作
 GPT Imagesで1536×1024原本を生成、WebP（413592 bytes）に変換。予定パス: flight/assets/reconstructions/w-86-v116.webp。SHA-256: d1045ca50689a6f6331e88aff4dbc4896b9d2aa3f6076a0a75e8146ab32d10af。バイナリは別素材、GitHub未配置。現在写真比較と端末内プレビューを実装。石灰岩外装はエジプト観光・考古省の資料を確認。入口・川・周囲の景観は推定であり、建築細部は監修前。公開前にバイナリ配置と視覚レビューを行う。
+
+### v1.18.1 配置検証
+`node flight/check-reconstruction.cjs --require-assets` をリポジトリ直下で実行すると、実ファイルのSHA-256・容量・画像形式・寸法が台帳と一致する場合だけ成功する。通常の回帰テストは未配置を明示し、厳密モードでは未配置も失敗とする。配布素材パックのWebPは別途 `flight/assets/reconstructions/w-86-v116.webp` に置く。監修の承認は別工程。

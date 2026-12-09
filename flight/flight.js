@@ -1,8 +1,8 @@
-/* Earth Flight 1.18.0 — original Manabitane experience. */
+/* Earth Flight 1.18.1 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.18.0";
+  const VERSION="1.18.1";
   // Pilot distances describe the representative heritage point, not the whole protected area.
   const PILOT_EARTH_KM=6371;
   const radians=n=>n*Math.PI/180,degrees=n=>n*180/Math.PI;
@@ -427,6 +427,16 @@
   const STORY_ROUTES=Object.freeze([{"id":"nature-water","title":"水がつくる地球のかたち","sub":"滝・谷・岩壁を見比べ、水と地形のつながりを考える旅。","cover":"w-303","keys":["w-303","w-75","w-308"],"chapters":["第1章｜滝の上と下で、景色はどう違う？","第2章｜谷の深さや岩の層に注目。水が長い時間をかけて地形を変えると、どんな跡が残るかな？","第3章｜岩の壁と谷を見くらべよう。氷河などの働きでできる谷はどんな形かな？"],"reflection":"3つの場所で、水や氷と地形がどのようにつながるか、見つけた証拠を説明しよう。"},{"id":"ancient-builders","title":"石の建物に残る文明のひみつ","sub":"世界の古い建物の形と場所を比べ、昔の人々の工夫を探す。","cover":"w-86","keys":["w-86","w-668","w-274"],"chapters":["第1章｜大きな石の建物。形と表面に注目しよう。","第2章｜寺院の塔や水路の配置を観察しよう。","第3章｜山の斜面と段々になった場所を見くらべ、地形を生かす工夫を探そう。"],"reflection":"石を使った建物に共通する工夫と、土地ごとの違いを一つずつ見つけよう。"},{"id":"japan-land","title":"日本の自然と文化を空から発見","sub":"富士山・姫路城・白川郷で自然と暮らしのつながりを観察。","cover":"himeji","keys":["fuji","himeji","shirakawa"],"chapters":["第1章｜山の輪郭と周りの土地を観察しよう。","第2章｜白い壁と屋根、城がある場所を見よう。","第3章｜地球儀で山あいの集落の位置を調べ、雪や土地に合う暮らしの工夫を想像しよう。"],"reflection":"自然の景色と人がつくった景色の違いを説明し、もっと調べたい日本の遺産を一つ選ぼう。"}].map(s=>Object.freeze({...s,keys:Object.freeze(s.keys),chapters:Object.freeze(s.chapters)})));
   function storyFor(id){return STORY_ROUTES.find(s=>s.id===id)||null;}
   function storyChapter(story,index){return Number.isInteger(index)&&index>=0&&index<(story?.chapters?.length||0)?story.chapters[index]:"";}
+  function storyReport(story,stops,visited,notes,reflection=""){
+    if(!story||!Array.isArray(stops))return "";
+    const cleanNote=v=>typeof v==="string"?v.slice(0,1000).trim():"";
+    const lines=["世界遺産ちきゅうぎ｜探検の記録",story.title,""];
+    stops.forEach((s,i)=>{
+      lines.push("第"+(i+1)+"章　"+s.name,"観賞："+(visited.has(s.key)?"完了":"未完了（途中で次へ進んだ場合も含む）"),storyChapter(story,i),"発見："+(cleanNote(notes?.[i])||"（未記入）"),"");
+    });
+    lines.push("旅のふり返り",story.reflection,cleanNote(reflection)||"（未記入）","","https://manabitane.jp/sekaiisan/");
+    return lines.join("\n");
+  }
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const clean=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･\-－]/g,"");
   const validSite=s=>s&&typeof s.key==="string"&&Number.isFinite(s.lng)&&Number.isFinite(s.lat)&&Math.abs(s.lat)<=90&&Math.abs(s.lng)<=180;
@@ -705,7 +715,7 @@
     const root=document.createElement("div");root.id="ef-root";root.hidden=true;
     root.innerHTML=`<div class="ef-scene" data-ef-scene hidden></div><div class="ef-film" data-ef-film-layer hidden></div><div class="ef-cloud" aria-hidden="true"></div><div class="ef-vignette" aria-hidden="true"></div>
     <header class="ef-head"><div class="ef-brand"><span class="ef-kicker">MANABITANE · EARTH FLIGHT</span><span class="ef-brand-name">地球の翼</span></div><div class="ef-top-actions"><button type="button" data-ef="full">全画面</button><button type="button" data-ef="exit" aria-label="フライトを閉じて地球儀へ戻る">とじる ×</button></div></header>
-    <section class="ef-sheet" data-ef-view="lobby"><div class="ef-hero"><div class="ef-kicker">THE WORLD IS YOUR CLASSROOM</div><h2 id="ef-title">地球を、飛ぼう。</h2><p>空から見る世界遺産。きみだけの旅に出発しよう。</p></div><div class="ef-options"><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="sound" aria-pressed="false">音楽：OFF</button><button type="button" data-ef="film" aria-pressed="true">映像：標準</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF（試験）</button><button type="button" data-ef="photos" aria-pressed="true">絶景写真：ON</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button><button type="button" data-ef="passport">地球のパスポート <span data-ef-count></span></button></div><button type="button" class="ef-museum-banner" data-ef="museum"><span><small>EARTH MUSEUM · 新しい展示室</small><strong>世界遺産ミュージアム</strong><span>写真と歴史資料をじっくり観察</span></span><span aria-hidden="true">↗</span></button><button type="button" class="ef-expedition-banner" data-ef="expedition"><span><small>EARTH EXPEDITION</small><strong>地球探検ミッション</strong><span data-ef-expedition-rank>きみだけの探検家ランク</span></span><span aria-hidden="true">↗</span></button><button type="button" data-ef="film-tour" class="ef-film-banner"><span class="ef-kicker">EARTH CINEMA · REAL FOOTAGE</span><strong>実写シネマの旅</strong><span>富士山・イグアスの滝・ヨセミテ・グランドキャニオン</span><span data-ef-film-note>動画のある地点は、実際に撮影された映像で観賞します。</span></button><section class="ef-story-select" aria-labelledby="ef-story-title"><div class="ef-kicker">STORY ADVENTURE</div><h3 id="ef-story-title">物語の旅に出よう</h3><p>3つの景色をめぐり、ひとつの問いの答えを探そう。</p><div class="ef-story-grid" data-ef-story-routes></div></section><div class="ef-routes" data-ef-routes></div><p class="ef-note">地球儀から実写動画・風景写真へ。動画は標準480pまたは高画質。実写シネマは長めの観賞時間を確保します（長い素材は一部再生）。対応端末で再生し、通信状況により写真や地図に戻ります。映像は撮影時の風景で、現在のライブ映像ではありません。</p><button type="button" data-ef="sources">写真・動画の出典</button></section>
+    <section class="ef-sheet" data-ef-view="lobby"><div class="ef-hero"><div class="ef-kicker">THE WORLD IS YOUR CLASSROOM</div><h2 id="ef-title">地球を、飛ぼう。</h2><p>空から見る世界遺産。きみだけの旅に出発しよう。</p></div><div class="ef-options"><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="sound" aria-pressed="false">音楽：OFF</button><button type="button" data-ef="film" aria-pressed="true">映像：標準</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF（試験）</button><button type="button" data-ef="photos" aria-pressed="true">絶景写真：ON</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button><button type="button" data-ef="passport">地球のパスポート <span data-ef-count></span></button></div><button type="button" class="ef-museum-banner" data-ef="museum"><span><small>EARTH MUSEUM · 新しい展示室</small><strong>世界遺産ミュージアム</strong><span>写真と歴史資料をじっくり観察</span></span><span aria-hidden="true">↗</span></button><button type="button" class="ef-expedition-banner" data-ef="expedition"><span><small>EARTH EXPEDITION</small><strong>地球探検ミッション</strong><span data-ef-expedition-rank>きみだけの探検家ランク</span></span><span aria-hidden="true">↗</span></button><button type="button" data-ef="film-tour" class="ef-film-banner"><span class="ef-kicker">EARTH CINEMA · REAL FOOTAGE</span><strong>実写シネマの旅</strong><span>富士山・イグアスの滝・ヨセミテ・グランドキャニオン</span><span data-ef-film-note>動画のある地点は、実際に撮影された映像で観賞します。</span></button><section class="ef-story-select" aria-labelledby="ef-story-title"><div class="ef-kicker">STORY ADVENTURE</div><h3 id="ef-story-title">物語の旅に出よう</h3><p>3つの景色をめぐり、ひとつの問いの答えを探そう。</p><div class="ef-story-grid" data-ef-story-routes></div></section><section class="ef-pack-entry" aria-label="先生・保護者向け教材"><strong>先生・保護者の方へ</strong><span>観察・比較・旅程づくりを紙でも楽しめます。</span><a href="flight/pack/preview.html" target="_blank" rel="noopener noreferrer">A4探検ワークを試す（未販売の試作） ↗</a></section><div class="ef-routes" data-ef-routes></div><p class="ef-note">地球儀から実写動画・風景写真へ。動画は標準480pまたは高画質。実写シネマは長めの観賞時間を確保します（長い素材は一部再生）。対応端末で再生し、通信状況により写真や地図に戻ります。映像は撮影時の風景で、現在のライブ映像ではありません。</p><button type="button" data-ef="sources">写真・動画の出典</button></section>
     <section class="ef-sheet" data-ef-view="sources" hidden><button type="button" data-ef="lobby">← コースへ</button><h2>写真・動画の出典</h2><p class="ef-note">Wikimedia Commonsの実写素材の原本と個別ライセンスを掲載します。写真は表示範囲・拡大を演出、動画は無音・冒頭から一部再生します。タイムラプスは時間を短くした撮影映像です。</p><div data-ef-source-list></div></section><section class="ef-sheet" data-ef-view="free" hidden><button type="button" data-ef="lobby">← コースへ</button><h2>どこへ飛ぶ？</h2><div class="ef-free-style" role="group" aria-label="飛び方を選ぶ"><button type="button" data-ef="free-style" data-ef-key="auto" aria-pressed="true"><strong>おまかせ飛行</strong><span>空の旅をゆっくり楽しむ</span></button><button type="button" data-ef="free-style" data-ef-key="pilot" aria-pressed="false"><strong>自分で操縦</strong><span>目的地を見つけよう</span></button><button type="button" data-ef="free-style" data-ef-key="tour" aria-pressed="false"><strong>自分の旅をつくる</strong><span>2〜8か所を選んで飛ぼう</span></button></div><section class="ef-tour-builder" data-ef-tour-builder hidden aria-labelledby="ef-tour-title"><h3 id="ef-tour-title">きみだけの旅程</h3><p class="ef-tour-help">下の遺産を押して追加。上下ボタンで順番を変えられるよ。</p><p data-ef-tour-count role="status" tabindex="-1"></p><ol class="ef-tour-list" data-ef-tour-list></ol><p data-ef-tour-distance></p><div class="ef-tour-actions"><button type="button" data-ef="tour-start" disabled>この旅に出発 →</button><button type="button" data-ef="tour-export" disabled>旅程を書き出す</button><button type="button" data-ef="tour-clear" disabled>選択をすべて外す</button></div><p class="ef-note" data-ef-tour-status></p></section><label class="ef-search">世界遺産・国の名前<input type="search" data-ef-search placeholder="例：富士山、ペルー" autocomplete="off"></label><p class="ef-note" data-ef-resultcount></p><div class="ef-free-list" data-ef-results></div><button type="button" data-ef="more">もっと見る</button></section>
     <section class="ef-sheet" data-ef-view="passport" hidden><button type="button" data-ef="lobby">← コースへ</button><div class="ef-kicker">MY EARTH PASSPORT</div><h2>地球のパスポート</h2><div data-ef-passport></div></section>
     <section class="ef-flight" data-ef-view="flying" hidden><div class="ef-hud"><div class="ef-kicker" data-ef-course></div><div class="ef-progress-row"><progress data-ef-progress max="1" value="0" aria-label="フライトの進み具合"></progress><span data-ef-step></span></div><div class="ef-journey-leg"><span data-ef-leg-current></span><span data-ef-leg-next></span></div></div><div class="ef-caption" aria-live="polite"><div class="ef-location" data-ef-country></div><h2 data-ef-name></h2><p data-ef-status></p><p data-ef-observation class="ef-observation" hidden></p><p data-ef-story class="ef-story-prompt" hidden></p><div data-ef-voice-note class="ef-medium"></div><div data-ef-medium class="ef-medium"></div><div data-ef-photo-credit class="ef-photo-credit" hidden></div><div data-ef-film-credit class="ef-photo-credit ef-film-credit" hidden></div><a data-ef-terrain-credit hidden class="ef-terrain-credit" href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener noreferrer">立体地形：© Mapterhorn・各標高データ提供元</a></div><div class="ef-controls"><button type="button" data-ef="lobby">コース</button><button type="button" data-ef="pause">一時停止</button><button type="button" data-ef="next">次へ</button><button type="button" data-ef="replay-view" disabled title="目的地に到着すると、景色をもう一度見られます">もう一度見る</button><button type="button" data-ef="wide" aria-pressed="false">景色を広く</button><button type="button" data-ef="museum-current">展示を見る</button><button type="button" data-ef="sound" aria-pressed="false">音楽：OFF</button><button type="button" data-ef="film" aria-pressed="true">映像：標準</button><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button></div></section>
@@ -993,7 +1003,7 @@
     function stopPhase(){
       token++;clearTimeout(timer);timer=0;cinema?.pause();if(map)map.stop();root.classList.remove("ef-crossing");root.classList.add("ef-scene-paused");sound.quiet();stopNarration();
     }
-    function cancelTrip(){releasePilot();pilotState=null;pilotSite=null;wideView=false;root.classList.remove("ef-wide");stopPhase();cinema?.reset();clearScene();setRelief(false);timeSeen.clear();timeAnswer=null;timeZoom=false;paused=false;phases=[];phaseIndex=0;remaining=0;manualSkip=false;visitedThisTrip.clear();$('[data-ef="pause"]').textContent="一時停止";}
+    function cancelTrip(){const r=$("[data-ef-story-result]");if(r){r.replaceChildren();r.hidden=true;}releasePilot();pilotState=null;pilotSite=null;wideView=false;root.classList.remove("ef-wide");stopPhase();cinema?.reset();clearScene();setRelief(false);timeSeen.clear();timeAnswer=null;timeZoom=false;paused=false;phases=[];phaseIndex=0;remaining=0;manualSkip=false;visitedThisTrip.clear();$('[data-ef="pause"]').textContent="一時停止";}
     function close(){
       if(entrance?.active())entrance.close();
       if(expedition?.active())expedition.close("external");
@@ -1081,11 +1091,37 @@
       runPhase();
     }
     function skip(){if(mode!=="flying")return;stopPhase();manualSkip=true;paused=false;$('[data-ef="pause"]').textContent="一時停止";index++;beginStop();}
+    function startStory(id){
+      const story=storyFor(id),ss=story?routeSites(story,sites):[];
+      if(!story||ss.length!==story.keys.length)return false;
+      start({id:"free",title:story.title,keys:story.keys,story},ss);return true;
+    }
+    function renderStoryResult(){
+      const out=$("[data-ef-story-result]");out.replaceChildren();out.hidden=!route?.story;if(!route?.story)return;
+      out.append(el("h3","","旅のふり返り"),el("p","",route.story.reflection),el("p","ef-note","見た景色や資料から考えたことを書こう。個人情報は入力しないでね。メモは端末に自動保存されません。次の旅や退出の前に書き出して保存できます。"));
+      const list=el("div","ef-story-notes");
+      stops.forEach((s,i)=>{
+        const label=el("label","ef-story-note");
+        label.append(el("strong","","第"+(i+1)+"章　"+s.name),el("span","ef-note",visitedThisTrip.has(s.key)?"観賞完了":"観賞未完了：あとで資料を調べて書いてもOK"),el("span","",storyChapter(route.story,i)));
+        const area=el("textarea","");area.maxLength=1000;area.rows=3;area.dataset.efStoryNote=String(i);area.placeholder="わかったこと・気づいたこと";label.append(area);list.append(label);
+      });
+      const label=el("label","ef-story-note");label.append(el("strong","","旅全体のふり返り"));const area=el("textarea","");area.maxLength=1000;area.rows=4;area.dataset.efStoryReflection="";area.placeholder="比べて気づいたこと・次に調べたいこと";label.append(area);list.append(label);out.append(list);
+      const status=el("p","ef-note");status.dataset.efStoryStatus="";status.setAttribute("role","status");
+      out.append(button("探検の記録を書き出す","story-export"),status);
+    }
+    function exportStory(){
+      if(mode!=="done"||!route?.story)return;
+      const notes=Array.from(root.querySelectorAll("[data-ef-story-note]")).map(a=>a.value);
+      const report=storyReport(route.story,stops,visitedThisTrip,notes,$("[data-ef-story-reflection]")?.value);
+      if(!report)return;
+      try{const url=URL.createObjectURL(new Blob([report],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="earth-story-report.txt";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("[data-ef-story-status]").textContent="記録の書き出しを開始しました。";}
+      catch(e){$("[data-ef-story-status]").textContent="記録を書き出せませんでした。メモをコピーして保存してね。";}
+    }
     function finish(){
       stopPhase();cinema?.reset();clearScene();setRelief(false);sound.close();paused=false;$('[data-ef="pause"]').textContent="一時停止";
       if(route.id!=="free"&&stops.every(s=>visitedThisTrip.has(s.key)&&(!route.timeTravel||timeSeen.has(s.key)))){passport.completed[route.id]=(passport.completed[route.id]||0)+1;persist();}
       $("[data-ef-summary]").textContent=route.title+"で "+visitedThisTrip.size+" か所を訪れました。"+(route.timeTravel?" 時の扉を "+timeSeen.size+" か所で開きました。":"")+"気になる世界遺産をもっと調べよう。";
-      const reflection=$("[data-ef-story-result]");reflection.replaceChildren();reflection.hidden=!route.story;if(route.story){reflection.append(el("h3","","旅のふり返り"),el("p","",route.story.reflection),el("p","ef-note","答えは一つではありません。飛行で見た景色や展示室の資料から、理由を説明しよう。"));}
+      renderStoryResult();
       const out=$("[data-ef-arrivals]");out.replaceChildren();
       stops.filter(s=>visitedThisTrip.has(s.key)).forEach(s=>{const b=button("","museum-site",s.key);b.append(el("strong","",s.name),el("span","",s.country+" · 展示室で観察"));out.append(b);});
       $('[data-ef-view="done"] [data-ef="tour-edit"]').hidden=!route?.customTour;
@@ -1115,7 +1151,8 @@
       case "film":if(cinema&&!gentle&&photoOn){filmQuality=cinemaLib.nextMode(filmQuality);cinema.reset();syncOptions();if(mode==="lobby")renderRoutes();if(mode==="flying"&&!paused){const s=stops[index],clip=cinemaClip(s),ph=phases[phaseIndex]?.id;if(clip&&["approach","view"].includes(ph)&&cinema.prepare(clip,filmQuality)&&ph==="view")cinema.play();}}break;
       case "film-tour":if(cinema&&!gentle&&photoOn){if(filmQuality==="off")filmQuality="standard";const ss=cinemaLib.KEYS.map(k=>byKey.get(k)).filter(Boolean);start({id:"free",title:"実写シネマの旅",fullCinema:true,keys:ss.map(s=>s.key)},ss);}break;
       case "narration":narrationOn=!narrationOn;syncOptions();if(!narrationOn){stopNarration();$("[data-ef-voice-note]").textContent="";}else if(mode==="flying"&&!paused&&phases[phaseIndex]?.id==="view")narrate(stops[index]);break;
-      case "story-route":{if(mode!=="lobby")break;const story=storyFor(k),ss=story?routeSites(story,sites):[];if(story&&ss.length===story.keys.length)start({id:"free",title:story.title,keys:story.keys,story},ss);break;}
+      case "story-route":if(mode==="lobby")startStory(k);break;
+       case "story-export":exportStory();break;
        case "route":{const r=ROUTES.find(r=>r.id===k);if(!r)break;if(r.id==="free"){freeStyle="auto";freeCount=12;$("[data-ef-search]").value="";show("free");}else start(r,routeSites(r,sites));break;}
       case "site":{const s=byKey.get(k);if(s)start(ROUTES.find(r=>r.id==="free"),[s]);break;}
       case "free-style":if(mode==="free"&&["auto","pilot","tour"].includes(k)){freeStyle=k;renderFree();}break;
@@ -1164,7 +1201,7 @@
       if(mode==="pilot"&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const key=pilotKeys[e.key]||pilotKeys[e.key.toLowerCase()];if(key){e.preventDefault();e.stopImmediatePropagation();actPilot(key);return;}}
       if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();close();}
       else if(e.key==="Tab"){
-        const focusables=[...wrap.querySelectorAll('button:not(:disabled),input,a[href]')].filter(n=>n.getClientRects().length&&!n.closest("[inert]"));
+        const focusables=[...wrap.querySelectorAll('button:not(:disabled),input,textarea,a[href]')].filter(n=>n.getClientRects().length&&!n.closest("[inert]"));
         if(focusables.length){const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
       }else if(e.key==="ArrowRight"||e.key==="ArrowLeft")e.stopPropagation();
     },true);
@@ -1214,6 +1251,7 @@
           if(mode==="closed")open();
           if(mode==="closed"||!map)return false;
           if(id==="flight"){show("lobby");return true;}
+          if(typeof id==="string"&&id.startsWith("story-")){const ok=startStory(id.slice(6));if(!ok)close();return ok;}
           if(["route-japan","route-world","route-nature","route-history"].includes(id)){const r=ROUTES.find(x=>x.id===id.slice(6));const ss=r?routeSites(r,sites):[];if(!ss.length){close();return false;}start(r,ss);return true;}
            if(id==="cinema"){const ss=(cinemaLib?.FEATURE_KEYS||cinemaLib?.KEYS||[]).map(k=>byKey.get(k)).filter(Boolean);if(!ss.length){close();return false;}start({id:"free",title:"絶景シネマの旅",fullCinema:true,keys:ss.map(s=>s.key)},ss);return true;}
           if(id==="tour"){editTour();return true;}
@@ -1230,7 +1268,7 @@
     syncOptions();
     return {active:()=>mode!=="closed"||!!museum?.active()||!!expedition?.active()||!!entrance?.active(),mapActive:()=>mode!=="closed",close};
   }
-  return {VERSION,ROUTES,STORY_ROUTES,storyFor,storyChapter,SCENES,COVERS,TIME,RECONSTRUCTIONS,reconstructionFor,validLocalArt,SCORE,scorePlan,makeSound,pilotDestination,pilotDistance,pilotBearing,pilotInitial,pilotStep,pilotRadius,pilotArrived,pilotDirection,compassName,readPilotStamps,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,cameraProfile,flightLeg,legDistanceLabel,cinemaBudget,TOUR_KEY,TOUR_MAX,normalizeTour,readTour,changeTour,tourDistance,readPassport,mount,validSite};
+  return {VERSION,ROUTES,STORY_ROUTES,storyFor,storyChapter,storyReport,SCENES,COVERS,TIME,RECONSTRUCTIONS,reconstructionFor,validLocalArt,SCORE,scorePlan,makeSound,pilotDestination,pilotDistance,pilotBearing,pilotInitial,pilotStep,pilotRadius,pilotArrived,pilotDirection,compassName,readPilotStamps,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,cameraProfile,flightLeg,legDistanceLabel,cinemaBudget,TOUR_KEY,TOUR_MAX,normalizeTour,readTour,changeTour,tourDistance,readPassport,mount,validSite};
 })();
   if(typeof module==='object'&&module.exports)module.exports=lib;
   else root.EarthFlight=lib;

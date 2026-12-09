@@ -1,7 +1,7 @@
-/* Earth Entrance 1.14.0 */
+/* Earth Entrance 1.18.1 */
 (function(root){const m=(function entranceModule(){
  "use strict";
- const VERSION="1.14.0",PREF="sekaiisan-entrance-pref-v1",SEEN="sekaiisan-entrance-seen-v1";
+ const VERSION="1.18.1",PREF="sekaiisan-entrance-pref-v1",SEEN="sekaiisan-entrance-seen-v1";
  const HERO_KEYS=["fuji","w-274","w-303","w-86"];
  const ATTRACTIONS=[
   {id:"flight",cta:"空の旅を選ぶ",no:"01",en:"EARTH FLIGHT",title:"地球の翼",text:"雲をこえて、世界の絶景へ。",meta:"7つのコース・自分だけの旅",photo:"fuji",group:"flight",needsMap:true},
@@ -18,10 +18,11 @@
  const CINEMA_ENTRY=Object.freeze({id:"cinema",needsMap:true,title:"絶景シネマの旅"});
  const TOUR_ENTRY=Object.freeze({id:"tour",needsMap:true,title:"自分だけの旅"});
  const ROUTE_ENTRIES=Object.freeze(["japan","world","nature","history"].map(key=>({id:"route-"+key,needsMap:true})));
- const byId=id=>id==="cinema"?CINEMA_ENTRY:id==="tour"?TOUR_ENTRY:ATTRACTIONS.find(a=>a.id===id)||ROUTE_ENTRIES.find(a=>a.id===id);
+ const STORY_ENTRIES=Object.freeze(["nature-water","ancient-builders","japan-land"].map(key=>({id:"story-"+key,needsMap:true})));
+ const byId=id=>id==="cinema"?CINEMA_ENTRY:id==="tour"?TOUR_ENTRY:ATTRACTIONS.find(a=>a.id===id)||ROUTE_ENTRIES.find(a=>a.id===id)||STORY_ENTRIES.find(a=>a.id===id);
  const STUDY_KEY="sekaiisan-study-nav-v1";
- const GRADES=Object.freeze([["pre","まなびはじめ","まずは写真を見て発見しよう。",["wonder","shapes","cinema"]],["g1","小1","おおきな山や、ふしぎなたてものを見つけよう。",["wonder","shapes","cinema"]],["g2","小2","見たこと・気づいたことをくらべよう。",["shapes","wonder","sizes"]],["g3","小3","地図の使い方から、場所と景色のつながりへ。",["map","japan","wonder"]],["g4","小4","都道府県の位置や、地域の文化に注目しよう。",["japan","map","castle"]],["g5","小5","日本の国土と、世界の自然を見くらべよう。",["land","japan","sizes","world"]],["g6","小6","歴史や文化、世界とのつながりを探ろう。",["history","castle","world","time"]],["older","中学生以上","地理・歴史・自然のつながりを深めよう。",["history","land","tour","sizes"]]].map(([id,title,description,units])=>Object.freeze({id,title,description,units:Object.freeze(units)})));
- const STUDY_UNITS=Object.freeze([["wonder","museum","しぜんのふしぎを見つける","山や滝の写真を見て、気づいたことを話そう。","観察・探究","fuji"],["shapes","museum","たてものの形をさがす","屋根や壁を見て、同じ形やちがう形を見つけよう。","観察・形への関心","himeji"],["cinema","cinema","空から絶景を見に行く","山・滝・岩壁の景色を見くらべよう。","自然への関心","w-303"],["sizes","scale","大きさをくらべる","遺産の高さや標高を同じ単位で比べよう。","算数・探究の発展","w-303"],["map","globe","地図で場所をさがす","日本や世界の遺産の場所を見つけよう。","地図を使う学習の発展","fuji"],["japan","route-japan","日本の遺産を空からめぐる","北から南へ、都道府県や景色の違いに注目しよう。","地域・国土の学習に関連","himeji"],["castle","museum","お城や昔の建物を観察する","写真と資料を使って、建物を守る工夫や文化に気づこう。","伝統・文化・歴史の学習に関連","himeji"],["land","route-nature","山・海・滝を見くらべる","自然の形や広がりを、場所と結びつけよう。","国土・自然環境の発展","w-303"],["world","route-world","地球一周の旅に出る","国や大陸を移動し、文化や自然の違いを見つけよう。","地理・国際理解の発展","w-274"],["history","route-history","文明と歴史をめぐる","昔の人々が残した建物を見くらべよう。","歴史・国際理解の発展","w-86"],["time","time","昔と今を見くらべる","歴史資料から、時代が変わると何が変わるか考えよう。","歴史の探究・発展","w-86"],["tour","tour","自分の探究ツアーをつくる","調べたい遺産を選び、位置や距離から旅程を考えよう。","地理・探究の発展","w-274"]].map(([id,target,title,goal,relation,photo])=>Object.freeze({id,target,title,goal,relation,photo,alignmentStatus:"recommended"})));
+ const GRADES=Object.freeze([["pre","まなびはじめ","まずは写真を見て発見しよう。",["wonder","shapes","cinema"]],["g1","小1","おおきな山や、ふしぎなたてものを見つけよう。",["wonder","shapes","cinema"]],["g2","小2","見たこと・気づいたことをくらべよう。",["shapes","wonder","sizes"]],["g3","小3","地図の使い方から、場所と景色のつながりへ。",["map","japan","wonder"]],["g4","小4","都道府県の位置や、地域の文化に注目しよう。",["japan","map","castle","story-japan"]],["g5","小5","日本の国土と、世界の自然を見くらべよう。",["land","japan","sizes","world","story-water"]],["g6","小6","歴史や文化、世界とのつながりを探ろう。",["history","castle","world","time","story-civilization"]],["older","中学生以上","地理・歴史・自然のつながりを深めよう。",["history","land","tour","sizes","story-water","story-civilization"]]].map(([id,title,description,units])=>Object.freeze({id,title,description,units:Object.freeze(units)})));
+ const STUDY_UNITS=Object.freeze([["wonder","museum","しぜんのふしぎを見つける","山や滝の写真を見て、気づいたことを話そう。","観察・探究","fuji"],["shapes","museum","たてものの形をさがす","屋根や壁を見て、同じ形やちがう形を見つけよう。","観察・形への関心","himeji"],["cinema","cinema","空から絶景を見に行く","山・滝・岩壁の景色を見くらべよう。","自然への関心","w-303"],["sizes","scale","大きさをくらべる","遺産の高さや標高を同じ単位で比べよう。","算数・探究の発展","w-303"],["map","globe","地図で場所をさがす","日本や世界の遺産の場所を見つけよう。","地図を使う学習の発展","fuji"],["japan","route-japan","日本の遺産を空からめぐる","北から南へ、都道府県や景色の違いに注目しよう。","地域・国土の学習に関連","himeji"],["castle","museum","お城や昔の建物を観察する","写真と資料を使って、建物を守る工夫や文化に気づこう。","伝統・文化・歴史の学習に関連","himeji"],["land","route-nature","山・海・滝を見くらべる","自然の形や広がりを、場所と結びつけよう。","国土・自然環境の発展","w-303"],["world","route-world","地球一周の旅に出る","国や大陸を移動し、文化や自然の違いを見つけよう。","地理・国際理解の発展","w-274"],["history","route-history","文明と歴史をめぐる","昔の人々が残した建物を見くらべよう。","歴史・国際理解の発展","w-86"],["time","time","昔と今を見くらべる","歴史資料から、時代が変わると何が変わるか考えよう。","歴史の探究・発展","w-86"],["tour","tour","自分の探究ツアーをつくる","調べたい遺産を選び、位置や距離から旅程を考えよう。","地理・探究の発展","w-274"],["story-japan","story-japan-land","日本の自然と文化を探る","富士山・姫路城・白川郷を旅し、景色と暮らしの工夫を考えよう。","地域・文化の発展","himeji"],["story-water","story-nature-water","水がつくる地球のかたち","滝・谷・岩壁を3章の旅で観察し、地形の違いを記録しよう。","国土・自然環境の発展","w-303"],["story-civilization","story-ancient-builders","石の建物と文明を探る","ギザ・アンコール・マチュ・ピチュで建物と地形の関係を考えよう。","歴史・国際理解の発展","w-86"]].map(([id,target,title,goal,relation,photo])=>Object.freeze({id,target,title,goal,relation,photo,alignmentStatus:"recommended"})));
  const gradeFor=id=>GRADES.find(g=>g.id===id);
  const studyFor=id=>STUDY_UNITS.find(u=>u.id===id);
  function normalizeStudy(value){
@@ -190,5 +191,5 @@
   dlg.addEventListener("keydown",e=>e.stopPropagation());
   return {open,close,maybeOpen,active:()=>active};
  }
- return {VERSION,HERO_KEYS,ATTRACTIONS,CINEMA_ENTRY,TOUR_ENTRY,ROUTE_ENTRIES,STUDY_KEY,GRADES,STUDY_UNITS,normalizeStudy,readStudy,studyUnits,studyAvailable,PREF,SEEN,shouldOpen,availability,safeScene,nextHero,mount};
+ return {VERSION,HERO_KEYS,ATTRACTIONS,CINEMA_ENTRY,TOUR_ENTRY,ROUTE_ENTRIES,STORY_ENTRIES,STUDY_KEY,GRADES,STUDY_UNITS,normalizeStudy,readStudy,studyUnits,studyAvailable,PREF,SEEN,shouldOpen,availability,safeScene,nextHero,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthEntrance=m;})(typeof window!=='undefined'?window:globalThis);

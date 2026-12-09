@@ -215,3 +215,14 @@
 .ef-story-result h3{margin:0 0 7px;color:#ffe1aa}
 .ef-wide [data-ef-story]{display:none!important}
 @media(max-width:700px){.ef-story-grid{grid-template-columns:1fr}.ef-story-select{padding:12px}.ef-story-route{min-height:150px!important}.ef-story-prompt{font-size:12px!important;padding:5px 7px}}
+
+/* v1.18.1: evidence notebook and teacher print entry. */
+.ef-pack-entry{margin:16px 0 22px;padding:14px;border:1px solid #a8c7dd8a;border-radius:12px;display:grid;gap:6px;background:#16364c;color:#eaf4fb}
+.ef-pack-entry strong{font-size:16px}.ef-pack-entry span{font-size:14px}
+.ef-pack-entry a{display:flex;align-items:center;min-height:48px;padding:10px 12px;color:#152b40;background:#f1d6a0;text-decoration:none;font-weight:800;border-radius:8px;overflow-wrap:anywhere}
+.ef-pack-entry a:focus-visible{outline:3px solid white;outline-offset:3px}
+.ef-story-notes{display:grid;gap:12px;margin:14px 0}
+.ef-story-note{display:grid;gap:7px;padding:12px;border:1px solid #aec7db77;border-radius:10px;background:#0c2237;color:#f3f8fc;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.ef-story-note strong{font-size:17px}.ef-story-note textarea{box-sizing:border-box;width:100%;min-width:0;resize:vertical;min-height:84px;background:#fff;color:#162b40;border:1px solid #a8c6df;border-radius:8px;padding:10px;font:inherit}
+.ef-story-note textarea:focus-visible{outline:3px solid #f3d49b;outline-offset:2px}
+#ef-root [data-ef="story-export"]{min-height:48px;width:100%;font-size:16px;background:#f1d6a0;color:#152b40}

@@ -82,3 +82,5 @@
 .ee-study .ee-note{font-size:13px;line-height:1.6}
 @media(max-width:760px){.ee-grade-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.ee-study-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ee-study{padding:14px}.ee-study-main strong{font-size:17px}}
 @media(max-width:380px){.ee-grade-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ee-study-grid{grid-template-columns:1fr}.ee-study-entry{margin-bottom:9px}}
+
+/* v1.18.1 keeps existing grade card layouts; new story cards use the same accessible design. */
