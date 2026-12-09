@@ -1,0 +1,18 @@
+{
+  "src": "flight/assets/reconstructions/himeji-v126.webp",
+  "title": "白い天守と石垣・門のつくり",
+  "alt": "姫路城を題材にした白い天守群、石垣、門、屋根のAI生成建築解説イラスト",
+  "width": 1536,
+  "height": 1024,
+  "credit": "まなびたね / GPT Images",
+  "sha256": "b2dc519356da834218cd08c8c5615ec555ddaf2f1e433c6f82d45d42c0df5489",
+  "bytes": 738126,
+  "notes": "白い漆喰壁、重なる屋根、石垣や門を観察するための教材用イメージです。天守群や門の細かな形、窓・石垣・通路の位置、縮尺、植生は想像・演出を含みます。正確な建築図・実測図・建造当時の復元図ではありません。専門監修前なので実写写真や公的資料と比較してください。",
+  "reference": "https://whc.unesco.org/ja/list/661/",
+  "generator": "GPT Images",
+  "kind": "AI生成の建築解説イラスト",
+  "status": "制作済み試作・画像本体別素材・監修前",
+  "angle": "建築解説イラスト",
+  "id": "castle",
+  "prompt": "白壁・屋根・石垣と門の形を見て、実写と共通する特徴や違う部分を見つけよう。"
+}

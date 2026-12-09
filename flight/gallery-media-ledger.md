@@ -20,3 +20,6 @@
 
 ## v1.25.0 景観解説イラスト
 アンコール・ワットのGPT Images生成試作（1536×1024、WebP 756204 bytes、SHA-256 3497324c0ebc6c009f3a5dd24f352b2057e64ea29b3bf4774f16e0d21bdfa8cb）。参道と堀・寺院の特徴について APSARA National Authority https://apsaraauthority.gov.kh/2021/06/14/angkor-wat/ と UNESCO https://whc.unesco.org/en/list/668 を確認。生成画は実際の配置を正確に再現していない。画像は別素材、本体未配置、監修前。姫路城の画像生成2回は目的外の画面案だったため不採用。実写・史料・写真比較は維持。
+
+## v1.26.0 姫路城と4遺産の観察ポイント
+GPT Images生成の姫路城の試作（1536×1024、WebP 738126 bytes、SHA-256 b2dc519356da834218cd08c8c5615ec555ddaf2f1e433c6f82d45d42c0df5489）。4枚の原本を目視確認、既存3点の実WebPの容量・ハッシュを再照合。アンコールは原PNGから同一設定でWebPを再生成し既存ハッシュと完全一致。建築の特徴は UNESCO https://whc.unesco.org/ja/list/661/ を参照。建物・門・石垣・通路の細部と位置は未監修。各生成画3観察ポイント、画像の相対位置・推定の明示。4点のファイル名・バイト数・SHA-256を端末で確認する複数ファイル一時読込。GitHubに本体未配置。

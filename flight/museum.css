@@ -114,3 +114,6 @@
 
 /* v1.25 guided photo / illustration pairs */
 .em-gallery-presets{padding:12px;border:1px solid #dfc28f;background:#1a3d53;border-radius:12px;margin:12px 0}.em-gallery-presets>strong{color:#ffe3ac;font-size:17px}.em-gallery-presets .em-question{margin:12px 0 0}.em-display .em-gallery-presets{display:none}
+
+/* v1.26 verified local art pack and guided crops */
+.em-asset-pack{margin:10px 0;padding:12px;border:1px solid #a2c7de80;border-radius:12px;background:#10283d;min-width:0}.em-asset-pack summary{font-weight:700;cursor:pointer;color:#ffe0a4;min-height:48px;display:flex;align-items:center}.em-asset-pack input{max-width:100%;box-sizing:border-box}.em-asset-pack [data-em-asset-status]{overflow-wrap:anywhere}.em-focus-guide{border:1px solid #a6bed77a;background:#16374e;border-radius:12px;padding:12px;margin:12px 0}.em-focus-guide h4{margin:0 0 8px;color:#ffe4b1;font-size:17px}.em-focus-options{display:flex;flex-wrap:wrap;gap:8px}.em-focus-options button{min-height:48px}.em-display .em-asset-pack{display:none}
