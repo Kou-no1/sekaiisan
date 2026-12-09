@@ -181,3 +181,19 @@ test("atlas compares two credited photos independently and preserves museum reco
  await p.locator(em+' [data-em="close"]').click();assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
 test("atlas high resolution failure falls back to standard and narrow comparison stays within viewport",async()=>{const x=await newPage(320,568,{images:true});try{const p=x.page;await p.route("**/3840px-*",r=>r.abort());await p.goto(origin);await p.locator(ee+' [data-key="atlas"]').click();await p.locator(em+' [data-em="atlas-preset"][data-key="valleys"]').click();const a=p.locator(em+' [data-em-atlas-pane="w-308"]');await visible(p,em+' [data-em-atlas-pane="w-308"] img:not([hidden])');await a.locator("[data-em-atlas-quality]").click();await p.waitForFunction(()=>document.querySelector('[data-em-atlas-pane="w-308"] [data-em-atlas-status]')?.textContent.startsWith("高精細取得失敗・標準表示："));assert.equal(await a.locator("[data-em-atlas-quality]").getAttribute("aria-pressed"),"false");assert.equal(await p.locator(em+" [data-em-atlas]").evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);assert.deepEqual(x.errors,[]);}finally{await x.close();}});
+
+test("park zones organize all attractions and allow returning from museum and missions without WebGL",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");assert.equal(await p.locator(ee+" [data-ee-zone]").count(),3);assert.equal(await p.locator(ee+" [data-ee-zone] .ee-card-action").count(),12);
+ await p.locator(ee+' [data-ee="zone"][data-zone="observe"]').click();assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-zone-observe");assert.equal(await p.locator(ee+' [data-ee-zone="observe"] .ee-card-action').count(),5);
+ await p.locator(ee+' [data-key="atlas"]').click();await visible(p,em+"[open]");await p.locator(em+' [data-em="park"]').click();await visible(p,ee+"[open]");assert.equal(await p.locator(em).isVisible(),false);
+ await p.locator(ee+' [data-ee="zone"][data-zone="explore"]').click();await p.locator(ee+' [data-ee-zone="explore"] [data-key="expedition"]').click();await visible(p,ex+"[open]");await p.locator(ex+' [data-ex="park"]').click();await visible(p,ee+"[open]");assert.equal(await p.locator(ex).isVisible(),false);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+test("story completion can visit mission board and return; park exit confirmation protects temporary notes",async()=>{const x=await newPage(768,900,{map:true,images:true});try{
+ const p=x.page;await p.goto(origin);await mapReady(x,"flight");await p.locator(ee+' [data-key="flight"]').first().click();await p.locator('#ef-root [data-ef="story-route"][data-ef-key="nature-water"]').click();
+ for(let i=0;i<3;i++)await p.locator('#ef-root [data-ef="next"]').click();
+ await visible(p,'#ef-root [data-ef-next-park]');assert.equal(await p.locator('#ef-root [data-ef="park-next"]').count(),1);
+ const note=p.locator("[data-ef-story-note]").first();await note.fill("メモを残している");
+ await p.locator('#ef-root [data-ef="park-next"][data-ef-key="missions"]').click();await visible(p,ex+"[open]");await p.locator(ex+' [data-ex="close"]').click();assert.equal(await note.inputValue(),"メモを残している");
+ const park=p.locator('#ef-root [data-ef="park"]');p.once("dialog",d=>d.dismiss());await park.click();assert.equal(await note.inputValue(),"メモを残している");assert(await p.locator('#ef-root [data-ef-view="done"]').isVisible());
+ p.once("dialog",d=>d.accept());await park.click();await visible(p,ee+"[open]");assert.equal(await p.locator("#ef-root").isVisible(),false);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});

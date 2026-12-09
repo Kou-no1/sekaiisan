@@ -248,3 +248,13 @@
 @media(max-height:500px) and (orientation:landscape){.ef-theater-progress span{display:none}.ef-theater-progress{padding-top:4px;margin-top:3px;gap:2px}}
 .ef-gentle .ef-theater-sweep{display:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.ef-theater-sweep,.ef-theater-active .ef-cloud{animation:none!important;opacity:0!important}}
+
+/* v1.22: entrance return and contextual next adventure */
+#ef-root [data-ef="park"]{min-height:48px;border-color:#e1c78d;background:#25455b;color:#fff}
+.ef-next-park{border:1px solid #d3bd8a87;border-radius:14px;padding:14px;margin:16px 0;background:#15354b}
+.ef-next-park[hidden]{display:none!important}.ef-next-park h3{font-size:23px;color:#ffe0a7;margin:5px 0}
+.ef-next-park-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#ef-root .ef-next-park-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:12px;min-height:72px;overflow-wrap:anywhere}
+.ef-next-park-grid strong{font-size:16px;color:#fff3d5}.ef-next-park-grid span{font-size:13px;color:#d9e9f5}
+@media(max-width:600px){.ef-next-park-grid{grid-template-columns:1fr}.ef-head{gap:4px}.ef-head .ef-brand-name{font-size:17px;letter-spacing:0}.ef-head .ef-kicker{font-size:8px;letter-spacing:0}.ef-top-actions{gap:4px}#ef-root .ef-top-actions button{min-width:48px;min-height:48px;padding:6px 7px!important;white-space:nowrap}}
+@media(max-width:360px){.ef-head .ef-kicker{display:none}.ef-head .ef-brand-name{font-size:15px}.ef-head{padding-left:8px;padding-right:8px}}

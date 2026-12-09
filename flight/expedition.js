@@ -1,7 +1,7 @@
-/* Earth Expedition 1.10.0 */
+/* Earth Expedition 1.22.0 */
 (function(root){const m=(function expeditionModule(){
  "use strict";
- const VERSION="1.10.0";
+ const VERSION="1.22.0";
  const REGIONS=[["AS","アジア","fuji"],["EU","ヨーロッパ","w-394"],["AF","アフリカ","w-86"],["NA","北アメリカ","w-75"],["SA","南アメリカ","w-274"],["OC","オセアニア","w-154"]];
  const RANKS=[
  {at:0,name:"はじめての旅人",en:"TRAVELER"},{at:2,name:"地球の旅人",en:"EARTH TRAVELER"},{at:5,name:"発見の探検家",en:"DISCOVERER"},{at:8,name:"世界の冒険家",en:"ADVENTURER"},{at:12,name:"地球マスター",en:"EARTH MASTER"},{at:16,name:"グランドエクスプローラー",en:"GRAND EXPLORER"}
@@ -84,7 +84,7 @@
  function mount(api){
    let active=false,filter="all",prior=null,launchActions=new Map();
    const dlg=document.createElement("dialog");dlg.id="ef-expedition-dialog";dlg.setAttribute("aria-labelledby","expedition-title");
-   dlg.innerHTML=`<div class="ex-shell"><header class="ex-nav"><div><span>MANABITANE · EARTH EXPEDITION</span><strong>地球探検ミッション</strong></div><button type="button" data-ex="close">とじる ×</button></header><main class="ex-scroll" data-ex-scroll></main></div>`;
+   dlg.innerHTML=`<div class="ex-shell"><header class="ex-nav"><div><span>MANABITANE · EARTH EXPEDITION</span><strong>地球探検ミッション</strong></div><div class="ex-nav-actions"><button type="button" data-ex="park" aria-label="テーマパークの入口へ戻る">入口へ</button><button type="button" data-ex="close">とじる ×</button></div></header><main class="ex-scroll" data-ex-scroll></main></div>`;
    document.body.append(dlg);
    const $=s=>dlg.querySelector(s),el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
    const btn=(txt,action,key)=>{const b=el("button","",txt);b.type="button";b.dataset.ex=action;if(key!==undefined)b.dataset.key=key;return b;};
@@ -138,6 +138,7 @@
      const k=b.dataset.key;
      switch(b.dataset.ex){
        case "close":close();break;
+       case "park":api.park?.();break;
        case "filter":if(CATEGORIES.some(c=>c[0]===k)){filter=k;render();dlg.querySelector('[data-ex="filter"][data-key="'+k+'"]')?.focus({preventScroll:true});}break;
        case "launch":{const a=launchActions.get(k);if(a&&api.canLaunch(a.kind)){close("launch");api.launch(a);}break;}
      }
@@ -145,6 +146,7 @@
    dlg.addEventListener("cancel",e=>{e.preventDefault();close();});
    dlg.addEventListener("close",()=>{if(active&&!dlg.open)close();});
    dlg.addEventListener("keydown",e=>e.stopPropagation());
+   $('[data-ex="park"]').hidden=typeof api.park!=="function";
    return {open,close,active:()=>active,stats:snapshot};
  }
  return {VERSION,REGIONS,RANKS,CATEGORIES,MISSIONS,derive,nextAction,mount};

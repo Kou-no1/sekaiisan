@@ -90,3 +90,13 @@
 @media(max-width:760px){#ef-entrance-dialog .ee-history-gallery-entry{grid-column:1/-1}}
 
 @media(max-width:760px){#ef-entrance-dialog .ee-atlas-entry{grid-column:1/-1}}
+
+/* v1.22: park zones; all existing destinations are visible and directly launchable. */
+.ee-zone-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:620px;margin:12px 0}
+#ef-entrance-dialog .ee-zone-jump{min-height:48px;padding:7px 9px;font-size:15px;border:1px solid #e7d5aa;background:#18374c;color:#fff;text-align:center;overflow-wrap:anywhere}
+.ee-zone-list{display:grid;gap:26px}
+.ee-zone{min-width:0;padding:16px;border:1px solid #94b8d157;border-radius:16px;background:#122c43}
+.ee-zone-title{font-size:clamp(23px,3vw,32px);color:#ffe0a5;line-height:1.35;margin:0 0 5px;scroll-margin-top:12px}
+.ee-zone-title:focus{outline:3px solid #f5d9a6;outline-offset:4px;border-radius:4px}
+.ee-zone-note{font-size:15px;line-height:1.6;color:#d8e8f5;margin:0 0 14px}
+@media(max-width:760px){.ee-zone{padding:11px}.ee-zone-list{gap:16px}.ee-zone-nav{gap:5px}#ef-entrance-dialog .ee-zone-jump{font-size:13px;padding:7px 4px}.ee-zone-note{font-size:14px}}

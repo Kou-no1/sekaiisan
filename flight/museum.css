@@ -80,3 +80,6 @@
 #ef-museum-dialog [data-em="atlas-toggle"][aria-pressed="true"]{border:3px solid #eccc89;background:#1c4259;color:#fff}
 #ef-museum-dialog [data-em="atlas-toggle"]:disabled{opacity:.7}
 @media(max-width:760px){.em-filters,.em-atlas-presets{grid-template-columns:repeat(2,minmax(0,1fr))}.em-atlas-panes{grid-template-columns:1fr}[data-em-atlas]{padding:12px}.em-atlas-image{max-height:44vh}.em-atlas-pane h3{font-size:19px}}
+
+#ef-museum-dialog [data-em="park"]{min-height:48px;border-color:#e1c78d;color:#fff}
+@media(max-width:480px){.em-nav{flex-wrap:wrap}.em-nav>div:first-child{flex:1 1 120px;min-width:0}.em-nav-actions{flex:0 0 auto;flex-wrap:wrap}#ef-museum-dialog .em-nav-actions button{min-height:48px;padding:6px 8px}.em-nav .em-eyebrow{font-size:9px}}
