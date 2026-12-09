@@ -148,3 +148,18 @@ test("story adventure shows chapter prompts and reflection without a new passpor
 
 test("grade five starts story without losing previously selected learning settings",async()=>{const x=await newPage(768,900,{map:true});try{const p=x.page;await p.goto(origin);await mapReady(x,"flight");await p.locator(ee+' [data-ee="study-open"]').click();await p.locator(ee+' [data-ee="study-grade"][data-key="g5"]').click();await p.locator(ee+' [data-ee="study-start"][data-key="story-water"]').click();await visible(p,'#ef-root [data-ef-view="flying"]');assert((await p.locator("[data-ef-course]").textContent()).includes("水がつくる"));assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-study-nav-v1"))),{version:1,grade:"g5",last:"story-water"});await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.deepEqual(x.errors,[]);}finally{await x.close();}});
 test("teacher pack opens and prints to five A4 pages",async()=>{const x=await newPage(390,844);try{const p=x.page;await p.goto(origin+"/flight/pack/preview.html");assert.equal(await p.locator(".sheet").count(),5);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true});assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,5);assert.deepEqual(x.errors,[]);}finally{await x.close();}});
+
+test("museum film gallery works without WebGL, starts only on request and releases video on navigation",async()=>{const x=await newPage(390,844,{images:true,films:true});try{
+ const p=x.page;let requests=0;p.on("request",r=>{if(r.url().includes(".vp9.webm"))requests++;});
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-key="film-gallery"]').click();await visible(p,em+"[open]");
+ assert.equal(await p.locator(em+' [data-em="card"]').count(),4);
+ await p.locator(em+' [data-em="card"][data-key="fuji"]').click();assert.equal(await p.locator(em+" video").count(),0);assert.equal(requests,0);
+ await p.locator(em+' [data-em="film-quality"][data-key="high"]').click();assert.equal(requests,0);
+ await p.locator(em+' [data-em="film-play"]').click();await p.waitForFunction(()=>{const v=document.querySelector("#ef-museum-dialog video");return v&&v.readyState>=2&&!v.closest(".em-film-host").hidden;});
+ assert.equal(await p.locator(em+" video").evaluate(v=>v.muted&&v.controls&&v.playsInline),true);assert(requests>=1);
+ await p.locator(em+' [data-em="tab"][data-key="now"]').click();assert.equal(await p.locator(em+" video").count(),0);
+ await p.locator(em+' [data-em="tab"][data-key="film"]').click();assert.equal(await p.locator(em+" video").count(),0);
+ await p.locator(em+' [data-em="photo"]').click();assert.equal(await p.locator(em+' [data-em="film-play"]').count(),0);
+ await p.locator(em+' [data-em="close"]').click();assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+test("failed museum video restores the credited still photo",async()=>{const x=await newPage(768,900,{images:true});try{const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="film-gallery"]').click();await p.locator(em+' [data-em="card"][data-key="w-75"]').click();await p.locator(em+' [data-em="film-play"]').click();await p.waitForFunction(()=>document.querySelector("[data-em-film-status]")?.textContent.includes("読み込めません"));assert.equal(await p.locator(em+" video").count(),0);assert(await p.locator(em+" .em-film-poster").isVisible());assert(await p.locator(em+' [data-em="film-play"]').isEnabled());assert.deepEqual(x.errors,[]);}finally{await x.close();}});

@@ -30,3 +30,19 @@
 .em-display .em-scroll{padding:8px 14px;max-width:none}.em-display .em-image{height:clamp(230px,64vh,900px)}.em-display .em-info,.em-display .em-detail-actions{display:none}.em-display .em-detail-heading h2{font-size:24px;margin:3px 0}.em-display .em-detail-heading p{display:none}
 @media(max-width:740px){.em-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.em-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.em-stats>div{padding:9px}.em-card-body{padding:9px}.em-card-body strong{font-size:15px}.em-image{height:clamp(190px,43vh,420px)}.em-nav{gap:5px;padding:9px 10px}.em-nav-actions{gap:4px}#ef-museum-dialog .em-nav-actions button,#ef-museum-dialog .em-tools button{font-size:12px;padding:8px 10px}.em-display .em-image{height:clamp(220px,60vh,700px)}}
 @media(max-height:500px) and (orientation:landscape){.em-nav{padding:5px 12px}.em-display .em-detail-heading,.em-display .em-tabs,.em-display [data-em-detail]>.em-actions,.em-display .em-tag{display:none}.em-display .em-image{height:calc(100dvh - 140px);min-height:150px}.em-image{height:240px}}
+
+/* v1.18.2 Documentary observation gallery. Playback starts only by an explicit action. */
+.em-stats,.em-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+.em-filters{grid-template-columns:repeat(5,minmax(0,1fr))}
+.em-film-frame{padding:clamp(10px,2vw,18px);border:1px solid #a9c9e26b;border-radius:16px;background:#0a1b2c}
+.em-film-frame h3{font-size:clamp(18px,3vw,27px);margin:0 0 12px;overflow-wrap:anywhere}
+.em-film-poster{background:#091625;border-radius:10px;overflow:hidden}
+.em-film-poster img{display:block;width:100%;max-height:55vh;object-fit:contain}
+.em-film-poster .em-credit{margin:6px 10px 10px}
+.em-film-video{display:block;width:100%;max-height:65vh;aspect-ratio:16/9;object-fit:contain;background:#07111c;border-radius:10px}
+.em-film-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.em-film-quality{display:flex;flex-wrap:wrap;gap:8px}
+#ef-museum-dialog .em-film-tools button{min-height:48px;font-size:15px}
+#ef-museum-dialog [data-em="film-play"]{flex:1 1 180px}
+.em-film-frame [data-em-film-status]{min-height:2.4em}
+@media(max-width:740px){.em-stats,.em-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.em-film-tools{display:grid;grid-template-columns:1fr}.em-film-quality{display:grid;grid-template-columns:1fr 1fr}.em-film-poster img{max-height:42vh}.em-film-video{max-height:45vh}.em-film-frame h3{font-size:19px}}

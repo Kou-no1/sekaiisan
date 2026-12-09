@@ -1,8 +1,8 @@
-/* Earth Flight 1.18.1 — original Manabitane experience. */
+/* Earth Flight 1.18.2 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.18.1";
+  const VERSION="1.18.2";
   // Pilot distances describe the representative heritage point, not the whole protected area.
   const PILOT_EARTH_KM=6371;
   const radians=n=>n*Math.PI/180,degrees=n=>n*180/Math.PI;
@@ -1209,7 +1209,7 @@
     document.addEventListener("fullscreenchange",()=>{if(map&&mode!=="closed"){map.resize();if(mode==="pilot")updatePilot();$('[data-ef="full"]').textContent=document.fullscreenElement===wrap?"全画面を解除":"全画面";}});
     if(window.EarthMuseum){
       museum=window.EarthMuseum.mount({
-        sites,scenes:SCENES,time:TIME,art:RECONSTRUCTIONS,storage:localStorageSafe(),
+        sites,scenes:SCENES,time:TIME,art:RECONSTRUCTIONS,films:cinemaLib?.FILMS||{},storage:localStorageSafe(),
         guide:s=>guideFor(s).caption,photos:()=>photoOn,setPhotos:photoSetting,
         canTravel:()=>mode==="closed"?!!api.getMap():!!map&&["lobby","done","passport"].includes(mode),
         details:k=>{if(mode!=="closed")close();api.select(k);},
@@ -1245,6 +1245,7 @@
         launch:id=>{
           if(id==="globe")return true;
           if(id==="museum"){if(!museum)return false;openExhibit();return museum.active();}
+          if(id==="film-gallery"){if(!museum||!cinemaLib?.KEYS?.length)return false;openExhibit(null,"film");return museum.active();}
           if(id==="scale"){if(!museum||!window.EarthScale)return false;openExhibit();if(!museum.active())return false;museum.openScale();return true;}
           if(id==="expedition"){if(!expedition)return false;openExpedition();return expedition.active();}
           if(!api.getMap())return false;

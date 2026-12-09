@@ -16,3 +16,6 @@ GPT Imagesで1536×1024原本を生成、WebP（413592 bytes）に変換。予�
 
 ### v1.18.1 配置検証
 `node flight/check-reconstruction.cjs --require-assets` をリポジトリ直下で実行すると、実ファイルのSHA-256・容量・画像形式・寸法が台帳と一致する場合だけ成功する。通常の回帰テストは未配置を明示し、厳密モードでは未配置も失敗とする。配布素材パックのWebPは別途 `flight/assets/reconstructions/w-86-v116.webp` に置く。監修の承認は別工程。
+
+### v1.18.2 安全な素材配置
+別配布ZIPを展開した後、開発ブランチのリポジトリ直下で `node flight/install-reconstruction.cjs <展開した素材フォルダ>/flight/assets/reconstructions/w-86-v116.webp` を実行。入力ファイルのSHA-256・寸法・容量を検証し、同じ素材が既にあれば何も変更しない。異なる既存ファイルがあればエラーとして上書きしない。続けて `node flight/check-reconstruction.cjs --require-assets`。git操作・公開は実行しない。本体はまだGitHub未配置、史実監修も別工程。
