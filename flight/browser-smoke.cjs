@@ -215,3 +215,27 @@ test("gallery combines structural illustration metadata and temporary local imag
 test("Angkor recommended photo and illustration pair distinguishes evidence and handles missing asset",async()=>{const x=await newPage(768,900,{images:true});try{const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="card"][data-key="w-668"]').click();assert.equal(await p.locator(em+' .em-gallery-tray [data-em="gallery-select"]').count(),5);await p.locator(em+' [data-em="gallery-preset"][data-key="art"]').click();await visible(p,em+' [data-em-gallery-primary="western-causeway"] .em-image img');await visible(p,em+' [data-em-gallery-secondary="layout"]');assert((await p.locator(em+' [data-em-gallery-secondary="layout"]').textContent()).includes("実写ではない"));assert((await p.locator(em+" [data-em-gallery-preset-question]").textContent()).includes("実際の写真"));await p.locator(em+' [data-em="photo"]').click();assert.equal(await p.locator(em+" [data-em-deep-gallery] img").count(),0);assert.deepEqual(x.errors,[]);}finally{await x.close();}});
 
 test("Himeji art pair, observation points and verified pack rejection are available on mobile",async()=>{const x=await newPage(390,844,{images:true});try{const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+" .em-asset-pack summary").click();await p.locator(em+" [data-em-asset-files]").setInputFiles({name:"himeji-v126.webp",mimeType:"image/webp",buffer:pixel});await p.waitForFunction(()=>document.querySelector("[data-em-asset-status]")?.textContent.includes("不一致：1枚"));await p.locator(em+' [data-em="card"][data-key="himeji"]').click();assert.equal(await p.locator(em+" [data-em-asset-files]").count(),1);assert.equal(await p.locator(em+" [data-em-list] [data-em-asset-files]").count(),0);await p.locator(em+' [data-em="gallery-preset"][data-key="art"]').click();await visible(p,em+' [data-em-gallery-secondary="castle"]');assert((await p.locator(em+' [data-em-gallery-secondary="castle"]').textContent()).includes("実写ではない"));await p.locator(em+' .em-gallery-tray [data-key="castle"]').click();assert.equal(await p.locator(em+' [data-em="gallery-focus"]').count(),3);await p.locator(em+' [data-em="gallery-focus"][data-key="roof"]').click();assert((await p.locator(em+' [data-em-focus-status]').textContent()).includes("重なる屋根"));await p.locator(em+' [data-em="photo"]').click();assert.equal(await p.locator(em+" [data-em-asset-files]").count(),0);assert.equal(await p.locator(em+" [data-em-deep-gallery] img").count(),0);await p.locator(em+' [data-em="list"]').click();assert.equal(await p.locator(em+" [data-em-detail] [data-em-deep-gallery]").count(),0);assert.equal(await p.locator(em+" [data-em-asset-files]").count(),0);await p.locator(em+' [data-em="photo"]').click();assert.equal(await p.locator(em+" [data-em-asset-files]").count(),1);await p.locator(em+' [data-em="card"][data-key="himeji"]').click();assert.equal(await p.locator(em+" [data-em-asset-files]").count(),1);assert.equal(await p.locator(em+" [data-em-list] [data-em-asset-files]").count(),0);assert.deepEqual(x.errors,[]);}finally{await x.close();}});
+
+test("multi-angle gallery supports independent secondary zoom and high-resolution fallback",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page;await p.route("**/3840px-*",r=>r.abort());await p.goto(origin);
+ await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="card"][data-key="w-86"]').click();
+ await p.locator(em+' [data-em="gallery-preset"][data-key="perspective"]').click();
+ const primary=p.locator(em+' [data-em-gallery-primary="pyramid-complex"]'),secondary=p.locator(em+' [data-em-gallery-secondary="great-pyramid"]');
+ await primary.locator(".em-image img").waitFor({state:"visible"});
+ await secondary.locator(".em-secondary-viewer img:not([hidden])").waitFor({state:"visible"});
+ await primary.locator('[data-em="zoom"][data-key="1"]').click();
+ await secondary.locator("[data-em-secondary-plus]").click();await secondary.locator("[data-em-secondary-plus]").click();
+ assert.equal(await primary.locator(".em-zoom").textContent(),"1.5倍");
+ assert.equal(await secondary.locator("[data-em-secondary-zoom]").textContent(),"2倍");
+ await secondary.locator("[data-em-secondary-quality]").click();
+ await p.waitForFunction(()=>document.querySelector('[data-em-gallery-secondary="great-pyramid"] [data-em-secondary-status]')?.textContent.startsWith("高精細取得失敗・標準表示："));
+ assert.equal(await secondary.locator("[data-em-secondary-quality]").getAttribute("aria-pressed"),"false");
+ assert.equal(await secondary.locator("[data-em-secondary-zoom]").textContent(),"全体");
+ assert.equal(await primary.locator(".em-zoom").textContent(),"1.5倍");
+ assert.equal(await p.locator(em+" [data-em-deep-gallery]").evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);
+ await p.locator(em+' [data-em="photo"]').click();
+ assert.equal(await p.locator(em+" [data-em-deep-gallery] img").count(),0);
+ assert.equal(await p.locator(em+" [data-em-secondary-quality]").count(),0);
+ assert((await primary.textContent()).includes("原本・出典"));
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
