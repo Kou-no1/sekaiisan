@@ -108,3 +108,6 @@
 .em-display .em-gallery-tray,.em-display .em-gallery-bar,.em-display .em-gallery-secondary{display:none}
 .em-display .em-gallery-panels.is-paired{grid-template-columns:1fr}
 @media(max-width:760px){.em-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.em-gallery-tray{grid-template-columns:repeat(2,minmax(0,1fr))}.em-gallery-panels.is-paired{grid-template-columns:1fr}.em-gallery-primary,.em-gallery-secondary{padding:9px}.em-gallery-label strong{font-size:13px}.em-gallery-primary .em-tools button{min-height:44px}}
+
+/* v1.24: permanent source dimensions and local comparison preview. */
+.em-frame [data-em-original-size]{margin:8px 0 2px;font-weight:700;color:#d8eaf6;overflow-wrap:anywhere}.em-frame [data-em-display-size]{margin:2px 0 8px}.em-gallery-local-controls{margin:10px 0 14px}.em-gallery-local-controls input{max-width:100%;box-sizing:border-box}.em-gallery-local-controls [data-em-gallery-local-status]{overflow-wrap:anywhere}

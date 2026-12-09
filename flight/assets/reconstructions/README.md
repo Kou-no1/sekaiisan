@@ -22,3 +22,6 @@ GPT Imagesで1536×1024原本を生成、WebP（413592 bytes）に変換。予�
 
 ### v1.20.0 比較展示
 4地点に比較展示と、先生が自分の画像を端末内で一時表示する機能を追加。新しい歴史再現画は未制作・未登録。ギザの別配布WebPもGitHubには未配置。生成画と歴史資料を区別し、画像をアップロード・永続保存しない。
+
+## v1.24.0 追加構造イラスト
+`w-274-v124.webp`（1536×1024 / 863156 bytes）を新規制作・WebP変換済み。台帳 `w-274-v124.json`。GitHub本体未配置、専門監修前。ギザとマチュ・ピチュのWebPは別素材パックから各々 `node flight/install-reconstruction.cjs <path/to/元のファイル名.webp>` で検証して配置。2点とも厳密検証する `node flight/check-reconstruction.cjs --require-assets` を公開前に実行。端末内一時比較は未検証ラベルを表示し、写真OFF・退出・展示切替で解放する。

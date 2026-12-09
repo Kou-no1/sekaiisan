@@ -14,3 +14,6 @@
 | himeji | 石垣の細部 | 2448×3264 | そらみみ | CC by-sa/3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Stone_Wall_of_Himeji_Castle.jpg) |
 
 既存代表写真4点と既存歴史資料4点を併用。ギザのAI再現画は既存台帳の試作・GitHub未配置、その他3地点の生成画は未制作。教材用生成画は原本と区別し、配置・監修後に追加する。
+
+## v1.24.0 再照合・構造イラスト
+8写真のCommons原本ページ（検索結果含む）の著作者・撮影日・寸法・ライセンスを再確認。8件のMD5先頭2桁をファイル名から計算して一致を確認。外部配信の実画像取得は未確認。マチュ・ピチュのGPT Images製作済み試作を追加。原本1536×1024、WebP 863156 bytes、SHA-256 3fceb31f37f418d2a600ef73e1685a7471356602cbd102709ba659e87a2eac6f。出典はUNESCO https://whc.unesco.org/en/list/274/ 。石壁・段々の土地・排水技術は資料に基づく。図の断面、建物配置、植生は未監修の模式化。バイナリは別素材でGitHub未配置。
