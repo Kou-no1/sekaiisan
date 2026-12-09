@@ -226,3 +226,25 @@
 .ef-story-note strong{font-size:17px}.ef-story-note textarea{box-sizing:border-box;width:100%;min-width:0;resize:vertical;min-height:84px;background:#fff;color:#162b40;border:1px solid #a8c6df;border-radius:8px;padding:10px;font:inherit}
 .ef-story-note textarea:focus-visible{outline:3px solid #f3d49b;outline-offset:2px}
 #ef-root [data-ef="story-export"]{min-height:48px;width:100%;font-size:16px;background:#f1d6a0;color:#152b40}
+
+/* v1.19: theater phase cues and subtle atmospheric transitions. No simulated real footage. */
+.ef-theater-progress{border-top:1px solid #c9e1f052;margin-top:8px;padding-top:7px;display:grid;gap:5px;color:#f0f5fb}
+.ef-theater-progress[hidden],.ef-theater-sweep[hidden],.ef-theater-result[hidden]{display:none!important}
+.ef-theater-progress strong{font-size:13px;color:#ffe3ac;line-height:1.4}
+.ef-theater-progress span{font-size:11px;line-height:1.35}
+.ef-theater-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.ef-theater-steps i{height:4px;border-radius:3px;background:#adc6df55}.ef-theater-steps i.is-current{background:#f2d6a0}
+.ef-theater-sweep{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:linear-gradient(180deg,#142e48a0,transparent 36%,transparent 65%,#071c2cb0)}
+.ef-theater-active[data-theater-phase="depart"] .ef-theater-sweep{animation:ef-theater-depart 2.2s ease-out both}
+.ef-theater-active[data-theater-phase="approach"] .ef-theater-sweep{animation:ef-theater-approach 2s ease-out both}
+.ef-theater-active[data-theater-phase="cross"] .ef-cloud{animation:ef-theater-cloud 3.8s ease-in-out 1 both}
+@keyframes ef-theater-depart{from{opacity:.65}to{opacity:0}}
+@keyframes ef-theater-approach{from{opacity:.32}to{opacity:0}}
+@keyframes ef-theater-cloud{0%{opacity:0;transform:translateX(-8%) scale(1)}40%{opacity:.5}100%{opacity:0;transform:translateX(14%) scale(1.18)}}
+.ef-scene-paused .ef-theater-sweep,.ef-scene-paused .ef-cloud{animation-play-state:paused!important}
+.ef-theater-result{display:grid;gap:8px;border:1px solid #efcb8e;border-radius:14px;padding:16px;margin:15px 0;background:linear-gradient(135deg,#1a4560,#163044);color:#fff}
+.ef-theater-result strong{font-size:clamp(20px,3vw,27px);line-height:1.45}
+@media(max-width:600px){.ef-theater-progress{margin-top:5px;padding-top:4px;gap:3px}.ef-theater-progress strong{font-size:11px}.ef-theater-progress span{font-size:10px}}
+@media(max-height:500px) and (orientation:landscape){.ef-theater-progress span{display:none}.ef-theater-progress{padding-top:4px;margin-top:3px;gap:2px}}
+.ef-gentle .ef-theater-sweep{display:none!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){.ef-theater-sweep,.ef-theater-active .ef-cloud{animation:none!important;opacity:0!important}}
