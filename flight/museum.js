@@ -147,7 +147,7 @@
     const scroll=()=> $("[data-em-scroll]");
     let scaleLab=null,scaleActive=false,scaleFromKey=null,scaleFromTab="now";
     function counts(){return {observed:Object.values(records).filter(r=>r.observed).length,favorites:Object.values(records).filter(r=>r.favorite).length,keys:Object.keys(records).filter(k=>records[k].observed),scale:scaleLab?.stats()||null};}
-    function openScale(k=null){if(!scaleLab)return;releaseGalleryLocal();releaseFilm();releaseCompare();releaseAtlas();scaleFromKey=key;scaleFromTab=tab;scaleActive=true;loadId++;viewer=null;drag=null;display=false;sync();$("[data-em-list]").hidden=true;$("[data-em-detail]").hidden=true;$("[data-em-scale]").hidden=false;scaleLab.open(k);scroll().scrollTop=0;}
+    function openScale(k=null){if(!scaleLab)return;releaseGalleryLocal();releaseFilm();releaseCompare();releaseAtlas();scaleFromKey=key;scaleFromTab=tab;scaleActive=true;loadId++;viewer=null;drag=null;display=false;sync();$("[data-em-grid]").replaceChildren();$("[data-em-detail]").replaceChildren();$("[data-em-list]").hidden=true;$("[data-em-detail]").hidden=true;$("[data-em-scale]").hidden=false;scaleLab.open(k);scroll().scrollTop=0;}
     function backScale(){scaleActive=false;key=scaleFromKey;tab=scaleFromTab;render();scroll().scrollTop=0;focusHeading();}
 
     function persist(k,patch){
@@ -411,7 +411,7 @@
       const status=el("p","em-note",assetMessage||"この展示で読み込み済み："+verifiedArt.size+" / "+registered.length+" 枚。");status.dataset.emAssetStatus="";status.setAttribute("role","status");
       const clear=btn("一括表示を外す","asset-clear");clear.disabled=verifiedArt.size===0;panel.append(label,status,clear);
       input.addEventListener("change",async()=>{
-        const files=Array.from(input.files||[]);if(!files.length)return;
+        const files=Array.from(input.files||[]);input.value="";if(!files.length)return;
         if(files.length>registered.length){status.textContent="登録済みWebPを最大"+registered.length+"枚選んでください。";input.value="";return;}
         if(!globalThis.crypto?.subtle){status.textContent="この環境ではハッシュを確認できません。HTTPSで開くか、個別プレビューを使ってください。";return;}
         const request=++assetRequest;status.textContent="素材の照合中…";
@@ -530,7 +530,9 @@
       out.append(actions);sync();
     }
     function render(){
-      scaleActive=false;$("[data-em-scale]").hidden=true;sync();$("[data-em-list]").hidden=!!key;$("[data-em-detail]").hidden=!key;if(key)detail();else list();
+      scaleActive=false;$("[data-em-scale]").hidden=true;sync();$("[data-em-list]").hidden=!!key;$("[data-em-detail]").hidden=!key;
+      // Keep only the active view mounted. Hidden file inputs, old images and stale IDs must not survive navigation or image OFF.
+      if(key){$("[data-em-grid]").replaceChildren();detail();}else{list();$("[data-em-detail]").replaceChildren();}
     }
     function choose(k,t="now"){if(!byKey.has(k))return;releaseGalleryLocal();key=k;tab=t;galleryId="overview";galleryCompare=null;scale=1;high=false;display=false;render();scroll().scrollTop=0;focusHeading();}
     function open(k=null,t="now"){
