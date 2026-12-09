@@ -1,7 +1,7 @@
-/* Earth Museum 1.22.0 */
+/* Earth Museum 1.23.0 */
 (function(root){const m=(function museumModule(){
   "use strict";
-  const VERSION="1.22.0",STORAGE="sekaiisan-museum-v1";
+  const VERSION="1.23.0",STORAGE="sekaiisan-museum-v1";
   const DIMENSIONS=Object.freeze({"w-120":[5848,4387],"w-308":[6327,4200],"w-252":[4000,3000],fuji:[3245,1729],"w-438":[2304,1536],"w-668":[4328,2212],"w-86":[1833,1208],"w-75":[3264,2448],"w-274":[6048,3417],"w-303":[8832,4171],"w-154":[2272,1704],himeji:[8192,6144]});
   const ARCHIVES=Object.freeze({"w-86":[3432,2494],"w-668":[1390,1080],"w-274":[3072,1910],himeji:[2403,1631]});
   const GUIDES=Object.freeze({
@@ -22,7 +22,7 @@
   const fold=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･\-－]/g,"");
   function filterSites(sites,scenes,time,records,query,filter,films={}){
     const q=fold(query);
-    return sites.filter(s=>(!q||fold([s.name,s.country,s.en,s.reading].join(" ")).includes(q))&&(filter==="all"||filter==="photo"&&has(scenes,s.key)||filter==="film"&&has(films,s.key)||filter==="history"&&has(time,s.key)||filter==="favorite"&&records[s.key]?.favorite===true)).sort((a,b)=>Number(has(scenes,b.key))-Number(has(scenes,a.key))||a.name.localeCompare(b.name,"ja"));
+    return sites.filter(s=>(!q||fold([s.name,s.country,s.en,s.reading].join(" ")).includes(q))&&(filter==="all"||filter==="photo"&&has(scenes,s.key)||filter==="gallery"&&GALLERY_KEYS.includes(s.key)||filter==="film"&&has(films,s.key)||filter==="history"&&has(time,s.key)||filter==="favorite"&&records[s.key]?.favorite===true)).sort((a,b)=>Number(has(scenes,b.key))-Number(has(scenes,a.key))||a.name.localeCompare(b.name,"ja"));
   }
   function mediaFor(scenes,time,art,key,tab,enabled=true){
     if(!enabled)return null;
@@ -39,6 +39,23 @@
     if(!high)return m.src;
     return m.width>3840?m.src.replace("/1280px-","/3840px-"):"https://upload.wikimedia.org/wikipedia/commons/"+x[1]+"/"+x[2];
   }
+  // Commons source pages checked for subject, original dimensions and license. No edits to source photos.
+  const GALLERY_PHOTOS=Object.freeze([["w-86","pyramid-complex","三大ピラミッドの全景","遠景・周辺環境","The_Giza_pyramid_complex.jpg","5b","Mohamed abdelzaher","by-sa/4.0",15000,10000,"2022-03-23","三つの大きなピラミッドと周囲の地形の位置関係に注目。"],["w-86","great-pyramid","クフ王の大ピラミッド","建築の近景","Great_Pyramid_of_Giza_-_1.jpg","bc","Emőke Dénes","by-sa/4.0",4972,3315,"2018-04-17","斜面の輪郭と、現在見える石の表面を観察しよう。"],["w-668","western-causeway","西参道から見る主寺院","地上の視点","Angkor_Wat,_calzada_oeste.jpg","79","LBM1948","by-sa/4.0",4192,2648,"2014-12-09","参道の先にある建物の配置と塔の輪郭を探そう。"],["w-668","bas-relief","外回廊の浮き彫り","装飾・細部","The_outer_gallery_bas-relifs_-_Angkor_Wat_(6202404866).jpg","18","Jorge Láscar","by/2.0",4288,2848,"2011-01-11","石に刻まれた人物や模様を観察し、彫り方の違いを見つけよう。"],["w-274","terraces","斜面の段々畑","地形・農耕","Terraces_at_Machu_Picchu.jpg","d2","Gedankenstuecke","by-sa/4.0",4000,3000,"2025-11-14","段々の土地と石壁が斜面にどのように配置されているか見よう。"],["w-274","stone-walls","建物内部の石壁","石の細部","Machu_Picchu_Interior_stone_walls.jpg","db","CEllen","by-sa/4.0",1944,2592,"2011-07-19","石の形と石同士の境目を拡大し、組み合わせ方を観察しよう。"],["himeji","keep-wall","城壁と天守","地上の視点","Himeji_Castle_wall_and_keep_tower.jpg","65","Christophe95","by-sa/4.0",4032,3024,"2018-09-22","白い壁・屋根・天守と城壁の重なり方を比べよう。"],["himeji","stone-wall","石垣の細部","材料・細部","Stone_Wall_of_Himeji_Castle.jpg","77","そらみみ","by-sa/3.0",2448,3264,"2013-12-16","石の大きさや形、積み方に注目しよう。"]].map(([site,id,title,angle,file,hash,author,lic,width,height,date,prompt])=>{
+    const encoded=encodeURIComponent(file),dir=hash[0]+"/"+hash;
+    return Object.freeze({site,id,title,angle,file,author,license:"CC "+lic.replace("by-sa/","BY-SA ").replace("by/","BY "),licenseUrl:"https://creativecommons.org/licenses/"+lic+"/",source:"https://commons.wikimedia.org/wiki/File:"+encoded,src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/"+dir+"/"+encoded+"/1280px-"+encoded,original:"https://upload.wikimedia.org/wikipedia/commons/"+dir+"/"+encoded,width,height,date,prompt,category:"現代の記録写真｜"+angle,kind:"photo"});
+  }));
+  const GALLERY_KEYS=Object.freeze([...new Set(GALLERY_PHOTOS.map(m=>m.site))]);
+  function galleryEntries(scenes,time,art,key){
+    if(!GALLERY_KEYS.includes(key))return [];
+    const main=mediaFor(scenes,time,art,key,"now"),archive=mediaFor(scenes,time,art,key,"history"),generated=mediaFor(scenes,time,art,key,"art");
+    return [
+      ...(main?[{...main,id:"overview",angle:"代表写真",kind:"photo",prompt:"全体の形と周囲の地形を見て、別の角度の写真と比べよう。"}]:[]),
+      ...GALLERY_PHOTOS.filter(m=>m.site===key),
+      ...(archive?[{...archive,id:"archive",angle:"歴史資料",kind:"archive",prompt:"記録された年代と資料の種類を確認しよう。建造当時の姿そのものではありません。"}]:[]),
+      ...(generated?[{...generated,id:"reconstruction",angle:"AI再現画",kind:"art",prompt:generated.notes}]:[])
+    ];
+  }
+  function galleryChoice(entries,id){return entries.find(m=>m.id===id)||entries[0]||null;}
   function historyComparison(scenes,time,art,key,enabled=true){
     if(!has(time,key))return [];
     const t=time[key];
@@ -88,13 +105,13 @@
   }
   function mount(api){
     const sites=api.sites,scenes=api.scenes,time=api.time,art=api.art,films=api.films||{},byKey=new Map(sites.map(s=>[s.key,s]));
-    let records=readRecords(api.storage,sites),saved=true,active=false,key=null,tab="now",filter="photo",limit=24,scale=1,high=false,display=false,loadId=0,viewer=null,drag=null,priorFocus=null,filmSession=null,comparePreview=null,atlasSelection=[];
+    let records=readRecords(api.storage,sites),saved=true,active=false,key=null,tab="now",filter="photo",limit=24,scale=1,high=false,display=false,loadId=0,viewer=null,drag=null,priorFocus=null,filmSession=null,comparePreview=null,atlasSelection=[],galleryId="overview",galleryCompare=null;
     const dlg=document.createElement("dialog");
     dlg.id="ef-museum-dialog";dlg.setAttribute("aria-labelledby","ef-museum-title");
     dlg.innerHTML=`<div class="em-shell">
       <header class="em-nav"><div><span class="em-eyebrow">MANABITANE · EARTH MUSEUM</span><strong>世界遺産ミュージアム</strong></div><div class="em-nav-actions"><button type="button" data-em="park" aria-label="テーマパークの入口へ戻る">入口へ</button><button type="button" data-em="photo" aria-pressed="true">画像：ON</button><button type="button" data-em="close">とじる ×</button></div></header>
       <main class="em-scroll" data-em-scroll><section data-em-list><div class="em-hero"><span class="em-eyebrow">DISCOVER · OBSERVE · COLLECT</span><h2 id="ef-museum-title">世界を、もっと近くで。</h2><p>空の旅で出会った風景を、じっくり観察しよう。</p></div><div class="em-stats" data-em-stats></div><button type="button" class="em-expedition-banner" data-em="missions"><span><small>EARTH EXPEDITION</small><strong>地球探検ミッション</strong><span>これまでの学びを探検家ランクに</span></span><span aria-hidden="true">↗</span></button><button type="button" class="es-banner" data-em="scale"><span class="es-banner-label"><span class="em-eyebrow">EARTH SCALE LAB</span><strong>地球のものさし</strong><small>巨大建造物・高い山・大自然を比べよう</small></span><span aria-hidden="true">↗</span></button>
-      <div class="em-filters" role="group" aria-label="展示の種類"><button type="button" data-em="filter" data-key="photo">写真展示</button><button type="button" data-em="filter" data-key="atlas">高精細図鑑</button><button type="button" data-em="filter" data-key="film">実写映像</button><button type="button" data-em="filter" data-key="history">歴史資料</button><button type="button" data-em="filter" data-key="all">全遺産</button><button type="button" data-em="filter" data-key="favorite">お気に入り</button></div><label class="em-search">世界遺産・国名で探す<input type="search" data-em-search placeholder="例：富士山、ペルー" autocomplete="off"></label><p data-em-result role="status" class="em-note"></p><section data-em-atlas hidden></section><div class="em-grid" data-em-grid></div><div class="em-actions"><button type="button" data-em="more">もっと見る</button><button type="button" data-em="export">観察メモを書き出す</button></div></section><section data-em-detail hidden></section><section data-em-scale hidden></section></main></div>`;
+      <div class="em-filters" role="group" aria-label="展示の種類"><button type="button" data-em="filter" data-key="photo">写真展示</button><button type="button" data-em="filter" data-key="atlas">高精細図鑑</button><button type="button" data-em="filter" data-key="gallery">多角度展示</button><button type="button" data-em="filter" data-key="film">実写映像</button><button type="button" data-em="filter" data-key="history">歴史資料</button><button type="button" data-em="filter" data-key="all">全遺産</button><button type="button" data-em="filter" data-key="favorite">お気に入り</button></div><label class="em-search">世界遺産・国名で探す<input type="search" data-em-search placeholder="例：富士山、ペルー" autocomplete="off"></label><p data-em-result role="status" class="em-note"></p><section data-em-atlas hidden></section><div class="em-grid" data-em-grid></div><div class="em-actions"><button type="button" data-em="more">もっと見る</button><button type="button" data-em="export">観察メモを書き出す</button></div></section><section data-em-detail hidden></section><section data-em-scale hidden></section></main></div>`;
     // Attach inside the fullscreen element when a tour is fullscreen; otherwise use the document.
     document.body.append(dlg);
     const $=s=>dlg.querySelector(s),$$=s=>[...dlg.querySelectorAll(s)];
@@ -127,6 +144,7 @@
       $("[data-em-result]").textContent=rows.length.toLocaleString("ja-JP")+" 件"+(saved?"":" ｜ 記録を保存できない端末です");
       grid.replaceChildren();
       if(filter==="atlas")renderAtlas();
+      if(filter==="gallery"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","HERITAGE DEEP GALLERY"),el("strong","","ひとつの遺産を、いろんな角度から。"),el("p","","4つの特別展示。全景・建築・細部の実写写真、歴史資料、登録済み再現画を切り替え、拡大や比較をしよう。"));grid.append(lead);}
       if(filter==="history"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","TIME TRAVEL THEATER"),el("strong","","時代をこえて、歴史の手がかりを探そう"),el("p","","4つの遺産の現在・昔の記録・建造された時代を比較しよう。地球儀を読み込まなくても楽しめます。"));grid.append(lead);}
       for(const s of rows.slice(0,limit)){
         const b=btn("",filter==="atlas"?"atlas-toggle":"card",s.key);b.className="em-card";
@@ -135,6 +153,7 @@
         if(m&&imageUrl(m)){const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>pic.replaceChildren(el("span","",kind));img.src=window.EarthQuality?.galleryUrl(imageUrl(m),330)||imageUrl(m);img.srcset=window.EarthQuality?.cardSources(imageUrl(m))||"";img.sizes="(max-width:740px) 50vw, 360px";pic.append(img);}else pic.append(el("span","",kind));
         const body=el("div","em-card-body");body.append(el("span","em-eyebrow",has(films,s.key)?"写真・実写映像":has(scenes,s.key)?has(time,s.key)?"写真・歴史資料":"写真展示":"基本情報"),el("strong","",s.name),el("span","em-note",s.country));
         if(filter==="atlas"){const selected=atlasSelection.includes(s.key),d=DIMENSIONS[s.key];b.setAttribute("aria-pressed",String(selected));b.disabled=!d||!selected&&atlasSelection.length>=2;body.append(el("span","em-atlas-size",d?d[0].toLocaleString("ja-JP")+" × "+d[1].toLocaleString("ja-JP")+" px（原画像）":"原画像サイズ未確認"),el("span","em-atlas-cta",selected?"✓ 選択中（外す）":"＋ 比較する遺産に選ぶ"));}
+        if(filter==="gallery")body.append(el("span","em-history-era",galleryEntries(scenes,time,art,s.key).filter(m=>m.kind==="photo").length+"枚の実写写真＋歴史資料"),el("span","em-history-cta","多角度ギャラリーへ →"));
         if(filter==="history"&&time[s.key])body.append(el("span","em-history-era",time[s.key].era+" → "+time[s.key].archive.date+" → 現在"),el("span","em-history-cta","時代をくらべる →"));
         const r=records[s.key],marks=[r?.favorite?"★ お気に入り":"",r?.observed?"✓ 観察済み":""].filter(Boolean).join(" ");
         if(marks)body.append(el("span","em-marks",marks));
@@ -329,15 +348,59 @@
       }
       out.append(intro);
     }
+    function renderGallery(out,site){
+      const entries=galleryEntries(scenes,time,art,site.key),main=galleryChoice(entries,galleryId);
+      if(!main)return;
+      galleryId=main.id;
+      if(galleryCompare===main.id||!entries.some(m=>m.id===galleryCompare))galleryCompare=null;
+      const section=el("section","em-deep-gallery");section.dataset.emDeepGallery="";
+      section.append(el("span","em-eyebrow","HERITAGE DEEP GALLERY"),el("h3","","写真と資料で、ひとつの遺産を深く知る"),el("p","em-note","別々の視点や時代の画像です。実写・歴史資料・AI再現画は区別して表示します。"));
+      const tray=el("div","em-gallery-tray");tray.setAttribute("role","group");tray.setAttribute("aria-label","見たい写真・資料");
+      for(const m of entries){
+        const b=btn("","gallery-select",m.id);b.setAttribute("aria-pressed",String(main.id===m.id));b.className="em-gallery-card";
+        const thumb=el("div","em-gallery-thumb");
+        if(api.photos()&&imageUrl(m)&&!m.generated){
+          const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>thumb.replaceChildren(el("span","",m.angle));img.src=window.EarthQuality?.galleryUrl(imageUrl(m),330)||imageUrl(m);thumb.append(img);
+        }else thumb.append(el("span","",m.generated?"AI・試作":m.angle));
+        const kind=m.kind==="art"?"AI再現画・実写ではない":m.kind==="archive"?"歴史資料":"実写";
+        const label=el("span","em-gallery-label");label.append(el("small","",kind+"｜"+m.angle),el("strong","",m.title||m.angle));b.append(thumb,label);tray.append(b);
+      }
+      section.append(tray);
+      if(!entries.some(m=>m.kind==="art"))section.append(el("p","em-note","この遺産の生成再現画・構造イラストは未制作です。現在の写真と実在の歴史資料を展示しています。"));
+      const bar=el("div","em-gallery-bar");bar.append(el("strong","","比較する資料を選ぶ（任意）"));
+      const choices=el("div","em-gallery-compare-choices");choices.setAttribute("role","group");choices.setAttribute("aria-label","比較する写真・資料");
+      const off=btn("比較なし","gallery-compare","none");off.setAttribute("aria-pressed",String(!galleryCompare));choices.append(off);
+      for(const m of entries.filter(m=>m.id!==main.id)){const b=btn(m.angle,"gallery-compare",m.id);b.setAttribute("aria-pressed",String(galleryCompare===m.id));choices.append(b);}
+      bar.append(choices);section.append(bar);
+      const panels=el("div","em-gallery-panels"+(galleryCompare?" is-paired":"")),primary=el("article","em-gallery-primary");primary.dataset.emGalleryPrimary=main.id;
+      primary.append(el("p","em-tag",main.category),el("h3","",main.title||main.angle));
+      if(main.date)primary.append(el("p","em-note","撮影・記録： "+main.date));
+      panels.append(primary);section.append(panels);out.append(section);
+      if(api.photos()&&imageUrl(main)){buildViewer(primary,main,site);}else primary.append(el("p","em-note","画像OFF。解説と出典を使って観察できます。"));
+      primary.append(el("p","em-question",main.prompt));
+      if(main.kind==="art")primary.append(el("p","em-uncertain","生成イラストは史料そのものではありません。未配置・監修前の試作素材です。"));
+      const secondary=entries.find(m=>m.id===galleryCompare);
+      if(secondary){
+        const card=el("article","em-gallery-secondary");card.dataset.emGallerySecondary=secondary.id;card.append(el("p","em-tag",secondary.category),el("h3","",secondary.title||secondary.angle));
+        if(secondary.date)card.append(el("p","em-note","撮影・記録： "+secondary.date));
+        if(api.photos()&&imageUrl(secondary)){const frame=el("div","em-gallery-secondary-image"),img=el("img","");img.alt=secondary.alt||secondary.title;img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>frame.replaceChildren(el("p","em-note",secondary.generated?"再現画はまだ配置されていません。":"画像を取得できませんでした。"));frame.append(img);card.append(frame);img.src=imageUrl(secondary);}else card.append(el("p","em-note","画像OFF。解説で比較できます。"));
+        const credit=el("div","em-credit");
+        if(secondary.generated)credit.append(el("strong","",secondary.credit),el("p","",secondary.notes),link("歴史資料の参考",secondary.reference));
+        else credit.append(document.createTextNode(secondary.author+" · "),link(secondary.license,secondary.licenseUrl),document.createTextNode(" · "),link("原本・出典",secondary.source),el("p","em-note","原画像 "+secondary.width.toLocaleString("ja-JP")+" × "+secondary.height.toLocaleString("ja-JP")+" px"));
+        card.append(credit,el("p","em-question",secondary.prompt),btn("こちらを大きく見る →","gallery-select",secondary.id));panels.append(card);
+      }
+      section.append(el("p","em-note","比較画像の縮尺・角度は一致しません。原画像の解像度は出典の記録、表示サイズは読み込んだ画像の実測値です。"));
+    }
     function detail(){
       const s=byKey.get(key);if(!s)return;const out=$("[data-em-detail]"),r=records[key]||{},t=time[key],g=guide(s,api.guide(s));
       releaseFilm();releaseCompare();releaseAtlas();loadId++;viewer=null;drag=null;out.replaceChildren();
       const top=el("div","em-actions");top.append(btn("← 展示一覧","list"),btn(r.favorite?"★ お気に入り解除":"☆ お気に入り","favorite"));out.append(top);
       const heading=el("div","em-detail-heading");heading.append(el("span","em-eyebrow",s.type==="n"?"NATURAL HERITAGE":s.type==="m"?"MIXED HERITAGE":"CULTURAL HERITAGE"),el("h2","",s.name),el("p","em-note",s.country+(Number.isInteger(s.year)?" · "+s.year+"年登録":"")));out.append(heading);
-      const tabs=el("div","em-tabs"),options=[["now","現代の写真",has(scenes,key)],["film","実写映像",has(films,key)],["history","歴史資料",has(time,key)],["compare","時代をくらべる",has(time,key)],["art","AI再現画",has(art,key)],["guide","解説",true]].filter(v=>v[2]);
+      const tabs=el("div","em-tabs"),options=[["gallery","多角度ギャラリー",GALLERY_KEYS.includes(key)],["now","現代の写真",has(scenes,key)],["film","実写映像",has(films,key)],["history","歴史資料",has(time,key)],["compare","時代をくらべる",has(time,key)],["art","AI再現画",has(art,key)],["guide","解説",true]].filter(v=>v[2]);
       if(!options.some(v=>v[0]===tab))tab=options[0][0];
       for(const [k,name] of options){const b=btn(name,"tab",k);b.setAttribute("aria-pressed",String(k===tab));tabs.append(b);}out.append(tabs);
-      if(tab==="compare"&&t){addComparison(out,s,t);}
+      if(tab==="gallery"){renderGallery(out,s);}
+      else if(tab==="compare"&&t){addComparison(out,s,t);}
       else if(tab==="film"){
         if(api.photos()&&has(films,key)){out.append(el("p","em-tag",films[key].kind));buildFilm(out,s,films[key]);}else out.append(el("p","em-note","画像がOFFです。映像は読み込みません。上のボタンで表示を選べます。"));
       }else if(tab!=="guide"){
@@ -360,12 +423,12 @@
     function render(){
       scaleActive=false;$("[data-em-scale]").hidden=true;sync();$("[data-em-list]").hidden=!!key;$("[data-em-detail]").hidden=!key;if(key)detail();else list();
     }
-    function choose(k,t="now"){if(!byKey.has(k))return;key=k;tab=t;scale=1;high=false;display=false;render();scroll().scrollTop=0;focusHeading();}
+    function choose(k,t="now"){if(!byKey.has(k))return;key=k;tab=t;galleryId="overview";galleryCompare=null;scale=1;high=false;display=false;render();scroll().scrollTop=0;focusHeading();}
     function open(k=null,t="now"){
-      if(active){if(k)choose(k,t);else if(t==="film"||t==="compare"||t==="atlas"){key=null;filter=t==="film"?"film":t==="atlas"?"atlas":"history";limit=24;$("[data-em-search]").value="";render();scroll().scrollTop=0;focusHeading();}return true;}
+      if(active){if(k)choose(k,t);else if(t==="film"||t==="compare"||t==="atlas"||t==="gallery"){key=null;filter=t==="film"?"film":t==="atlas"?"atlas":t==="gallery"?"gallery":"history";limit=24;$("[data-em-search]").value="";render();scroll().scrollTop=0;focusHeading();}return true;}
       if(typeof dlg.showModal!=="function")return false;
       scaleActive=false;
-      active=true;priorFocus=document.activeElement;key=byKey.has(k)?k:null;tab=t;filter=t==="film"?"film":t==="compare"?"history":t==="atlas"?"atlas":"photo";atlasSelection=[];limit=24;scale=1;high=false;display=false;$("[data-em-search]").value="";
+      active=true;priorFocus=document.activeElement;key=byKey.has(k)?k:null;tab=t;filter=t==="film"?"film":t==="compare"?"history":t==="atlas"?"atlas":t==="gallery"?"gallery":"photo";atlasSelection=[];galleryId="overview";galleryCompare=null;limit=24;scale=1;high=false;display=false;$("[data-em-search]").value="";
       const host=document.fullscreenElement||document.body;if(dlg.parentNode!==host)host.append(dlg);
       try{dlg.showModal();}catch(e){active=false;if(dlg.parentNode!==document.body)document.body.append(dlg);return false;}
       render();scroll().scrollTop=0;focusHeading();return true;
@@ -385,18 +448,20 @@
         case "scale":openScale(k||null);break;
         case "missions":api.openMissions?.();break;
         case "photo":api.setPhotos(!api.photos());scale=1;high=false;if(scaleActive)sync();else render();break;
-        case "filter":if(["photo","atlas","film","history","all","favorite"].includes(k)){filter=k;limit=24;list();}break;
+        case "filter":if(["photo","atlas","gallery","film","history","all","favorite"].includes(k)){filter=k;limit=24;list();}break;
         case "atlas-toggle":if(filter==="atlas"&&!key){atlasSelection=toggleAtlas(atlasSelection,k,sites,scenes);list();atlasFocus(k);}break;
         case "atlas-preset":if(filter==="atlas"&&!key){const t=ATLAS_PAIRS.find(t=>t.id===k);if(t){atlasSelection=atlasKeys(t.keys,sites,scenes);list();atlasFocus();}}break;
         case "atlas-clear":if(filter==="atlas"&&!key){atlasSelection=[];list();atlasFocus();}break;
         case "atlas-detail":if(filter==="atlas"&&!key&&atlasSelection.includes(k))choose(k,"now");break;
         case "more":limit+=24;list();break;
-        case "card":choose(k,filter==="history"?"compare":filter==="film"?"film":"now");break;
+        case "card":choose(k,filter==="gallery"?"gallery":filter==="history"?"compare":filter==="film"?"film":"now");break;
+        case "gallery-select":if(tab==="gallery"&&galleryEntries(scenes,time,art,key).some(m=>m.id===k)){const prev=galleryId;if(galleryCompare===k)galleryCompare=prev;galleryId=k;scale=1;high=false;detail();$(`[data-em="gallery-select"][data-key="${k}"]`)?.focus({preventScroll:true});}break;
+        case "gallery-compare":if(tab==="gallery"&&(k==="none"||k!==galleryId&&galleryEntries(scenes,time,art,key).some(m=>m.id===k))){galleryCompare=k==="none"?null:k;detail();$(`[data-em="gallery-compare"][data-key="${k}"]`)?.focus({preventScroll:true});}break;
         case "list":key=null;display=false;render();scroll().scrollTop=0;focusHeading();break;
         case "film-quality":setFilmQuality(k);break;
         case "film-play":startFilm();break;
         case "film-stop":if(filmSession){detachFilmPlayer(filmSession);filmSession.status.textContent="映像を閉じました。写真や解説で観察できます。";filmSession.play.focus({preventScroll:true});}break;
-        case "tab":if(["now","film","history","compare","art","guide"].includes(k)){tab=k;scale=1;high=false;detail();$('[data-em="tab"][data-key="'+k+'"]')?.focus({preventScroll:true});}break;
+        case "tab":if(["gallery","now","film","history","compare","art","guide"].includes(k)){tab=k;scale=1;high=false;detail();$('[data-em="tab"][data-key="'+k+'"]')?.focus({preventScroll:true});}break;
         case "zoom":if(viewer){scale=zoomStep(scale,Number(k));resize(true);}break;
         case "reset":scale=1;resize();break;
         case "high":high=!high;detail();$('[data-em="high"]')?.focus({preventScroll:true});break;
@@ -422,5 +487,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GALLERY_PHOTOS,GALLERY_KEYS,galleryEntries,galleryChoice,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);

@@ -1,0 +1,16 @@
+# 多角度・超精細ギャラリー 素材台帳（v1.23.0）
+
+2026-12-09: Commons原本ページの被写体・寸法・撮影日・著作者・ライセンスを照合。標準画像と最大3840px幅の表示URLはCommonsのファイル名・MD5パス規則で構成。外部配信の実取得・見た目の選定は実機検証工程。画像の改変・生成はなし。個別の出典・ライセンスをアプリに表示。原本の再配布・商品化は個別のライセンスに従う。
+
+| 地点 | 素材 | 原画像 | 著作者 | ライセンス | 原本 |
+|---|---|---:|---|---|---|
+| w-86 | 三大ピラミッドの全景 | 15000×10000 | Mohamed abdelzaher | CC by-sa/4.0 | [Commons](https://commons.wikimedia.org/wiki/File:The_Giza_pyramid_complex.jpg) |
+| w-86 | クフ王の大ピラミッド | 4972×3315 | Emőke Dénes | CC by-sa/4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Great_Pyramid_of_Giza_-_1.jpg) |
+| w-668 | 西参道から見る主寺院 | 4192×2648 | LBM1948 | CC by-sa/4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Angkor_Wat%2C_calzada_oeste.jpg) |
+| w-668 | 外回廊の浮き彫り | 4288×2848 | Jorge Láscar | CC by/2.0 | [Commons](https://commons.wikimedia.org/wiki/File:The_outer_gallery_bas-relifs_-_Angkor_Wat_(6202404866).jpg) |
+| w-274 | 斜面の段々畑 | 4000×3000 | Gedankenstuecke | CC by-sa/4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Terraces_at_Machu_Picchu.jpg) |
+| w-274 | 建物内部の石壁 | 1944×2592 | CEllen | CC by-sa/4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Machu_Picchu_Interior_stone_walls.jpg) |
+| himeji | 城壁と天守 | 4032×3024 | Christophe95 | CC by-sa/4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Himeji_Castle_wall_and_keep_tower.jpg) |
+| himeji | 石垣の細部 | 2448×3264 | そらみみ | CC by-sa/3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Stone_Wall_of_Himeji_Castle.jpg) |
+
+既存代表写真4点と既存歴史資料4点を併用。ギザのAI再現画は既存台帳の試作・GitHub未配置、その他3地点の生成画は未制作。教材用生成画は原本と区別し、配置・監修後に追加する。
