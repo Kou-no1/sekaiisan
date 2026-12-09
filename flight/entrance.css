@@ -88,3 +88,5 @@
 @media(max-width:760px){#ef-entrance-dialog .ee-film-gallery-entry{grid-column:1/-1}}
 
 @media(max-width:760px){#ef-entrance-dialog .ee-history-gallery-entry{grid-column:1/-1}}
+
+@media(max-width:760px){#ef-entrance-dialog .ee-atlas-entry{grid-column:1/-1}}

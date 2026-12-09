@@ -60,3 +60,23 @@
 .em-evidence-options{display:grid;gap:8px}.em-evidence-options button{min-height:56px!important;text-align:left;font-size:16px!important}
 .em-local-preview{border:1px solid #9fbed579;border-radius:12px;padding:13px;margin:14px 0;background:#162f46}.em-local-preview summary{cursor:pointer;min-height:48px;font-weight:700;line-height:1.6}
 @media(max-width:760px){.em-compare-grid{grid-template-columns:1fr}.em-compare-card h3{font-size:19px}.em-compare-card{padding:12px}}
+
+/* v1.21: two-site high-resolution observation lab, independent of WebGL */
+.em-filters{grid-template-columns:repeat(6,minmax(0,1fr))}
+[data-em-atlas][hidden]{display:none!important}
+[data-em-atlas]{background:#143347;border:1px solid #b9d4e67d;border-radius:16px;padding:16px;margin:14px 0 20px}
+.em-atlas-title{font-size:clamp(22px,4vw,32px);line-height:1.35;margin:8px 0;color:#fff}
+.em-atlas-heading{font-size:18px;margin:18px 0 4px;color:#ffe1a6}
+.em-atlas-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#ef-museum-dialog .em-atlas-presets button{min-height:56px;font-size:15px;text-align:left;overflow-wrap:anywhere}
+.em-atlas-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.em-atlas-pane{display:flex;flex-direction:column;gap:9px;min-width:0;background:#0b2236;border:1px solid #b7cde27a;border-radius:12px;padding:12px;overflow-wrap:anywhere}
+.em-atlas-pane h3{font-size:21px;color:#fff;margin:0;line-height:1.35}
+.em-atlas-pane p{margin:0;line-height:1.65}.em-atlas-image{background:#071522;min-height:120px;max-height:48vh;overflow:auto;border-radius:10px;overscroll-behavior:contain}
+.em-atlas-image img{display:block;width:100%;height:auto;max-width:none!important}.em-atlas-image img[hidden]{display:none!important}.em-atlas-image.is-zoomed img{width:200%;max-width:none!important}
+.em-atlas-image>p{padding:12px}.em-atlas-tools{display:flex;flex-wrap:wrap;gap:8px}
+#ef-museum-dialog .em-atlas-tools button{min-height:48px;flex:1 1 120px}
+.em-atlas-cta{font-size:15px;color:#ffe3a8;font-weight:800}.em-atlas-size{font-size:12px;color:#d6eaf7}
+#ef-museum-dialog [data-em="atlas-toggle"][aria-pressed="true"]{border:3px solid #eccc89;background:#1c4259;color:#fff}
+#ef-museum-dialog [data-em="atlas-toggle"]:disabled{opacity:.7}
+@media(max-width:760px){.em-filters,.em-atlas-presets{grid-template-columns:repeat(2,minmax(0,1fr))}.em-atlas-panes{grid-template-columns:1fr}[data-em-atlas]{padding:12px}.em-atlas-image{max-height:44vh}.em-atlas-pane h3{font-size:19px}}

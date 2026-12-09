@@ -1,8 +1,8 @@
-/* Earth Flight 1.20.0 — original Manabitane experience. */
+/* Earth Flight 1.21.0 — original Manabitane experience. */
 (function(root){
   const lib=(function flightModule(){
   "use strict";
-  const VERSION="1.20.0";
+  const VERSION="1.21.0";
   // Pilot distances describe the representative heritage point, not the whole protected area.
   const PILOT_EARTH_KM=6371;
   const radians=n=>n*Math.PI/180,degrees=n=>n*180/Math.PI;
@@ -1280,6 +1280,7 @@
           if(id==="museum"){if(!museum)return false;openExhibit();return museum.active();}
           if(id==="film-gallery"){if(!museum||!cinemaLib?.KEYS?.length)return false;openExhibit(null,"film");return museum.active();}
           if(id==="history-gallery"){if(!museum)return false;openExhibit(null,"compare");return museum.active();}
+          if(id==="atlas"){if(!museum)return false;openExhibit(null,"atlas");return museum.active();}
           if(id==="scale"){if(!museum||!window.EarthScale)return false;openExhibit();if(!museum.active())return false;museum.openScale();return true;}
           if(id==="expedition"){if(!expedition)return false;openExpedition();return expedition.active();}
           if(!api.getMap())return false;
