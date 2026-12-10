@@ -220,6 +220,31 @@ test("flight theater arrival jumps only to current scenery and does not award a 
  }finally{await x.close();}});
 
 
+
+test("park map reflects existing passport and museum stamps without duplicating discoveries",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page;
+ await p.addInitScript(()=>{localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:"2026-12-10T00:00:00Z"},"w-303":{date:"2026-12-10T00:00:00Z"}},completed:{}}));localStorage.setItem("sekaiisan-museum-v1",JSON.stringify({fuji:{observed:"2026-12-10T00:00:00Z"},himeji:{observed:"2026-12-10T00:00:00Z"}}));});
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const map=p.locator(ee+" .ee-park-map");
+ assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-park-map-title");
+ assert.equal(await map.locator('[data-ee="park-zone"]').count(),3);
+ assert.equal(await map.locator('[data-ee="park-area"]').count(),4);
+ assert.deepEqual(await map.locator(".ee-park-meter strong").allTextContents(),["3 / 12","2 / 12","2 / 12"]);
+ assert.equal(await map.locator("progress").count(),3);
+ assert(await map.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ assert((await map.locator('[data-ee="park-next"]').textContent()).includes("巨大な岩壁の谷"));
+ await map.locator('[data-ee="park-zone"][data-zone="observe"]').click();assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-zone-observe");
+ await map.locator('[data-ee="park-area"][data-key="mountain"]').click();
+ const panel=p.locator(ee+" [data-ee-scenic]");await panel.waitFor({state:"visible"});assert.equal(await map.isVisible(),false);
+ assert.equal(await panel.locator("[data-scenic-key]").count(),3);
+ assert((await panel.locator('[data-scenic-key="fuji"] [data-ee-scenic-record]').textContent()).includes("✓ 飛行観賞済み ｜ ✓ 展示観察済み"));
+ assert((await panel.locator('[data-scenic-key="w-308"] [data-ee-scenic-record]').textContent()).includes("飛行未観賞 ｜ 展示未観察"));
+ await panel.locator('[data-ee="attractions-back"]').click();
+ const before=await p.evaluate(()=>[localStorage.getItem("sekaiisan-earth-flight-v1"),localStorage.getItem("sekaiisan-museum-v1")]);
+ await map.locator('[data-ee="park-next"]').click();await visible(p,em+"[open]");assert((await p.locator(em+" [data-em-film-status]").textContent()).includes("再生"));
+ assert.deepEqual(await p.evaluate(()=>[localStorage.getItem("sekaiisan-earth-flight-v1"),localStorage.getItem("sekaiisan-museum-v1")]),before);
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("scenic attraction directory filters twelve locations and opens a matching exhibit without WebGL",async()=>{const x=await newPage(390,844,{images:true});try{
  const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="attractions-open"]').click();
  const panel=p.locator(ee+" [data-ee-scenic]");await panel.waitFor({state:"visible"});
