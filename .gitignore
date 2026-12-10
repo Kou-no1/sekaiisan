@@ -1,0 +1,3 @@
+# Unreviewed local-only geology artwork; never publish with the application.
+/.geology-preview/
+/.geology-preview-install-*/
