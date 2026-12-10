@@ -297,3 +297,9 @@ test("geology inquiry provides three evidence stages and valid comparison pairs 
  for(const key of m.GEOLOGY_KEYS){const mission=m.geologyMission(key);assert(m.geologyComparison(key,...mission.pair));assert.deepEqual(mission.tasks.map(t=>t[0]),["観察","しくみ","資料の限界"]);mission.tasks.forEach((task,i)=>{assert.equal(task[2].length,3);assert.equal(new Set(task[2]).size,3);for(let j=0;j<3;j++){const result=m.geologyMissionCheck(key,i,j);assert.equal(result.correct,j===task[3]);assert(result.explanation.length>0);}for(const invalid of [-1,3,NaN,null,"0",1.5])assert.equal(m.geologyMissionCheck(key,i,invalid),null);});assert.equal(m.geologyMissionCheck(key,3,0),null);}
  assert.equal(m.geologyMission("constructor"),null);assert.equal(m.geologyMission("himeji"),null);assert.equal(m.geologyMissionCheck("himeji",0,0),null);
 });
+
+
+test("geology theater chapters are ordered explanatory scenes without numeric time estimates",()=>{
+ for(const key of m.GEOLOGY_KEYS){const g=m.geologyFor(key),titles=new Set();for(let i=0;i<4;i++){const c=m.geologyChapter(key,i);assert.equal(c.number,i+1);assert.equal(c.total,4);assert.equal(c.last,i===3);assert.equal(c.observation,g.steps[i][2]);assert(c.title.length>0);titles.add(c.title);}assert.equal(titles.size,4);for(const bad of [-1,4,NaN,null,"0",1.5])assert.equal(m.geologyChapter(key,bad),null);}
+ assert.equal(m.geologyChapter("constructor",0),null);assert.equal(m.geologyChapter("himeji",0),null);
+});

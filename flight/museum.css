@@ -239,3 +239,25 @@
 #ef-museum-dialog .em-geology-mission button{min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 #ef-museum-dialog .em-geology-mission-options button{text-align:left}
 #ef-museum-dialog .em-geology-mission-options button[aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+
+/* Formation theater: focus on one full artwork with readable chapter captions. */
+.em-geology-screen{min-width:0;overflow-wrap:anywhere}
+.em-geology-theater-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px;border:1px solid #b9cfdf80;border-radius:12px;background:#102a40}
+.em-geology-theater-title{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 160px}
+.em-geology-theater-title strong{font-size:clamp(18px,3vw,26px);color:#ffe4b1}
+#ef-museum-dialog [data-em-geology-theater-toggle],#ef-museum-dialog [data-em-geology-theater-continue]{min-height:48px;white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.em-geology-screen.is-theater{padding:clamp(8px,2vw,20px);border:1px solid #e1cb956b;border-radius:18px;background:radial-gradient(ellipse at top,#18364c,#071421 70%)}
+.em-geology-chapter{display:grid;gap:8px;padding:14px 6px 4px;min-width:0}
+.em-geology-chapter strong{font-size:clamp(18px,3vw,27px);line-height:1.45;color:#fff1d1}
+.em-geology-chapter progress{width:100%;height:12px;accent-color:#e8cd97}
+.em-geology-chapter p{margin:0}
+.em-geology-screen.is-theater .em-geology-art{padding:6px;background:#081421;border-color:#e1cb955c}
+.em-geology-screen.is-theater .em-geology-art-frame:not(.is-zoomed){max-height:none;min-height:90px;background:#050d17}
+.em-geology-screen.is-theater .em-geology-art-frame:not(.is-zoomed) img{width:100%;height:auto;max-height:min(68vh,780px)!important;object-fit:contain}
+.em-geology-screen.is-theater .em-geology-art-frame.is-zoomed{max-height:68vh}
+.em-geology-screen.is-theater .em-geology-stage{background:#102c40;padding:clamp(12px,2vw,24px)}
+.em-geology-screen.is-theater .em-geology-stage h4{font-size:clamp(20px,3vw,29px)}
+.em-geology-screen.is-theater .em-geology-stage>p:not(.em-question){font-size:clamp(16px,2vw,22px)}
+#ef-museum-dialog .em-geology-stage-actions button{flex:1 1 100px;min-height:48px}
+#ef-museum-dialog [data-em-geology-theater-continue]{width:100%;margin:8px 0 2px}
+@media(max-width:620px){.em-geology-screen.is-theater .em-geology-art-frame:not(.is-zoomed) img{max-height:50vh!important}.em-geology-screen.is-theater .em-geology-art-frame.is-zoomed{max-height:50vh}.em-geology-theater-header button{flex:1 1 140px}}

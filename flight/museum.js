@@ -56,6 +56,18 @@
     return {a,b,before:g.steps[a],after:g.steps[b],question:GEOLOGY_COMPARE_QUESTIONS[key][index]};
   }
 
+  // Chapter labels refer to simplified formation scenes, not equally spaced dates.
+  const GEOLOGY_CHAPTERS=Object.freeze({
+    fuji:Object.freeze(["古い火山の記録","噴出物が積み重なる","山腹の火口と降灰","火山活動と侵食が残した姿"]),
+    "w-75":Object.freeze(["岩に刻まれた古い記録","大地が高い台地になる","川が谷を深く刻む","風化と侵食が谷を広げる"]),
+    "w-308":Object.freeze(["地下でゆっくり岩ができる","川が山地を削る","氷河が谷底と側面を削る","氷河の後退後に残った地形"])
+  });
+  function geologyChapter(key,stage){
+    const g=geologyFor(key);
+    if(!g||!has(GEOLOGY_CHAPTERS,key)||!Number.isInteger(stage)||stage<0||stage>=g.steps.length)return null;
+    return {number:stage+1,total:g.steps.length,title:GEOLOGY_CHAPTERS[key][stage],observation:g.steps[stage][2],last:stage===g.steps.length-1};
+  }
+
   // Evidence-based practice, separate from the existing quiz and persistent passport.
   const GEOLOGY_MISSIONS=Object.freeze({
   "fuji": {
@@ -901,6 +913,7 @@
       section.append(el("span","em-eyebrow","EARTH GEOLOGY LAB"),el("h3","",g.theme),el("p","",g.intro),el("p","em-note","写真は現在の記録。以下は形成過程を簡略化した説明で、実測断面図・過去の撮影画像・防災予測ではありません。"));
       const nav=el("div","em-geology-steps");nav.setAttribute("role","group");nav.setAttribute("aria-label","地形ができるまでの段階");
       const panel=el("div","em-geology-stage");panel.dataset.emGeologyStage="";panel.setAttribute("role","status");
+      const screen=el("section","em-geology-screen");screen.dataset.emGeologyScreen="";screen.setAttribute("aria-label","地形形成シアター");
       const artHost=el("section","em-geology-art");artHost.dataset.emGeologyArt="";
       const compareHost=el("section","em-geology-comparison");compareHost.dataset.emGeologyComparison="";
       const draftHost=el("section","em-geology-draft-pack");draftHost.dataset.emGeologyDraftPack="";
@@ -994,9 +1007,37 @@
         compareContent.append(pairButtons,views,sideControls,el("p","em-note","同じ大きさで表示しても、同じ視点・縮尺の復元ではありません。輪郭を重ねたり、長さを測ったりせず、形やしくみの違いを観察しよう。"),panes,question,el("p","em-note","資料で確かめられたことと、説明から考えたことを分けて観察メモに書いてみよう。"));updateView();
       }
       const previous=el("button","","← 前へ"),next=el("button","","次へ →");previous.type=next.type="button";previous.dataset.emGeologyPrev="";next.dataset.emGeologyNext="";
-      let current=0,playTimer=null,playing=false,interval=10000;
+      let current=0,playTimer=null,playing=false,interval=10000,theaterMode=false;
+      const theaterHeader=el("header","em-geology-theater-header");
+      const theaterTitle=el("div","em-geology-theater-title");theaterTitle.append(el("span","em-eyebrow","EARTH · FORMATION THEATER"),el("strong","","地形形成シアター"));
+      const theaterToggle=el("button","","シアター表示");theaterToggle.type="button";theaterToggle.dataset.emGeologyTheaterToggle="";theaterToggle.setAttribute("aria-pressed","false");
+      theaterHeader.append(theaterTitle,theaterToggle);
+      const chapterPanel=el("div","em-geology-chapter");chapterPanel.dataset.emGeologyChapter="";chapterPanel.hidden=true;
+      const chapterTitle=el("strong","");chapterTitle.dataset.emGeologyChapterTitle="";chapterTitle.setAttribute("role","status");
+      const chapterProgress=el("progress","");chapterProgress.dataset.emGeologyChapterProgress="";chapterProgress.max=g.steps.length;chapterProgress.setAttribute("aria-label","現在の形成段階（時間の尺度ではありません）");
+      chapterPanel.append(chapterTitle,chapterProgress,el("p","em-note","4つの主な場面を順に追うよ。場面の間隔は実際の年月や変化の速さを表していません。"));
+      const theaterContinue=el("button","em-primary","地形探究ミッションへ →");theaterContinue.type="button";theaterContinue.dataset.emGeologyTheaterContinue="";theaterContinue.hidden=true;
+      function updateTheaterChapter(){
+        const chapter=geologyChapter(site.key,current);
+        chapterTitle.textContent="第"+chapter.number+"章 / "+chapter.total+"章　"+chapter.title;
+        chapterProgress.value=chapter.number;
+        theaterContinue.hidden=!theaterMode||!chapter.last;
+      }
+      function setTheater(on){
+        stop();theaterMode=!!on;screen.classList.toggle("is-theater",theaterMode);theaterToggle.setAttribute("aria-pressed",String(theaterMode));theaterToggle.textContent=theaterMode?"通常の観察に戻る":"シアター表示";
+        chapterPanel.hidden=!theaterMode;
+        if(theaterMode){if(geologyPair){geologyPair=null;renderComparison();}screen.insertBefore(artHost,panel);}
+        else{screen.insertBefore(artHost,theaterContinue);}
+        updateTheaterChapter();
+      }
+      theaterToggle.addEventListener("click",()=>setTheater(!theaterMode));
+      theaterContinue.addEventListener("click",()=>{
+        setTheater(false);
+        const target=section.querySelector("[data-em-geology-mission-compare]");
+        if(target){target.scrollIntoView({block:"center",behavior:"instant"});target.focus({preventScroll:true});}
+      });
       const playback=el("section","em-geology-playback");
-      playback.append(el("strong","","連続で観察する"),el("p","em-note","4段階の説明と登録済みイラストを順番に表示します。実際の時間の長さを表すものではありません。"));
+      playback.append(el("strong","","連続で観察する"),el("p","em-note","4段階の説明と利用できるイラストを順番に表示します。実際の時間の長さを表すものではありません。"));
       const playControls=el("div","em-actions"),play=el("button","","連続で見る"),restart=el("button","","最初から");
       play.type=restart.type="button";play.dataset.emGeologyPlay="";restart.dataset.emGeologyRestart="";play.setAttribute("aria-pressed","false");
       const playbackStatus=el("p","em-note","自動では始まりません。");playbackStatus.dataset.emGeologyPlaybackStatus="";playbackStatus.setAttribute("role","status");
@@ -1046,9 +1087,9 @@
         });
         artHost.append(teacher);
       }
-      function show(i){current=i;geologyStage=i;const [title,body,prompt]=g.steps[i];buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));panel.replaceChildren(el("span","em-eyebrow",(i+1)+" / "+g.steps.length),el("h4","",title),el("p","",body),el("p","em-question",prompt));previous.disabled=i===0;next.disabled=i===g.steps.length-1;renderFormationArt(i);}
+      function show(i){current=i;geologyStage=i;const [title,body,prompt]=g.steps[i];buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));panel.replaceChildren(el("span","em-eyebrow",(i+1)+" / "+g.steps.length),el("h4","",title),el("p","",body),el("p","em-question",prompt));previous.disabled=i===0;next.disabled=i===g.steps.length-1;renderFormationArt(i);updateTheaterChapter();}
       previous.addEventListener("click",()=>{stop();if(current>0)show(current-1);});next.addEventListener("click",()=>{stop();if(current<g.steps.length-1)show(current+1);});
-      const actions=el("div","em-actions");actions.append(previous,next);section.append(playback,nav,panel,actions,artHost,draftHost,compareHost);show(Math.min(geologyStage,g.steps.length-1));renderDraftPack();renderComparison();
+      const actions=el("div","em-actions em-geology-stage-actions");actions.append(previous,next);screen.append(theaterHeader,chapterPanel,playback,nav,panel,actions,artHost,theaterContinue);section.append(screen,draftHost,compareHost);show(Math.min(geologyStage,g.steps.length-1));renderDraftPack();renderComparison();
       const m=mediaFor(scenes,time,art,site.key,"now",true);out.append(section);
       section.append(el("h4","","現在の記録写真"));if(m&&api.photos())buildViewer(section,m,site);else{section.append(el("p","em-note","写真を表示せずに解説で学べます。"));if(m)section.append(link("写真の原本・出典",m.source));}
       const quiz=el("section","em-info");quiz.append(el("h4","","発見チャレンジ"),el("p","em-question",g.question));
@@ -1202,5 +1243,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,geologyChapter,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);
