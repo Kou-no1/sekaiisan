@@ -110,10 +110,10 @@ test("geology comparison offers all six chronological pairs at each site",()=>{
 });
 
 test("draft geology catalog is strictly separated from formal art and scoped to a site",()=>{
- assert.equal(m.GEOLOGY_DRAFTS.length,6);
+ assert.equal(m.GEOLOGY_DRAFTS.length,7);
  assert.equal(m.geologyDraftsFor("fuji")[0].stage,0);
  assert.deepEqual(m.geologyDraftsFor("w-75").map(d=>d.stage).sort(),[0,1,2,3]);
- assert.equal(m.geologyDraftsFor("w-308")[0].stage,0);
+ assert.deepEqual(m.geologyDraftsFor("w-308").map(d=>d.stage).sort(),[0,1]);
  for(const entry of m.GEOLOGY_DRAFTS){
   assert.equal(m.geologyArtFor(entry.site,entry.stage,[entry]),null);
   assert.equal(m.geologyDraftsFor(entry.site,[entry,entry]).length,0);
@@ -138,7 +138,7 @@ test("draft import accepts exact bytes only for the intended site and stage",asy
 test("geology art stage labels distinguish unimported drafts, local previews and image-off",()=>{
  for(const key of m.GEOLOGY_KEYS){
   assert.equal(m.geologyStageArtStatus(key,0),"試作あり・未読込");
-  assert.equal(m.geologyStageArtStatus(key,1),key==="w-75"?"試作あり・未読込":"原画準備中");
+  assert.equal(m.geologyStageArtStatus(key,1),key==="fuji"?"原画準備中":"試作あり・未読込");
   assert.equal(m.geologyStageArtStatus(key,2),key==="w-75"?"試作あり・未読込":"原画準備中");
   assert.equal(m.geologyStageArtStatus(key,3),key==="w-75"?"試作あり・未読込":"原画準備中");
   assert.equal(m.geologyStageArtStatus(key,0,{url:"blob:test"}),"端末内試作");
@@ -168,4 +168,19 @@ test("Canyon draft catalog covers every selectable chronological comparison with
  }
  assert.equal(m.geologyArtFor("w-75",3),null);
  assert(entries.find(d=>d.stage===3).notes.includes("同一地点・同一視点"));
+});
+
+test("Yosemite draft catalog distinguishes granite formation and river incision, with verified stage-specific import",async()=>{
+ const {webcrypto,createHash}=require("node:crypto");
+ const entries=m.geologyDraftsFor("w-308");
+ assert.deepEqual(entries.map(d=>d.stage),[0,1]);
+ const fixtures=entries.map(entry=>{const bytes=Buffer.from("yosemite-draft-"+entry.stage),manifest={...entry,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};return {manifest,file:{name:entry.src.split("/").pop(),type:"image/webp",size:bytes.length,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}};});
+ const catalog=fixtures.map(f=>f.manifest);
+ const results=await Promise.all([...fixtures].reverse().map(f=>m.verifyGeologyDraft(f.file,"w-308",catalog,webcrypto.subtle)));
+ assert.deepEqual(results.map(r=>r.manifest.stage),[1,0]);
+ assert.equal(await m.verifyGeologyDraft({...fixtures[0].file,name:fixtures[1].file.name},"w-308",catalog,webcrypto.subtle),null);
+ assert.equal(await m.verifyGeologyDraft(fixtures[1].file,"w-75",catalog,webcrypto.subtle),null);
+ assert(m.geologyComparison("w-308",0,1).question);
+ assert(entries[1].notes.includes("氷河作用前"));
+ assert.equal(m.geologyArtFor("w-308",1),null);
 });
