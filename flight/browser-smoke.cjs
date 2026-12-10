@@ -363,3 +363,19 @@ test("geology stage comparison is optional, displays six pairs and retains text 
  assert.equal(await toggle.getAttribute("aria-expanded"),"false");
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("geology draft packs reject changed bytes, skip other sites, and hide in image-off mode",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();
+ await p.locator(em+' [data-em="filter"][data-key="geology"]').click();await p.locator(em+' [data-em="card"][data-key="fuji"]').click();
+ const g=p.locator(em+" [data-em-geology]"),pack=g.locator("[data-em-geology-draft-pack]");
+ await pack.locator("summary").click();
+ await pack.locator("[data-em-geology-draft-files]").setInputFiles([
+ {name:"fuji-1.webp",mimeType:"image/webp",buffer:Buffer.alloc(732588)},
+ {name:"w-75-1.webp",mimeType:"image/webp",buffer:pixel}
+ ]);
+ await p.waitForFunction(()=>document.querySelector("[data-em-geology-draft-status]")?.textContent.includes("不一致：1枚／別の遺産：1枚"));
+ assert((await pack.textContent()).includes("照合一致：0枚"));assert.equal(await g.locator('img[src^="blob:"]').count(),0);
+ await p.locator(em+' [data-em="photo"]').click();assert.equal(await pack.isVisible(),false);assert.equal(await g.locator("[data-em-geology-draft-files]").count(),0);
+ await p.locator(em+' [data-em="photo"]').click();await p.locator(em+' [data-em="list"]').click();await p.locator(em+' [data-em="card"][data-key="w-308"]').click();assert.equal(await pack.isVisible(),false);
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
