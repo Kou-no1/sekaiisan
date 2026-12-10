@@ -167,6 +167,7 @@
     const sites=api.sites,scenes=api.scenes,time=api.time,art=api.art,films=api.films||{},byKey=new Map(sites.map(s=>[s.key,s]));
     let records=readRecords(api.storage,sites),saved=true,active=false,key=null,tab="now",filter="photo",limit=24,scale=1,high=false,display=false,loadId=0,viewer=null,drag=null,priorFocus=null,filmSession=null,comparePreview=null,atlasSelection=[],galleryId="overview",galleryCompare=null,galleryLocal=null,localRequest=0,assetRequest=0,assetMessage="";
     const verifiedArt=new Map(),registered=registeredGalleryAssets(art);
+    let geologyStage=0,geologyChoice=null;
     let disposeSecondary=null;
     function releaseGallerySecondary(){if(disposeSecondary){disposeSecondary();disposeSecondary=null;}}
     function galleryImageUrl(m,high=false){return m?.generated&&verifiedArt.has(m.src)?verifiedArt.get(m.src):imageUrl(m,high);}
@@ -599,16 +600,17 @@
       const previous=el("button","","← 前へ"),next=el("button","","次へ →");previous.type=next.type="button";previous.dataset.emGeologyPrev="";next.dataset.emGeologyNext="";
       let current=0;
       const buttons=g.steps.map(([title],i)=>{const b=el("button","");b.type="button";b.dataset.emGeologyStep=String(i);b.append(el("small","",String(i+1)),el("strong","",title));b.addEventListener("click",()=>show(i));nav.append(b);return b;});
-      function show(i){current=i;const [title,body,prompt]=g.steps[i];buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));panel.replaceChildren(el("span","em-eyebrow",(i+1)+" / "+g.steps.length),el("h4","",title),el("p","",body),el("p","em-question",prompt));previous.disabled=i===0;next.disabled=i===g.steps.length-1;}
+      function show(i){current=i;geologyStage=i;const [title,body,prompt]=g.steps[i];buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));panel.replaceChildren(el("span","em-eyebrow",(i+1)+" / "+g.steps.length),el("h4","",title),el("p","",body),el("p","em-question",prompt));previous.disabled=i===0;next.disabled=i===g.steps.length-1;}
       previous.addEventListener("click",()=>{if(current>0)show(current-1);});next.addEventListener("click",()=>{if(current<g.steps.length-1)show(current+1);});
-      const actions=el("div","em-actions");actions.append(previous,next);section.append(nav,panel,actions);show(0);
+      const actions=el("div","em-actions");actions.append(previous,next);section.append(nav,panel,actions);show(Math.min(geologyStage,g.steps.length-1));
       const m=mediaFor(scenes,time,art,site.key,"now",true);out.append(section);
       if(m&&api.photos())buildViewer(section,m,site);else{section.append(el("p","em-note","写真を表示せずに解説で学べます。"));if(m)section.append(link("写真の原本・出典",m.source));}
       const quiz=el("section","em-info");quiz.append(el("h4","","発見チャレンジ"),el("p","em-question",g.question));
       const choices=el("div","em-geology-choices");choices.setAttribute("role","group");choices.setAttribute("aria-label","問題の答え");
       const result=el("p","em-note","答えを選んでね。");result.dataset.emGeologyResult="";result.setAttribute("role","status");
-      const answers=g.choices.map((label,i)=>{const b=el("button","",label);b.type="button";b.dataset.emGeologyAnswer=String(i);b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>{const check=geologyCheck(site.key,i);answers.forEach((a,j)=>a.setAttribute("aria-pressed",String(i===j)));result.textContent=(check.correct?"正解！ ":"もう一度考えよう。 ")+check.explanation;});choices.append(b);return b;});
-      quiz.append(choices,result);section.append(quiz);
+      const answers=g.choices.map((label,i)=>{const b=el("button","",label);b.type="button";b.dataset.emGeologyAnswer=String(i);b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>{geologyChoice=i;showAnswer();});choices.append(b);return b;});
+      function showAnswer(){const check=geologyCheck(site.key,geologyChoice);if(!check)return;answers.forEach((a,j)=>a.setAttribute("aria-pressed",String(geologyChoice===j)));result.textContent=(check.correct?"正解！ ":"もう一度考えよう。 ")+check.explanation;}
+      showAnswer();quiz.append(choices,result);section.append(quiz);
       const refs=el("section","em-credit");refs.append(el("strong","","解説の参考資料"));g.sources.forEach(([title,url])=>{const p=el("p","");p.append(link(title,url));refs.append(p);});section.append(refs);
     }
     function detail(){
@@ -646,12 +648,12 @@
       // Keep only the active view mounted. Hidden file inputs, old images and stale IDs must not survive navigation or image OFF.
       if(key){$("[data-em-grid]").replaceChildren();detail();}else{list();$("[data-em-detail]").replaceChildren();}
     }
-    function choose(k,t="now"){if(!byKey.has(k))return;releaseGalleryLocal();key=k;tab=t;galleryId="overview";galleryCompare=null;scale=1;high=false;display=false;render();scroll().scrollTop=0;focusHeading();}
+    function choose(k,t="now"){if(!byKey.has(k))return;releaseGalleryLocal();geologyStage=0;geologyChoice=null;key=k;tab=t;galleryId="overview";galleryCompare=null;scale=1;high=false;display=false;render();scroll().scrollTop=0;focusHeading();}
     function open(k=null,t="now"){
       if(active){if(k)choose(k,t);else if(t==="film"||t==="compare"||t==="atlas"||t==="gallery"){key=null;filter=t==="film"?"film":t==="atlas"?"atlas":t==="gallery"?"gallery":"history";limit=24;$("[data-em-search]").value="";render();scroll().scrollTop=0;focusHeading();}return true;}
       if(typeof dlg.showModal!=="function")return false;
       scaleActive=false;
-      active=true;priorFocus=document.activeElement;key=byKey.has(k)?k:null;tab=t;filter=t==="film"?"film":t==="compare"?"history":t==="atlas"?"atlas":t==="gallery"?"gallery":"photo";atlasSelection=[];galleryId="overview";galleryCompare=null;limit=24;scale=1;high=false;display=false;$("[data-em-search]").value="";
+      active=true;geologyStage=0;geologyChoice=null;priorFocus=document.activeElement;key=byKey.has(k)?k:null;tab=t;filter=t==="film"?"film":t==="compare"?"history":t==="atlas"?"atlas":t==="gallery"?"gallery":"photo";atlasSelection=[];galleryId="overview";galleryCompare=null;limit=24;scale=1;high=false;display=false;$("[data-em-search]").value="";
       const host=document.fullscreenElement||document.body;if(dlg.parentNode!==host)host.append(dlg);
       try{dlg.showModal();}catch(e){active=false;if(dlg.parentNode!==document.body)document.body.append(dlg);return false;}
       render();scroll().scrollTop=0;focusHeading();return true;
