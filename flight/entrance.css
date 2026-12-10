@@ -199,3 +199,9 @@
 .ee-park-art-preview input{display:block;width:100%;max-width:100%;font:inherit;padding:8px;border:1px solid #87afc8;border-radius:8px;color:#e2edf6;background:#102338}
 .ee-park-art-preview input::file-selector-button{font:inherit;padding:8px;border-radius:7px;border:0;background:#e8d4ac;color:#142c40;margin-right:8px}
 @media(max-width:480px){.ee-park-art-preview{padding:9px}.ee-park-panorama{border-radius:12px}.ee-park-panorama figcaption{padding:8px;font-size:11px}}
+
+/* District artwork is a separate, optional illustration, never a documentary photo. */
+.ee-park-district .ee-park-area-art{margin:0;border-radius:12px;border-color:var(--park-accent)}
+.ee-park-district .ee-park-area-art img{width:100%;height:auto;max-height:none;aspect-ratio:3/2;object-fit:contain}
+.ee-park-district .ee-park-area-art figcaption{font-size:11px;padding:8px 10px;line-height:1.55;color:#e3eef6}
+@media(max-width:480px){.ee-park-district .ee-park-area-art figcaption{padding:7px;font-size:10px}}
