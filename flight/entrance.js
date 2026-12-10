@@ -100,7 +100,7 @@
   const $=s=>dlg.querySelector(s),$$=s=>[...dlg.querySelectorAll(s)];
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
   const link=(text,url)=>{const a=el("a","",text);a.href=url;a.target="_blank";a.rel="noopener noreferrer";return a;};
-  let active=false,hero=0,poll=0,prior=null,heroToken=0,readyKey="",studying=false,scenicOpen=false,scenicFilter="all",study=readStudy(api.storage),studySaved=true;
+  let active=false,hero=0,poll=0,prior=null,heroToken=0,readyKey="",studying=false,scenicOpen=false,scenicFilter="all",scenicReturn=null,study=readStudy(api.storage),studySaved=true;
    const scenicRows=attractionCatalog(api.sites,api.attractions,api.scenes,api.films);
   const heroes=HERO_KEYS.map(k=>api.scenes[k]).filter(safeScene);
   function state(){return api.state();}
@@ -225,6 +225,11 @@
      if(on)renderScenic();else{$("[data-ee-scenic-grid]").replaceChildren();studyEntry();readyKey="";syncAvailability();}
      $(".ee-scroll").scrollTop=0;$(on?"#ee-scenic-title":"#ee-title").focus({preventScroll:true});
    }
+   function backScenic(){
+     const previous=scenicReturn;scenicReturn=null;showScenic(false);
+     const target=previous?Array.from($(".ee-park-map").querySelectorAll("button")).find(b=>b.dataset.ee===previous.action&&b.dataset.key===previous.key):null;
+     const focus=target||$('[data-ee="attractions-open"]');focus?.scrollIntoView({block:"nearest",behavior:"instant"});focus?.focus({preventScroll:true});
+   }
    function launchScenic(key,action){
      if(!attractionAvailable(scenicRows,key,action,state())){readyKey="";syncAvailability();return;}
      const filter=scenicFilter;close();
@@ -316,7 +321,7 @@
   function open(){
     if(active)return true;
     if(typeof dlg.showModal!=="function")return false;
-    prior=document.activeElement;hero=0;active=true;readyKey="";scenicFilter="all";
+    prior=document.activeElement;hero=0;active=true;readyKey="";scenicFilter="all";scenicReturn=null;
     try{dlg.showModal();}catch(e){active=false;return false;}
     set(api.session,SEEN,"1");$("[data-ee-pref]").checked=get(api.storage,PREF)==="globe";
     $("[data-ee-pref-note]").textContent="入口は地球儀の「冒険のエントランス」からいつでも開けます。";
@@ -330,11 +335,11 @@
       case "launch":launchExperience(b.dataset.key);break;
       case "park-zone":case "zone":{const z=PARK_ZONES.find(z=>z.id===b.dataset.zone);if(z){const h=$("#ee-zone-"+z.id);h?.scrollIntoView({block:"start",behavior:"instant"});h?.focus({preventScroll:true});}break;}
       case "park-map-jump":{const heading=$("#ee-park-map-title");heading.scrollIntoView({block:"start",behavior:"instant"});heading.focus({preventScroll:true});break;}
-      case "park-area":if(ATTRACTION_FILTERS.slice(1).some(([k])=>k===b.dataset.key)){scenicFilter=b.dataset.key;showScenic(true);}break;
-      case "park-site":{const row=scenicRows.find(a=>a.key===b.dataset.key);if(row){scenicFilter=row.theme;showScenic(true);const target=Array.from($("[data-ee-scenic-grid]").querySelectorAll("[data-scenic-key]")).find(n=>n.dataset.scenicKey===row.key);const heading=target?.querySelector("h2");heading?.scrollIntoView({block:"start",behavior:"instant"});heading?.focus({preventScroll:true});}break;}
+      case "park-area":if(ATTRACTION_FILTERS.slice(1).some(([k])=>k===b.dataset.key)){scenicReturn={action:"park-area",key:b.dataset.key};scenicFilter=b.dataset.key;showScenic(true);}break;
+      case "park-site":{const row=scenicRows.find(a=>a.key===b.dataset.key);if(row){scenicReturn={action:"park-site",key:row.key};scenicFilter=row.theme;showScenic(true);const target=Array.from($("[data-ee-scenic-grid]").querySelectorAll("[data-scenic-key]")).find(n=>n.dataset.scenicKey===row.key);const heading=target?.querySelector("h2");heading?.scrollIntoView({block:"start",behavior:"instant"});heading?.focus({preventScroll:true});}break;}
       case "park-next":{const next=nextScenic(scenicRows,state());if(next)launchScenic(next.key,next.action);break;}
-      case "attractions-open":showScenic(true);break;
-       case "attractions-back":showScenic(false);$('[data-ee="attractions-open"]').focus({preventScroll:false});break;
+      case "attractions-open":scenicReturn=null;showScenic(true);break;
+       case "attractions-back":backScenic();break;
        case "attractions-filter":if(scenicOpen&&ATTRACTION_FILTERS.some(([k])=>k===b.dataset.key)){scenicFilter=b.dataset.key;renderScenic();$('[data-ee="attractions-filter"][data-key="'+scenicFilter+'"]')?.focus({preventScroll:true});}break;
        case "attractions-ride":if(scenicOpen)launchScenic(b.dataset.key,"ride");break;
        case "attractions-exhibit":if(scenicOpen)launchScenic(b.dataset.key,"exhibit");break;
@@ -350,7 +355,7 @@
     }
   });
   $("[data-ee-pref]").addEventListener("change",e=>{const ok=set(api.storage,PREF,e.target.checked?"globe":"entrance");$("[data-ee-pref-note]").textContent=ok?"設定をこの端末に保存しました。入口はいつでも開けます。":"この端末では次回の設定を保存できません。";});
-  dlg.addEventListener("cancel",e=>{e.preventDefault();if(scenicOpen)showScenic(false);else close();});
+  dlg.addEventListener("cancel",e=>{e.preventDefault();if(scenicOpen)backScenic();else close();});
   dlg.addEventListener("close",()=>{if(active&&!dlg.open)close();});
   dlg.addEventListener("keydown",e=>e.stopPropagation());
   return {open,close,maybeOpen,active:()=>active};
