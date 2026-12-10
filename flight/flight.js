@@ -1353,11 +1353,16 @@
     if(window.EarthEntrance){
       let session=null;try{session=window.sessionStorage;}catch(e){}
       entrance=window.EarthEntrance.mount({
-        scenes:SCENES,storage:localStorageSafe(),session,
+        scenes:SCENES,sites,attractions:ATTRACTIONS,films:cinemaLib?.FILMS||{},storage:localStorageSafe(),session,
         photos:()=>photoOn,setPhotos:photoSetting,
         state:()=>{const st=expedition?.stats();return {ready:!!api.getMap(),mapStatus:api.mapStatus?.()||"loading",museum:!!museum,scale:!!museum&&!!window.EarthScale,expedition:!!expedition,cinema:!!cinemaLib?.KEYS?.length,catalog:sites.length,
           progress:{rank:st?.rank.name||"はじめての旅人",visits:Object.keys(passport.visits).length,completed:st?.completed||0,total:st?.total||16,nextAt:st?.next?.at??null}};},
         launch:id=>{
+          if(typeof id==="string"&&id.startsWith("exhibit:")){
+            const key=id.slice(8),site=byKey.get(key);
+            if(!museum||!attractionFor(site))return false;
+            openExhibit(key,cinemaLib?.FILMS?.[key]?"film":"now");return museum.active();
+          }
           if(id==="globe")return true;
           if(id==="museum"){if(!museum)return false;openExhibit();return museum.active();}
           if(id==="film-gallery"){if(!museum||!cinemaLib?.KEYS?.length)return false;openExhibit(null,"film");return museum.active();}
@@ -1369,6 +1374,11 @@
           if(!api.getMap())return false;
           if(mode==="closed")open();
           if(mode==="closed"||!map)return false;
+          if(typeof id==="string"&&id.startsWith("ride:")){
+            const key=id.slice(5),site=byKey.get(key),a=attractionFor(site);
+            if(!a){close();return false;}
+            start({id:"free",title:a.title,fullCinema:true,theater:true,keys:[key]},[site]);return true;
+          }
           if(id==="flight"){show("lobby");return true;}
           if(typeof id==="string"&&id.startsWith("story-")){const ok=startStory(id.slice(6));if(!ok)close();return ok;}
           if(["route-japan","route-world","route-nature","route-history"].includes(id)){const r=ROUTES.find(x=>x.id===id.slice(6));const ss=r?routeSites(r,sites):[];if(!ss.length){close();return false;}start(r,ss);return true;}
