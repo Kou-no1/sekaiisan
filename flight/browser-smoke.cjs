@@ -294,3 +294,24 @@ test("geology lab works on a narrow display without WebGL, preserves the stage a
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);
  assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("geology formation art is stage-specific, supports local preview and releases it on photo OFF",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();
+ await p.locator(em+' [data-em="filter"][data-key="geology"]').click();await p.locator(em+' [data-em="card"][data-key="fuji"]').click();
+ const g=p.locator(em+" [data-em-geology]"),art=g.locator("[data-em-geology-art]");
+ assert((await art.textContent()).includes("形成イラスト"));
+ await art.locator("summary").click();await art.locator("[data-em-geology-art-file]").setInputFiles({name:"sample.png",mimeType:"image/png",buffer:pixel});
+ await p.waitForFunction(()=>document.querySelector("[data-em-geology-art-status]")?.textContent.includes("端末内試作・未検証"));
+ const stage0=await art.locator("img:not([hidden])").getAttribute("src");assert(stage0.startsWith("blob:"));
+ await art.locator("[data-em-geology-art-zoom]").click();assert.equal(await art.locator("[data-em-geology-art-zoom]").getAttribute("aria-pressed"),"true");
+ await g.locator('[data-em-geology-step="1"]').click();
+ assert.equal(await art.locator('img[src^="blob:"]').count(),0);
+ await art.locator("summary").click();await art.locator("[data-em-geology-art-file]").setInputFiles({name:"sample2.png",mimeType:"image/png",buffer:pixel});
+ await p.waitForFunction(()=>document.querySelector("[data-em-geology-art-status]")?.textContent.includes("端末内試作・未検証"));
+ const stage1=await art.locator("img:not([hidden])").getAttribute("src");assert.notEqual(stage0,stage1);
+ await g.locator('[data-em-geology-step="0"]').click();await art.locator("img:not([hidden])").waitFor({state:"visible"});assert.equal(await art.locator("img").getAttribute("src"),stage0);
+ await p.locator(em+' [data-em="photo"]').click();assert.equal(await art.locator("img").count(),0);assert.equal(await art.locator("[data-em-geology-art-file]").count(),0);
+ assert.equal(await p.evaluate(async urls=>(await Promise.all(urls.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),[stage0,stage1]),true);
+ await p.locator(em+' [data-em="photo"]').click();assert.equal(await art.locator('img[src^="blob:"]').count(),0);
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
