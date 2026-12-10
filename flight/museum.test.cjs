@@ -50,3 +50,23 @@ test("five guided lenses are evidence-aware, use valid pairs and exclude unavail
   assert.deepEqual(m.galleryLenses("constructor",[]),[]);
   assert.deepEqual(m.galleryLenses("himeji",null),[]);
 });
+
+test("geology gallery preserves existing filters and contains three sourced four-stage narratives",()=>{
+  const rows=m.filterSites(sites,f.SCENES,f.TIME,{},"","geology");
+  assert.deepEqual(rows.map(s=>s.key).sort(),["fuji","w-308","w-75"]);
+  assert.equal(m.filterSites(sites,f.SCENES,f.TIME,{},"","gallery").length,4);
+  assert.equal(m.filterSites(sites,f.SCENES,f.TIME,{},"","photo").length,12);
+  for(const key of m.GEOLOGY_KEYS){
+    const g=m.geologyFor(key);
+    assert.equal(g.steps.length,4);
+    assert(g.steps.every(s=>s.length===3&&s.every(x=>typeof x==="string"&&x.length>0)));
+    assert(g.sources.length>=2&&g.sources.every(s=>s[1].startsWith("https://")));
+    assert(m.mediaFor(f.SCENES,f.TIME,f.RECONSTRUCTIONS,key,"now"));
+    for(let i=0;i<g.choices.length;i++)assert.deepEqual(m.geologyCheck(key,i),{correct:i===g.answer,explanation:g.explanation});
+    for(const i of [null,undefined,-1,3,1.5,"1"])assert.equal(m.geologyCheck(key,i),null);
+  }
+  assert(m.geologyFor("fuji").intro.includes("文化遺産"));
+  assert.equal(m.geologyFor("constructor"),null);
+  assert.equal(m.geologyFor("himeji"),null);
+  assert.equal(m.geologyCheck("himeji",1),null);
+});
