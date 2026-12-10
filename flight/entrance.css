@@ -100,3 +100,31 @@
 .ee-zone-title:focus{outline:3px solid #f5d9a6;outline-offset:4px;border-radius:4px}
 .ee-zone-note{font-size:15px;line-height:1.6;color:#d8e8f5;margin:0 0 14px}
 @media(max-width:760px){.ee-zone{padding:11px}.ee-zone-list{gap:16px}.ee-zone-nav{gap:5px}#ef-entrance-dialog .ee-zone-jump{font-size:13px;padding:7px 4px}.ee-zone-note{font-size:14px}}
+
+/* Scenic directory: independent, filterable cards with a map-free alternative. */
+.ee-scenic{max-width:1120px;margin:auto;padding:clamp(16px,4vw,40px)}
+.ee-scenic>.ee-kicker{margin-top:18px}
+.ee-scenic h1{font-size:clamp(30px,5vw,48px);line-height:1.3;margin:8px 0 12px;overflow-wrap:anywhere}
+.ee-scenic-lead{font-size:16px;line-height:1.65;color:#dceaf5}
+.ee-scenic-filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+#ef-entrance-dialog .ee-scenic-filter{min-height:48px;flex:1 1 110px;padding:8px;overflow-wrap:anywhere}
+#ef-entrance-dialog .ee-scenic-filter[aria-pressed="true"]{background:#f2d7a0;color:#132c40;border-color:#fff}
+.ee-scenic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.ee-scenic-card{min-width:0;display:flex;flex-direction:column;background:#122a40;border:1px solid var(--scenic-accent,#a7c6d8);border-radius:16px;overflow:hidden}
+.ee-scenic-card[data-theme="mountain"]{--scenic-accent:#b9dcf0}
+.ee-scenic-card[data-theme="water"]{--scenic-accent:#a7e0d8}
+.ee-scenic-card[data-theme="stone"]{--scenic-accent:#f0d2a5}
+.ee-scenic-card[data-theme="canyon"]{--scenic-accent:#f2bc9b}
+.ee-scenic-photo{display:grid;place-items:center;aspect-ratio:16/9;background:linear-gradient(135deg,#132e46,#25465c);color:var(--scenic-accent);text-align:center;overflow:hidden}
+.ee-scenic-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.ee-scenic-photo span{padding:10px;font-size:18px;font-weight:700}
+.ee-scenic-body{display:flex;flex-direction:column;flex:1;min-width:0;padding:14px;gap:7px;overflow-wrap:anywhere}
+.ee-scenic-country,.ee-scenic-media{font-size:12px;color:#cddce8;margin:0}
+.ee-scenic-body h2{font-size:clamp(20px,2.2vw,25px);line-height:1.35;color:var(--scenic-accent);margin:0}
+.ee-scenic-focus{margin:0;font-size:14px;line-height:1.6;color:#f1f6fa}
+.ee-scenic-actions{display:grid;grid-template-columns:1fr;gap:7px;margin-top:auto;padding-top:8px}
+#ef-entrance-dialog .ee-scenic-actions button{width:100%;min-height:48px;padding:9px 8px;text-align:center;overflow-wrap:anywhere}
+#ef-entrance-dialog [data-ee="attractions-ride"]:not(:disabled){background:#f0d7a4;color:#13293b;border-color:#fff0ca}
+.ee-scenic-body .ee-card-credit{margin-top:4px;font-size:10px;padding:0;overflow-wrap:anywhere}
+@media(max-width:760px){.ee-scenic-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ee-scenic{padding:14px}.ee-scenic-body{padding:11px}}
+@media(max-width:480px){.ee-scenic-grid{grid-template-columns:1fr}.ee-scenic-body h2{font-size:22px}.ee-scenic-filters{gap:5px}#ef-entrance-dialog .ee-scenic-filter{flex:1 1 82px;font-size:13px}}
