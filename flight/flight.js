@@ -1356,7 +1356,7 @@
         scenes:SCENES,sites,attractions:ATTRACTIONS,films:cinemaLib?.FILMS||{},storage:localStorageSafe(),session,
         photos:()=>photoOn,setPhotos:photoSetting,
         state:()=>{const st=expedition?.stats();return {ready:!!api.getMap(),mapStatus:api.mapStatus?.()||"loading",museum:!!museum,scale:!!museum&&!!window.EarthScale,expedition:!!expedition,cinema:!!cinemaLib?.KEYS?.length,catalog:sites.length,
-          progress:{rank:st?.rank.name||"はじめての旅人",visits:Object.keys(passport.visits).length,completed:st?.completed||0,total:st?.total||16,nextAt:st?.next?.at??null}};},
+          progress:{rank:st?.rank.name||"はじめての旅人",visits:Object.keys(passport.visits).length,visitKeys:Object.keys(passport.visits),observedKeys:museum?.stats().keys||[],completed:st?.completed||0,total:st?.total||16,nextAt:st?.next?.at??null}};},
         launch:id=>{
           if(typeof id==="string"&&id.startsWith("exhibit:")){
             const key=id.slice(8),site=byKey.get(key);
