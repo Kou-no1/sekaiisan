@@ -140,3 +140,19 @@
 .em-gallery-lenses .em-question{margin:10px 0 0}
 .em-display .em-gallery-lenses{display:none}
 @media(max-width:360px){.em-lens-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Geological formation: self-paced, accessible stages and evidence-linked observation. */
+.em-geology{background:#102b40;border:1px solid #b8cce17a;border-radius:16px;padding:clamp(10px,2vw,18px);margin:14px 0;min-width:0;overflow-wrap:anywhere}
+.em-geology>h3{font-size:clamp(22px,3vw,30px);margin:6px 0;color:#ffe4b1}
+.em-geology-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#ef-museum-dialog .em-geology-steps button{display:grid;gap:4px;justify-items:center;align-content:center;min-width:0;min-height:64px;padding:8px 4px;text-align:center;overflow-wrap:anywhere}
+.em-geology-steps small{font-size:12px;color:#ead4a4}
+.em-geology-steps strong{font-size:clamp(13px,2vw,16px);line-height:1.4}
+#ef-museum-dialog .em-geology-steps button[aria-pressed="true"],#ef-museum-dialog .em-geology-choices button[aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+.em-geology-stage{background:#173a51;border-radius:12px;padding:12px;margin:8px 0}
+.em-geology-stage h4{color:#ffe4b1;font-size:20px;margin:6px 0}
+.em-geology-choices{display:grid;gap:8px}
+#ef-museum-dialog .em-geology-choices button{min-height:48px;text-align:left;white-space:normal}
+.em-geology .em-actions button{min-height:48px}
+.em-geology .em-credit p{margin:8px 0;overflow-wrap:anywhere}
+@media(max-width:620px){.em-geology-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
