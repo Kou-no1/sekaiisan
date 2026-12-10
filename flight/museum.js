@@ -55,6 +55,139 @@
     if(index<0)return null;
     return {a,b,before:g.steps[a],after:g.steps[b],question:GEOLOGY_COMPARE_QUESTIONS[key][index]};
   }
+
+  // Evidence-based practice, separate from the existing quiz and persistent passport.
+  const GEOLOGY_MISSIONS=Object.freeze({
+  "fuji": {
+    "pair": [
+      0,
+      1
+    ],
+    "tasks": [
+      [
+        "観察",
+        "形成イメージと説明で、山の成長を考える手がかりは？",
+        [
+          "山をつくる層の重なり",
+          "雪の白さだけ",
+          "空の青さだけ"
+        ],
+        0,
+        "溶岩や火山灰などの重なりに注目すると、山が成長するしくみを考えられるよ。"
+      ],
+      [
+        "しくみ",
+        "火山体に新しい噴出物が加わると、どうなる？",
+        [
+          "山が必ずなくなる",
+          "冷えて固まった溶岩などが重なり山体が成長する",
+          "地層がすべて海水になる"
+        ],
+        1,
+        "噴火で出た物質が加わる一方、侵食や崩壊でも山の形は変わるよ。"
+      ],
+      [
+        "資料の限界",
+        "この模式画だけでは決められないことは？",
+        [
+          "山体が成長するという説明",
+          "溶岩と火山灰が関係するという説明",
+          "過去の各地層の正確な厚さや年代"
+        ],
+        2,
+        "生成された概念画は実測断面ではないよ。正確な厚さや年代は観測・調査資料で確かめよう。"
+      ]
+    ]
+  },
+  "w-75": {
+    "pair": [
+      1,
+      2
+    ],
+    "tasks": [
+      [
+        "観察",
+        "台地と川が刻んだ谷の違いを比べるとき、注目するのは？",
+        [
+          "雲の数だけ",
+          "谷底の川と両側の地層・崖",
+          "イラストの明るさだけ"
+        ],
+        1,
+        "川の位置と、谷の壁に現れる岩の層を比べてみよう。"
+      ],
+      [
+        "しくみ",
+        "深い谷ができる過程で、川は何をした？",
+        [
+          "谷底の岩を削り、砕かれた物質を運んだ",
+          "地層をすべて新しい溶岩で覆った",
+          "一晩で現在の峡谷全体をつくった"
+        ],
+        0,
+        "川が長い時間をかけて大地を刻み、支流や風化なども谷の拡大に関わったよ。"
+      ],
+      [
+        "資料の限界",
+        "2枚の模式画から直接測れると考えてはいけないものは？",
+        [
+          "説明に登場する川の存在",
+          "崖と谷底の位置関係",
+          "実際の侵食量と谷の深さ"
+        ],
+        2,
+        "縮尺や視点がそろった実測資料ではないので、画像上の長さから現実の寸法は求められないよ。"
+      ]
+    ]
+  },
+  "w-308": {
+    "pair": [
+      1,
+      3
+    ],
+    "tasks": [
+      [
+        "観察",
+        "川が刻んだ谷と氷河後退後の谷を比べるとき、注目するのは？",
+        [
+          "空の色だけ",
+          "木の数だけ",
+          "谷底の幅と両側の斜面"
+        ],
+        2,
+        "谷底の形や両側の壁を見比べよう。模式画は谷の形を考えるための資料だよ。"
+      ],
+      [
+        "しくみ",
+        "ヨセミテの広いU字谷の形成に大きく関わったものは？",
+        [
+          "谷を流れた氷河が底や側面を削るはたらき",
+          "地面を一度だけ人工的に掘る作業",
+          "海岸に打ち寄せる波だけ"
+        ],
+        0,
+        "川が刻んだ谷を、繰り返し流れた氷河がさらに深く広く削ったよ。"
+      ],
+      [
+        "資料の限界",
+        "形成前後のイラストだけでは確かめられないことは？",
+        [
+          "谷底と岩壁の形の違い",
+          "実際の氷河の厚さや流れた速さ",
+          "川と氷河が地形を変えるという説明"
+        ],
+        1,
+        "氷河の厚さや速さは模式画から測れない。観測や地質学的な調査が必要だよ。"
+      ]
+    ]
+  }
+});
+  function geologyMission(key){return has(GEOLOGY_MISSIONS,key)?GEOLOGY_MISSIONS[key]:null;}
+  function geologyMissionCheck(key,index,choice){
+    const mission=geologyMission(key);
+    if(!mission||!Number.isInteger(index)||index<0||index>=mission.tasks.length||!Number.isInteger(choice)||choice<0||choice>=mission.tasks[index][2].length)return null;
+    const task=mission.tasks[index];return {correct:choice===task[3],explanation:task[4]};
+  }
   // Register only reviewed, independently produced art; missing images do not trigger requests.
   const GEOLOGY_ART=Object.freeze([]);
   // Separate, unreviewed teaching drafts. Never load these as formal artwork or fetch their files automatically.
@@ -924,6 +1057,36 @@
       const answers=g.choices.map((label,i)=>{const b=el("button","",label);b.type="button";b.dataset.emGeologyAnswer=String(i);b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>{if(playing)stop();geologyChoice=i;showAnswer();});choices.append(b);return b;});
       function showAnswer(){const check=geologyCheck(site.key,geologyChoice);if(!check)return;answers.forEach((a,j)=>a.setAttribute("aria-pressed",String(geologyChoice===j)));result.textContent=(check.correct?"正解！ ":"もう一度考えよう。 ")+check.explanation;}
       showAnswer();quiz.append(choices,result);section.append(quiz);
+
+      const mission=geologyMission(site.key);
+      if(mission){
+        const lab=el("section","em-geology-mission");lab.dataset.emGeologyMission="";
+        const labTitle=el("h4","","地形探究ミッション");
+        const prompt=el("p","em-note","観察する → しくみを考える → 資料の限界を知る。イラストがなくても形成過程の説明から考えられるよ。");
+        const progress=el("p","em-note");progress.dataset.emGeologyMissionProgress="";progress.setAttribute("role","status");
+        const inspect=el("button","","おすすめの形成比較を開く");inspect.type="button";inspect.dataset.emGeologyMissionCompare="";
+        inspect.addEventListener("click",()=>{if(playing)stop();geologyPair=mission.pair;compareSingle=true;compareSide=0;renderComparison();compareToggle.scrollIntoView({block:"start",behavior:"instant"});compareToggle.focus({preventScroll:true});});
+        const taskHost=el("div","em-geology-mission-tasks"),solved=new Set();
+        const reset=el("button","","もう一度挑戦する");reset.type="button";reset.dataset.emGeologyMissionReset="";
+        function updateProgress(){progress.textContent=solved.size+" / "+mission.tasks.length+" 問をクリア"+(solved.size===mission.tasks.length?"！ 形の特徴、地形を変えるはたらき、資料の限界を自分の言葉でまとめよう。":"");}
+        function drawTasks(){
+          taskHost.replaceChildren();
+          mission.tasks.forEach(([kind,question,options],index)=>{
+            const card=el("article","em-geology-mission-task");card.dataset.emGeologyMissionTask=String(index);
+            card.append(el("span","em-eyebrow",(index+1)+" · "+kind),el("p","em-question",question));
+            const choices=el("div","em-geology-mission-options");choices.setAttribute("role","group");choices.setAttribute("aria-label",kind+"の問題");
+            const feedback=el("p","em-note","選んで考えよう。");feedback.setAttribute("role","status");feedback.dataset.emGeologyMissionFeedback="";
+            const buttons=options.map((option,choice)=>{
+              const b=el("button","",option);b.type="button";b.dataset.emGeologyMissionChoice=index+"-"+choice;b.setAttribute("aria-pressed","false");
+              b.addEventListener("click",()=>{if(playing)stop();const result=geologyMissionCheck(site.key,index,choice);buttons.forEach((a,j)=>a.setAttribute("aria-pressed",String(j===choice)));if(result.correct){solved.add(index);feedback.textContent="正解！ "+result.explanation;buttons.forEach(a=>a.disabled=true);}else{feedback.textContent="もう一度考えよう。比較や形成過程の説明を見直してね。";}updateProgress();});choices.append(b);return b;
+            });
+            card.append(choices,feedback);taskHost.append(card);
+          });updateProgress();
+        }
+        reset.addEventListener("click",()=>{if(playing)stop();solved.clear();drawTasks();taskHost.querySelector("button")?.focus({preventScroll:true});});
+        lab.append(labTitle,prompt,inspect,progress,taskHost,reset,el("p","em-note","このミッションの回答は保存されません。観察メモやパスポートの記録はそのままです。"));
+        drawTasks();section.append(lab);
+      }
       const refs=el("section","em-credit");refs.append(el("strong","","解説の参考資料"));g.sources.forEach(([title,url])=>{const p=el("p","");p.append(link(title,url));refs.append(p);});section.append(refs);
     }
     function detail(){
@@ -1039,5 +1202,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);

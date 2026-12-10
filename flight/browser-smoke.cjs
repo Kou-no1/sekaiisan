@@ -252,8 +252,10 @@ test("visual park map uses twelve credited landmarks with image-off and focused 
  assert.equal(await map.locator(".ee-park-district").count(),4);assert.equal(await tiles.count(),12);
  assert.deepEqual(await map.locator(".ee-park-district").evaluateAll(ns=>ns.map(n=>n.querySelectorAll("[data-park-site]").length)),[3,2,1,6]);
  assert.equal(await tiles.locator("img").count(),12);
- assert.equal(await tiles.locator('.ee-park-scene-credit a[href^="https://commons.wikimedia.org/wiki/File:"]').count(),12);
- assert.equal(await tiles.locator('.ee-park-scene-credit a[href^="https://creativecommons.org/licenses/"]').count(),12);
+ const sceneMetadata=require("./flight.js").SCENES;
+ const credits=await tiles.evaluateAll(ns=>ns.map(n=>({key:n.dataset.parkSite,links:Array.from(n.querySelectorAll(".ee-park-scene-credit a"),a=>a.getAttribute("href"))})));
+ assert.equal(new Set(credits.map(c=>c.key)).size,12);
+ for(const c of credits){const scene=sceneMetadata[c.key];assert(scene);assert.deepEqual(c.links,[scene.source,scene.licenseUrl]);}
  assert.equal(await tiles.locator('[data-ee="park-site"]').count(),12);
  assert(await map.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
  await p.locator(ee+' [data-ee="images"]').click();
@@ -791,4 +793,18 @@ test("installed geology preview is explicit, verified, and released on image OFF
  await p.locator(em+' [data-em="photo"]').click();assert.equal(await pack.count(),0);
  assert(await p.evaluate(async us=>(await Promise.all(us.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),urls));
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+
+test("geology inquiry links to comparison, supports retry and completion with images off without saving",async()=>{const x=await newPage(320,720);try{
+ const p=x.page;await p.goto(origin);await p.locator(ee+' [data-ee="launch"][data-key="museum"]').first().click();
+ await p.locator(em+' [data-em="filter"][data-key="geology"]').click();await p.locator(em+' [data-em="card"][data-key="w-308"]').click();
+ await p.locator(em+' [data-em="photo"]').click();
+ const g=p.locator(em+" [data-em-geology]"),lab=g.locator("[data-em-geology-mission]"),progress=lab.locator("[data-em-geology-mission-progress]");
+ assert.equal(await lab.locator("[data-em-geology-mission-task]").count(),3);
+ await lab.locator("[data-em-geology-mission-compare]").click();assert.equal(await g.locator('[data-em-geology-pair="1-3"]').getAttribute("aria-pressed"),"true");assert.equal(await g.locator('[data-em-geology-compare-view="single"]').getAttribute("aria-pressed"),"true");assert.equal(await g.locator("[data-em-geology-comparison] img").count(),0);
+ await lab.locator('[data-em-geology-mission-choice="0-0"]').click();assert((await progress.textContent()).includes("0 / 3"));assert((await lab.locator("[data-em-geology-mission-feedback]").first().textContent()).includes("もう一度"));
+ for(const id of ["0-2","1-0","2-1"])await lab.locator('[data-em-geology-mission-choice="'+id+'"]').click();assert((await progress.textContent()).includes("3 / 3"));assert.equal(await lab.locator("[data-em-geology-mission-choice]:disabled").count(),9);
+ await lab.locator("[data-em-geology-mission-reset]").click();assert((await progress.textContent()).includes("0 / 3"));assert.equal(await lab.locator("[data-em-geology-mission-choice]:enabled").count(),9);
+ assert(await lab.evaluate(n=>n.scrollWidth<=n.clientWidth+2));assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});

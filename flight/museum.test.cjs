@@ -291,3 +291,9 @@ test("installed geology loader never requests public hosts and rejects short, ov
  assert.equal(result.accepted[0].manifest.src,catalog[0].src);
  const controller=new AbortController();controller.abort();assert.equal(await m.readInstalledGeologyPack(loc,fetcher,catalog,webcrypto.subtle,controller.signal),null);assert.equal(calls.length,4);
 });
+
+
+test("geology inquiry provides three evidence stages and valid comparison pairs at each site",()=>{
+ for(const key of m.GEOLOGY_KEYS){const mission=m.geologyMission(key);assert(m.geologyComparison(key,...mission.pair));assert.deepEqual(mission.tasks.map(t=>t[0]),["観察","しくみ","資料の限界"]);mission.tasks.forEach((task,i)=>{assert.equal(task[2].length,3);assert.equal(new Set(task[2]).size,3);for(let j=0;j<3;j++){const result=m.geologyMissionCheck(key,i,j);assert.equal(result.correct,j===task[3]);assert(result.explanation.length>0);}for(const invalid of [-1,3,NaN,null,"0",1.5])assert.equal(m.geologyMissionCheck(key,i,invalid),null);});assert.equal(m.geologyMissionCheck(key,3,0),null);}
+ assert.equal(m.geologyMission("constructor"),null);assert.equal(m.geologyMission("himeji"),null);assert.equal(m.geologyMissionCheck("himeji",0,0),null);
+});
