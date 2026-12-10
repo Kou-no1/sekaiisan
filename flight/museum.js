@@ -61,6 +61,7 @@
   const GEOLOGY_DRAFTS=Object.freeze([
     {site:"fuji",stage:0,src:"flight/assets/geology/fuji-1.webp",status:"draft",generated:true,width:1536,height:1024,bytes:732588,sha256:"22c8e87cfb1b5c58a0437ca28ea46c6812db1d2f161aa1d79559589814e2b7b1",alt:"旧火山体を題材とした概念イラスト",credit:"まなびたね / GPT Images",notes:"噴気、地形、地層、岩脈の配置は想像を含み、実際の過去の火山群の復元ではありません。"},
     {site:"w-75",stage:0,src:"flight/assets/geology/w-75-1.webp",status:"draft",generated:true,width:1536,height:1024,bytes:843754,sha256:"097102636c85fbd04ec090b0af564596f83dae08876cd2fc74c10361fca6173d",alt:"基盤岩と堆積層の重なりを表す概念イラスト",credit:"まなびたね / GPT Images",notes:"色、厚み、岩相、地表環境は模式化したものです。実際の地層名や実測断面は示しません。"},
+    {site:"w-75",stage:1,src:"flight/assets/geology/w-75-2.webp",status:"draft",generated:true,width:1536,height:1024,bytes:686716,sha256:"018e1eff0571edc11a8b567d3bdf93303cff4083902c4877423b24d153ff1ae5",alt:"基盤岩と堆積層を残した隆起後の高い台地の概念イラスト",credit:"まなびたね / GPT Images",notes:"隆起後の台地と地層を示す模式画。実際の地形・時代・地層の厚さや色・隆起量を示すものではなく、第1段階と厳密に同一の地形や縮尺ではありません。専門監修前。"},
     {site:"w-308",stage:0,src:"flight/assets/geology/w-308-1.webp",status:"draft",generated:true,width:1536,height:1024,bytes:815278,sha256:"33bc669258486e24b2070f27e781579da8ba57ecb3e4641430327233660eca4a",alt:"地下の花こう岩の形成と現代風の山岳景観を組み合わせた概念イラスト",credit:"まなびたね / GPT Images",notes:"現代風の山岳景観と地下の形成イメージを組み合わせています。同一時代の実際の風景、深さ、温度、岩体の配置、現在のマグマの存在を示すものではありません。"}
   ].map(Object.freeze));
   function geologyDraftsFor(key,catalog=GEOLOGY_DRAFTS){
