@@ -110,10 +110,10 @@ test("geology comparison offers all six chronological pairs at each site",()=>{
 });
 
 test("draft geology catalog is strictly separated from formal art and scoped to a site",()=>{
- assert.equal(m.GEOLOGY_DRAFTS.length,2);
+ assert.equal(m.GEOLOGY_DRAFTS.length,3);
  assert.equal(m.geologyDraftsFor("fuji")[0].stage,0);
  assert.equal(m.geologyDraftsFor("w-75")[0].stage,0);
- assert.equal(m.geologyDraftsFor("w-308").length,0);
+ assert.equal(m.geologyDraftsFor("w-308")[0].stage,0);
  for(const entry of m.GEOLOGY_DRAFTS){
   assert.equal(m.geologyArtFor(entry.site,entry.stage,[entry]),null);
   assert.equal(m.geologyDraftsFor(entry.site,[entry,entry]).length,0);
@@ -133,4 +133,15 @@ test("draft import accepts exact bytes only for the intended site and stage",asy
  assert.equal(await m.verifyGeologyDraft(file("fuji-2.webp"),"fuji",[entry],webcrypto.subtle),null);
  assert.equal(await m.verifyGeologyDraft(file("fuji-1.webp",Buffer.alloc(bytes.length)),"fuji",[entry],webcrypto.subtle),null);
  assert.equal(await m.verifyGeologyDraft(file("fuji-1.webp",bytes,"image/png"),"fuji",[entry],webcrypto.subtle),null);
+});
+
+test("geology art stage labels distinguish unimported drafts, local previews and image-off",()=>{
+ for(const key of m.GEOLOGY_KEYS){
+  assert.equal(m.geologyStageArtStatus(key,0),"試作あり・未読込");
+  assert.equal(m.geologyStageArtStatus(key,1),"原画準備中");
+  assert.equal(m.geologyStageArtStatus(key,0,{url:"blob:test"}),"端末内試作");
+  assert.equal(m.geologyStageArtStatus(key,0,{matchedDraft:true}),"照合済み試作");
+  assert.equal(m.geologyStageArtStatus(key,0,{matchedDraft:true},false),"画像OFF");
+ }
+ assert(m.geologyDraftsFor("w-308")[0].notes.includes("現在のマグマ"));
 });
