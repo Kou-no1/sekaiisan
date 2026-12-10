@@ -274,6 +274,126 @@
         "adultOnly": true,
         "freeStandaloneWorksheet": true
       }
+    },
+    {
+      "lessonId": "culture-stone-land-01",
+      "worksheetId": "culture-stone-land-01",
+      "answerId": "culture-stone-land-01-answer",
+      "appId": "sekaiisan",
+      "path": "flight/pack/stone-land.html",
+      "title": "石の建築と土地の工夫を比べよう",
+      "audience": "小学校高学年・社会／総合的な学習の関連・発展",
+      "formalCurriculumRequired": false,
+      "goal": "石の建築・地形・用途を比較し、資料から考えられることと限界を説明する",
+      "sequence": [
+        "模式図に広い底・平らな段を描き込む",
+        "土地と石の使い方を比較表に記入",
+        "地形に合う工夫と資料の限界を説明",
+        "開発版の多角度展示で実写と資料を復習"
+      ],
+      "appMode": {
+        "mode": "gallery",
+        "sites": [
+          {
+            "site": "w-86",
+            "lenses": [
+              "overview",
+              "near"
+            ],
+            "mediaIds": [
+              "pyramid-complex",
+              "great-pyramid"
+            ]
+          },
+          {
+            "site": "w-274",
+            "lenses": [
+              "near",
+              "detail"
+            ],
+            "mediaIds": [
+              "terraces",
+              "stone-walls"
+            ]
+          }
+        ],
+        "deeplink": null,
+        "publicRouteVerified": false
+      },
+      "print": {
+        "paper": "A4",
+        "pages": 2,
+        "modes": [
+          "color",
+          "monochrome"
+        ],
+        "standaloneWithoutApp": true,
+        "prototype": "実写未収録の説明用模式図版"
+      },
+      "visuals": [
+        {
+          "type": "code-drawn-explanatory-model",
+          "ids": [
+            "pyramid-base",
+            "terraced-slope"
+          ],
+          "actualScale": false,
+          "answerSeparate": true
+        },
+        {
+          "type": "external-documentary-material",
+          "files": [
+            "The_Giza_pyramid_complex.jpg",
+            "Terraces_at_Machu_Picchu.jpg"
+          ],
+          "credits": [
+            "Mohamed abdelzaher",
+            "Gedankenstuecke"
+          ],
+          "license": "CC BY-SA 4.0",
+          "optional": true,
+          "originalBytesFetched": false,
+          "load": "明示操作後のみ"
+        }
+      ],
+      "sources": [
+        {
+          "title": "UNESCO Memphis and its Necropolis",
+          "url": "https://whc.unesco.org/en/list/86/",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "UNESCO Historic Sanctuary of Machu Picchu",
+          "url": "https://whc.unesco.org/en/list/274/",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "The Giza pyramid complex.jpg",
+          "url": "https://commons.wikimedia.org/wiki/File:The_Giza_pyramid_complex.jpg",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "Terraces at Machu Picchu.jpg",
+          "url": "https://commons.wikimedia.org/wiki/File:Terraces_at_Machu_Picchu.jpg",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "checked": "2026-12-10"
+        }
+      ],
+      "qa": {
+        "localPdfRenderColorAndMono": true,
+        "originalImagesInLocalPdf": false,
+        "actualRemoteImageDisplay": false,
+        "physicalPrint": false,
+        "childTrial": false,
+        "specialistReview": false,
+        "publicRelease": false
+      },
+      "monetization": {
+        "sale": false,
+        "adultOnly": true,
+        "freeStandaloneWorksheet": true
+      }
     }
   ]
 }
