@@ -218,6 +218,24 @@ test("flight theater arrival jumps only to current scenery and does not award a 
  await root.locator('[data-ef="next"]').click();assert.equal(await step.textContent(),"2 / 3");assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1")),storage);
  await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.equal(await root.isVisible(),false);assert.equal(await arrive.isVisible(),false);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("named attractions follow route stops, hide in wide mode and clear on night or unsupported sites",async()=>{const x=await newPage(1000,820,{map:true,images:true});try{
+ const p=x.page;await p.goto(origin);await mapReady(x,"flight");await p.locator(ee+' [data-key="flight"]').first().click();
+ const root=p.locator("#ef-root"),label=root.locator("[data-ef-attraction]"),next=root.locator('[data-ef="next"]');
+ const selectRoute=key=>root.locator('[data-ef="route"][data-ef-key="'+key+'"]').click();
+ await selectRoute("world");
+ const expected=[["雲の向こうの富士山","mountain"],["山の尾根をつなぐ長城","stone"],["森と水に囲まれた寺院","stone"],["砂漠の巨大建築","stone"],["大地に刻まれた大峡谷","canyon"],["山あいの石の街","stone"],["水しぶきの大パノラマ","water"],["青い海のサンゴ礁","water"]];
+ for(const [i,[title,theme]] of expected.entries()){
+  assert((await label.textContent()).includes(title));assert(await label.isVisible());assert.equal(await root.getAttribute("data-attraction-theme"),theme);assert.equal(await root.locator("[data-ef-step]").textContent(),(i+1)+" / 8");
+  if(i===0){await root.locator('[data-ef="wide"]').click();assert.equal(await label.isVisible(),false);await root.locator('[data-ef="wide"]').click();assert(await label.isVisible());}
+  if(i===4){await p.waitForFunction(()=>document.querySelector("[data-ef-scene]")?.dataset.cameraStyle==="canyon");assert.equal(await root.locator("[data-ef-scene] img").evaluate(n=>getComputedStyle(n).animationName),"none");}
+  if(i<expected.length-1)await next.click();
+ }
+ await root.locator('[data-ef="lobby"]').click();assert.equal(await root.getAttribute("data-attraction-theme"),null);assert.equal(await label.textContent(),"");
+ await selectRoute("night");assert.equal(await label.isVisible(),false);assert.equal(await root.getAttribute("data-attraction-theme"),null);
+ await root.locator('[data-ef="lobby"]').click();await selectRoute("japan");assert.equal(await label.isVisible(),false);assert.equal(await root.getAttribute("data-attraction-theme"),null);
+ await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("history theater compares four sites without map and separates evidence from local art",async()=>{const x=await newPage(390,844,{images:true});try{const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-key="history-gallery"]').click();await visible(p,em+"[open]");assert.equal(await p.locator(em+' [data-em="card"]').count(),4);await p.locator(em+' [data-em="card"][data-key="w-668"]').click();assert.equal(await p.locator(em+" [data-em-compare]").count(),3);assert((await p.locator(em+' [data-em-compare="history"]').textContent()).includes("1866年"));assert((await p.locator(em+' [data-em-compare="then"]').textContent()).includes("12世紀"));await p.locator(em+' [data-em-evidence-answer="1"]').click();assert((await p.locator(em+" [data-em-evidence-feedback]").textContent()).includes("もう一度"));await p.locator(em+' [data-em-evidence-answer="0"]').click();assert((await p.locator(em+" [data-em-evidence-feedback]").textContent()).includes("正解"));await p.locator(em+" .em-local-preview summary").click();await p.locator(em+" [data-em-compare-file]").setInputFiles({name:"sample.png",mimeType:"image/png",buffer:pixel});await visible(p,em+" .em-local-preview .em-compare-image img");assert((await p.locator(em+" .em-local-preview").textContent()).includes("未検証"));await p.locator(em+" [data-em-compare-clear]").click();assert.equal(await p.locator(em+" .em-local-preview img").count(),0);await p.locator(em+' [data-em="photo"]').click();assert.equal(await p.locator(em+" .em-compare-card img").count(),0);assert.equal(await p.locator(em+" .em-local-preview").count(),0);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);await p.locator(em+' [data-em="close"]').click();assert.deepEqual(x.errors,[]);}finally{await x.close();}});
 
 test("atlas compares two credited photos independently and preserves museum records",async()=>{const x=await newPage(1000,820,{images:true});try{
