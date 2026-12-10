@@ -176,3 +176,18 @@
 #ef-museum-dialog .em-geology-speed button{min-height:48px;white-space:normal}
 #ef-museum-dialog .em-geology-speed button[aria-pressed="true"],#ef-museum-dialog [data-em-geology-play][aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
 .em-geology-playback [data-em-geology-playback-status]{margin-bottom:0}
+
+/* Two-stage comparison: optional, evidence-aware and independent of playback. */
+.em-geology-comparison{margin:14px 0;padding:12px;background:#102a40;border:1px solid #b9cfdf80;border-radius:12px;min-width:0}
+#ef-museum-dialog [data-em-geology-compare-toggle]{min-height:48px;width:100%;text-align:center;white-space:normal;font-weight:700}
+.em-geology-comparison [hidden]{display:none!important}
+.em-geology-pairs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#ef-museum-dialog .em-geology-pairs button{min-height:48px;font-size:15px;font-variant-numeric:tabular-nums;white-space:normal}
+#ef-museum-dialog .em-geology-pairs button[aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+.em-geology-compare-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.em-geology-compare-pane{padding:12px;background:#173a51;border:1px solid #a7c9df50;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.em-geology-compare-pane h4{font-size:18px;color:#ffe4b1;margin:6px 0 10px}
+.em-geology-compare-image{border-radius:8px;overflow:hidden;background:#081a29;min-height:68px;display:grid;place-items:center}
+.em-geology-compare-image img{display:block;width:100%;height:auto;max-width:100%}
+.em-geology-compare-image p{padding:8px;margin:0;text-align:center}
+@media(max-width:620px){.em-geology-compare-panes{grid-template-columns:1fr}.em-geology-compare-pane{padding:10px}}
