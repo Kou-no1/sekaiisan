@@ -19,10 +19,34 @@
     himeji:["城のつくり","城を守るためにどんな工夫があるかな？","白い壁・重なる屋根・石垣・門を見比べよう。"]
   });
   const has=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
+  // Simplified geological narratives; not a measured cross-section or an eruption forecast.
+  const GEOLOGY=Object.freeze({
+    fuji:{theme:"火山がつくる山",intro:"富士山は成層火山。世界遺産としては信仰と芸術の価値で登録された文化遺産だよ。",steps:[
+      ["以前の火山","富士山ができる前にも、この地域には火山があった。","山の下にも昔の火山の記録が残っているよ。今の写真から直接見えるとは限らない。"],
+      ["噴火と溶岩","何度も噴火し、溶岩や火山灰などが積み重なって山が成長した。","山頂からすそ野までの形を見よう。"],
+      ["山の形が変わる","噴火の場所や噴出物が変わり、山の形も変化した。1707年の宝永噴火では山腹に火口ができた。","火口がこの写真に見えるとは限らないよ。地質資料で確かめよう。"],
+      ["今の富士山","長い火山活動と侵食を経て今の姿になった。現在も活火山に分類される。","斜面の傾きやすそ野の広がりに注目しよう。"]
+    ],question:"富士山の大きな山体をつくった主なはたらきは？",choices:["氷河が山を削ったこと","噴火で溶岩や火山灰などが積もったこと","海の波だけで岩が削られたこと"],answer:1,explanation:"噴火を繰り返し、溶岩や火山灰などが堆積して山が成長したよ。",sources:[["気象庁｜富士山の噴火活動史","https://www.data.jma.go.jp/vois/data/tokyo/314_Fujisan/314_index.html"],["静岡県｜富士山のなりたち","https://www.pref.shizuoka.jp/kankosports/kanko/mtfuji/1002809/1002802/1019031.html"],["UNESCO｜登録の価値","https://whc.unesco.org/en/list/1418/"]]},
+    "w-75":{theme:"川が刻む大地",intro:"グランドキャニオンの岩には、谷そのものよりずっと古い地球の記録が残っているよ。",steps:[
+      ["岩ができる","古い岩の上に、長い時間をかけて堆積物が重なり、いくつもの地層になった。","崖の横方向に続く色や形の境目を探そう。"],
+      ["大地が持ち上がる","地殻の動きによって、この地域は高い台地になった。","谷の両側に残る高い地形を見よう。持ち上がり方の詳細には研究が続いている。"],
+      ["川が下へ削る","コロラド川が長い時間をかけて台地を深く削り、谷を形づくった。","谷底と崖の位置関係を観察しよう。"],
+      ["谷が広がる","支流や雨水による侵食、風化などによって谷は広がり、今も変化している。","岩の層によって崖や斜面の形が違うことに注目。"]
+    ],question:"グランドキャニオンの深い谷を刻んだ主なはたらきは？",choices:["コロラド川などによる侵食","一度だけの火山噴火","建物をつくる人の工事"],answer:0,explanation:"大地が隆起した後、川が岩を削り、支流なども谷を広げてきたよ。",sources:[["米国国立公園局｜Grand Canyon Geology","https://www.nps.gov/grca/learn/nature/grca-geology.htm"],["米国国立公園局｜Geologic Formations","https://www.nps.gov/grca/learn/nature/geologicformations.htm"]]},
+    "w-308":{theme:"氷河が広げる谷",intro:"ヨセミテの切り立った岩壁と平らな谷底には、川と氷河が地形を変えてきた記録があるよ。",steps:[
+      ["岩ができる","地下でマグマがゆっくり冷えて固まり、花こう岩などの岩ができた。","岩壁の色や表面を観察しよう。地下で固まった場面は今の写真では見られない。"],
+      ["川が谷を刻む","山地が隆起し、川が地面を削って谷をつくった。","水が流れる場所と谷の形を考えよう。"],
+      ["氷河が谷を広げる","寒い時期に氷河が繰り返し谷を流れ、岩を削って深く広いU字谷をつくった。","急な両側の壁と広い谷底の関係に注目しよう。"],
+      ["氷がとけた後","氷河が後退し、谷底に堆積物がたまり、滝や広い谷の景観が残った。今も侵食や落石が起こる。","滝と谷底の高さの違いに注目しよう。"]
+    ],question:"ヨセミテの深く広いU字谷をつくるのに大きく関わったものは？",choices:["砂浜に打ち寄せる波だけ","人が掘ったトンネル","谷を流れた氷河"],answer:2,explanation:"川が刻んだ谷を、何度も流れた氷河がさらに深く広く削ったよ。",sources:[["米国国立公園局｜Yosemite Geology","https://www.nps.gov/yose/learn/nature/geology.htm"],["米国国立公園局｜Geology Hut Exhibits","https://www.nps.gov/yose/learn/nature/geology-exhibits.htm"]]}
+  });
+  const GEOLOGY_KEYS=Object.freeze(Object.keys(GEOLOGY));
+  function geologyFor(key){return has(GEOLOGY,key)?GEOLOGY[key]:null;}
+  function geologyCheck(key,choice){const g=geologyFor(key);if(!g||!Number.isInteger(choice)||choice<0||choice>=g.choices.length)return null;return {correct:choice===g.answer,explanation:g.explanation};}
   const fold=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･\-－]/g,"");
   function filterSites(sites,scenes,time,records,query,filter,films={}){
     const q=fold(query);
-    return sites.filter(s=>(!q||fold([s.name,s.country,s.en,s.reading].join(" ")).includes(q))&&(filter==="all"||filter==="photo"&&has(scenes,s.key)||filter==="gallery"&&GALLERY_KEYS.includes(s.key)||filter==="film"&&has(films,s.key)||filter==="history"&&has(time,s.key)||filter==="favorite"&&records[s.key]?.favorite===true)).sort((a,b)=>Number(has(scenes,b.key))-Number(has(scenes,a.key))||a.name.localeCompare(b.name,"ja"));
+    return sites.filter(s=>(!q||fold([s.name,s.country,s.en,s.reading].join(" ")).includes(q))&&(filter==="all"||filter==="photo"&&has(scenes,s.key)||filter==="gallery"&&GALLERY_KEYS.includes(s.key)||filter==="geology"&&GEOLOGY_KEYS.includes(s.key)||filter==="film"&&has(films,s.key)||filter==="history"&&has(time,s.key)||filter==="favorite"&&records[s.key]?.favorite===true)).sort((a,b)=>Number(has(scenes,b.key))-Number(has(scenes,a.key))||a.name.localeCompare(b.name,"ja"));
   }
   function mediaFor(scenes,time,art,key,tab,enabled=true){
     if(!enabled)return null;
@@ -152,7 +176,7 @@
     dlg.innerHTML=`<div class="em-shell">
       <header class="em-nav"><div><span class="em-eyebrow">MANABITANE · EARTH MUSEUM</span><strong>世界遺産ミュージアム</strong></div><div class="em-nav-actions"><button type="button" data-em="park" aria-label="テーマパークの入口へ戻る">入口へ</button><button type="button" data-em="photo" aria-pressed="true">画像：ON</button><button type="button" data-em="close">とじる ×</button></div></header>
       <main class="em-scroll" data-em-scroll><section data-em-list><div class="em-hero"><span class="em-eyebrow">DISCOVER · OBSERVE · COLLECT</span><h2 id="ef-museum-title">世界を、もっと近くで。</h2><p>空の旅で出会った風景を、じっくり観察しよう。</p></div><div class="em-stats" data-em-stats></div><button type="button" class="em-expedition-banner" data-em="missions"><span><small>EARTH EXPEDITION</small><strong>地球探検ミッション</strong><span>これまでの学びを探検家ランクに</span></span><span aria-hidden="true">↗</span></button><button type="button" class="es-banner" data-em="scale"><span class="es-banner-label"><span class="em-eyebrow">EARTH SCALE LAB</span><strong>地球のものさし</strong><small>巨大建造物・高い山・大自然を比べよう</small></span><span aria-hidden="true">↗</span></button>
-      <div class="em-filters" role="group" aria-label="展示の種類"><button type="button" data-em="filter" data-key="photo">写真展示</button><button type="button" data-em="filter" data-key="atlas">高精細図鑑</button><button type="button" data-em="filter" data-key="gallery">多角度展示</button><button type="button" data-em="filter" data-key="film">実写映像</button><button type="button" data-em="filter" data-key="history">歴史資料</button><button type="button" data-em="filter" data-key="all">全遺産</button><button type="button" data-em="filter" data-key="favorite">お気に入り</button></div><label class="em-search">世界遺産・国名で探す<input type="search" data-em-search placeholder="例：富士山、ペルー" autocomplete="off"></label><p data-em-result role="status" class="em-note"></p><section data-em-atlas hidden></section><div class="em-grid" data-em-grid></div><div class="em-actions"><button type="button" data-em="more">もっと見る</button><button type="button" data-em="export">観察メモを書き出す</button></div></section><section data-em-detail hidden></section><section data-em-scale hidden></section></main></div>`;
+      <div class="em-filters" role="group" aria-label="展示の種類"><button type="button" data-em="filter" data-key="photo">写真展示</button><button type="button" data-em="filter" data-key="atlas">高精細図鑑</button><button type="button" data-em="filter" data-key="gallery">多角度展示</button><button type="button" data-em="filter" data-key="geology">地形・成り立ち</button><button type="button" data-em="filter" data-key="film">実写映像</button><button type="button" data-em="filter" data-key="history">歴史資料</button><button type="button" data-em="filter" data-key="all">全遺産</button><button type="button" data-em="filter" data-key="favorite">お気に入り</button></div><label class="em-search">世界遺産・国名で探す<input type="search" data-em-search placeholder="例：富士山、ペルー" autocomplete="off"></label><p data-em-result role="status" class="em-note"></p><section data-em-atlas hidden></section><div class="em-grid" data-em-grid></div><div class="em-actions"><button type="button" data-em="more">もっと見る</button><button type="button" data-em="export">観察メモを書き出す</button></div></section><section data-em-detail hidden></section><section data-em-scale hidden></section></main></div>`;
     // Attach inside the fullscreen element when a tour is fullscreen; otherwise use the document.
     document.body.append(dlg);
     const $=s=>dlg.querySelector(s),$$=s=>[...dlg.querySelectorAll(s)];
@@ -185,6 +209,7 @@
       $("[data-em-result]").textContent=rows.length.toLocaleString("ja-JP")+" 件"+(saved?"":" ｜ 記録を保存できない端末です");
       grid.replaceChildren();
       if(filter==="atlas")renderAtlas();
+      if(filter==="geology"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","EARTH GEOLOGY LAB"),el("strong","","絶景はどうやってできた？"),el("p","","3地点の高精細実写と、4段階の地形形成ガイドを見よう。富士山は文化遺産、ほか2地点は自然遺産です。"));grid.append(lead);}
       if(filter==="gallery"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","HERITAGE DEEP GALLERY"),el("strong","","ひとつの遺産を、いろんな角度から。"),el("p","","4つの特別展示。全景・建築・細部の実写写真、歴史資料、登録済み再現画を切り替え、拡大や比較をしよう。"));renderAssetPackControls(lead);grid.append(lead);}
       if(filter==="history"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","TIME TRAVEL THEATER"),el("strong","","時代をこえて、歴史の手がかりを探そう"),el("p","","4つの遺産の現在・昔の記録・建造された時代を比較しよう。地球儀を読み込まなくても楽しめます。"));grid.append(lead);}
       for(const s of rows.slice(0,limit)){
@@ -194,6 +219,7 @@
         if(m&&imageUrl(m)){const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>pic.replaceChildren(el("span","",kind));img.src=window.EarthQuality?.galleryUrl(imageUrl(m),330)||imageUrl(m);img.srcset=window.EarthQuality?.cardSources(imageUrl(m))||"";img.sizes="(max-width:740px) 50vw, 360px";pic.append(img);}else pic.append(el("span","",kind));
         const body=el("div","em-card-body");body.append(el("span","em-eyebrow",has(films,s.key)?"写真・実写映像":has(scenes,s.key)?has(time,s.key)?"写真・歴史資料":"写真展示":"基本情報"),el("strong","",s.name),el("span","em-note",s.country));
         if(filter==="atlas"){const selected=atlasSelection.includes(s.key),d=DIMENSIONS[s.key];b.setAttribute("aria-pressed",String(selected));b.disabled=!d||!selected&&atlasSelection.length>=2;body.append(el("span","em-atlas-size",d?d[0].toLocaleString("ja-JP")+" × "+d[1].toLocaleString("ja-JP")+" px（原画像）":"原画像サイズ未確認"),el("span","em-atlas-cta",selected?"✓ 選択中（外す）":"＋ 比較する遺産に選ぶ"));}
+        if(filter==="geology")body.append(el("span","em-history-era",geologyFor(s.key).theme),el("span","em-history-cta","地球の成り立ちを探る →"));
         if(filter==="gallery")body.append(el("span","em-history-era",galleryEntries(scenes,time,art,s.key).filter(m=>m.kind==="photo").length+"枚の実写写真＋歴史資料"),el("span","em-history-cta","多角度ギャラリーへ →"));
         if(filter==="history"&&time[s.key])body.append(el("span","em-history-era",time[s.key].era+" → "+time[s.key].archive.date+" → 現在"),el("span","em-history-cta","時代をくらべる →"));
         const r=records[s.key],marks=[r?.favorite?"★ お気に入り":"",r?.observed?"✓ 観察済み":""].filter(Boolean).join(" ");
@@ -564,15 +590,37 @@
       }
       section.append(el("p","em-note","左右の画像は別々に拡大できます。縮尺・角度は一致しません。原画像の解像度は出典の記録、表示サイズは読み込んだ画像の実測値です。"));
     }
+    function renderGeology(out,site){
+      const g=geologyFor(site.key);if(!g)return;
+      const section=el("section","em-geology");section.dataset.emGeology="";
+      section.append(el("span","em-eyebrow","EARTH GEOLOGY LAB"),el("h3","",g.theme),el("p","",g.intro),el("p","em-note","写真は現在の記録。以下は形成過程を簡略化した説明で、実測断面図・過去の撮影画像・防災予測ではありません。"));
+      const nav=el("div","em-geology-steps");nav.setAttribute("role","group");nav.setAttribute("aria-label","地形ができるまでの段階");
+      const panel=el("div","em-geology-stage");panel.dataset.emGeologyStage="";panel.setAttribute("role","status");
+      const previous=el("button","","← 前へ"),next=el("button","","次へ →");previous.type=next.type="button";previous.dataset.emGeologyPrev="";next.dataset.emGeologyNext="";
+      let current=0;
+      const buttons=g.steps.map(([title],i)=>{const b=el("button","");b.type="button";b.dataset.emGeologyStep=String(i);b.append(el("small","",String(i+1)),el("strong","",title));b.addEventListener("click",()=>show(i));nav.append(b);return b;});
+      function show(i){current=i;const [title,body,prompt]=g.steps[i];buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));panel.replaceChildren(el("span","em-eyebrow",(i+1)+" / "+g.steps.length),el("h4","",title),el("p","",body),el("p","em-question",prompt));previous.disabled=i===0;next.disabled=i===g.steps.length-1;}
+      previous.addEventListener("click",()=>{if(current>0)show(current-1);});next.addEventListener("click",()=>{if(current<g.steps.length-1)show(current+1);});
+      const actions=el("div","em-actions");actions.append(previous,next);section.append(nav,panel,actions);show(0);
+      const m=mediaFor(scenes,time,art,site.key,"now",true);out.append(section);
+      if(m&&api.photos())buildViewer(section,m,site);else{section.append(el("p","em-note","写真を表示せずに解説で学べます。"));if(m)section.append(link("写真の原本・出典",m.source));}
+      const quiz=el("section","em-info");quiz.append(el("h4","","発見チャレンジ"),el("p","em-question",g.question));
+      const choices=el("div","em-geology-choices");choices.setAttribute("role","group");choices.setAttribute("aria-label","問題の答え");
+      const result=el("p","em-note","答えを選んでね。");result.dataset.emGeologyResult="";result.setAttribute("role","status");
+      const answers=g.choices.map((label,i)=>{const b=el("button","",label);b.type="button";b.dataset.emGeologyAnswer=String(i);b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>{const check=geologyCheck(site.key,i);answers.forEach((a,j)=>a.setAttribute("aria-pressed",String(i===j)));result.textContent=(check.correct?"正解！ ":"もう一度考えよう。 ")+check.explanation;});choices.append(b);return b;});
+      quiz.append(choices,result);section.append(quiz);
+      const refs=el("section","em-credit");refs.append(el("strong","","解説の参考資料"));g.sources.forEach(([title,url])=>{const p=el("p","");p.append(link(title,url));refs.append(p);});section.append(refs);
+    }
     function detail(){
       const s=byKey.get(key);if(!s)return;const out=$("[data-em-detail]"),r=records[key]||{},t=time[key],g=guide(s,api.guide(s));
       releaseGallerySecondary();releaseFilm();releaseCompare();releaseAtlas();loadId++;viewer=null;drag=null;out.replaceChildren();
       const top=el("div","em-actions");top.append(btn("← 展示一覧","list"),btn(r.favorite?"★ お気に入り解除":"☆ お気に入り","favorite"));out.append(top);
       const heading=el("div","em-detail-heading");heading.append(el("span","em-eyebrow",s.type==="n"?"NATURAL HERITAGE":s.type==="m"?"MIXED HERITAGE":"CULTURAL HERITAGE"),el("h2","",s.name),el("p","em-note",s.country+(Number.isInteger(s.year)?" · "+s.year+"年登録":"")));out.append(heading);
-      const tabs=el("div","em-tabs"),options=[["gallery","多角度ギャラリー",GALLERY_KEYS.includes(key)],["now","現代の写真",has(scenes,key)],["film","実写映像",has(films,key)],["history","歴史資料",has(time,key)],["compare","時代をくらべる",has(time,key)],["art","AI再現画",has(art,key)],["guide","解説",true]].filter(v=>v[2]);
+      const tabs=el("div","em-tabs"),options=[["gallery","多角度ギャラリー",GALLERY_KEYS.includes(key)],["geology","地形・成り立ち",GEOLOGY_KEYS.includes(key)],["now","現代の写真",has(scenes,key)],["film","実写映像",has(films,key)],["history","歴史資料",has(time,key)],["compare","時代をくらべる",has(time,key)],["art","AI再現画",has(art,key)],["guide","解説",true]].filter(v=>v[2]);
       if(!options.some(v=>v[0]===tab))tab=options[0][0];
       for(const [k,name] of options){const b=btn(name,"tab",k);b.setAttribute("aria-pressed",String(k===tab));tabs.append(b);}out.append(tabs);
       if(tab==="gallery"){renderGallery(out,s);}
+      else if(tab==="geology"){renderGeology(out,s);}
       else if(tab==="compare"&&t){addComparison(out,s,t);}
       else if(tab==="film"){
         if(api.photos()&&has(films,key)){out.append(el("p","em-tag",films[key].kind));buildFilm(out,s,films[key]);}else out.append(el("p","em-note","画像がOFFです。映像は読み込みません。上のボタンで表示を選べます。"));
@@ -623,13 +671,13 @@
         case "scale":openScale(k||null);break;
         case "missions":api.openMissions?.();break;
         case "photo":if(api.photos()){releaseGalleryLocal();releaseVerifiedArt();}api.setPhotos(!api.photos());scale=1;high=false;if(scaleActive)sync();else render();break;
-        case "filter":if(["photo","atlas","gallery","film","history","all","favorite"].includes(k)){filter=k;limit=24;list();}break;
+        case "filter":if(["photo","atlas","gallery","geology","film","history","all","favorite"].includes(k)){filter=k;limit=24;list();}break;
         case "atlas-toggle":if(filter==="atlas"&&!key){atlasSelection=toggleAtlas(atlasSelection,k,sites,scenes);list();atlasFocus(k);}break;
         case "atlas-preset":if(filter==="atlas"&&!key){const t=ATLAS_PAIRS.find(t=>t.id===k);if(t){atlasSelection=atlasKeys(t.keys,sites,scenes);list();atlasFocus();}}break;
         case "atlas-clear":if(filter==="atlas"&&!key){atlasSelection=[];list();atlasFocus();}break;
         case "atlas-detail":if(filter==="atlas"&&!key&&atlasSelection.includes(k))choose(k,"now");break;
         case "more":limit+=24;list();break;
-        case "card":choose(k,filter==="gallery"?"gallery":filter==="history"?"compare":filter==="film"?"film":"now");break;
+        case "card":choose(k,filter==="geology"?"geology":filter==="gallery"?"gallery":filter==="history"?"compare":filter==="film"?"film":"now");break;
         case "gallery-select":if(tab==="gallery"&&galleryEntries(scenes,time,art,key).some(m=>m.id===k)){const prev=galleryId;if(galleryCompare===k)galleryCompare=prev;galleryId=k;scale=1;high=false;detail();$(`[data-em="gallery-select"][data-key="${k}"]`)?.focus({preventScroll:true});}break;
         case "asset-clear":releaseVerifiedArt();if(!scaleActive)render();break;
         case "gallery-focus":focusGalleryPoint(k);break;
@@ -644,7 +692,7 @@
         case "film-quality":setFilmQuality(k);break;
         case "film-play":startFilm();break;
         case "film-stop":if(filmSession){detachFilmPlayer(filmSession);filmSession.status.textContent="映像を閉じました。写真や解説で観察できます。";filmSession.play.focus({preventScroll:true});}break;
-        case "tab":if(["gallery","now","film","history","compare","art","guide"].includes(k)){if(k!=="gallery")releaseGalleryLocal();tab=k;scale=1;high=false;detail();$('[data-em="tab"][data-key="'+k+'"]')?.focus({preventScroll:true});}break;
+        case "tab":if(["gallery","geology","now","film","history","compare","art","guide"].includes(k)){if(k!=="gallery")releaseGalleryLocal();tab=k;scale=1;high=false;detail();$('[data-em="tab"][data-key="'+k+'"]')?.focus({preventScroll:true});}break;
         case "zoom":if(viewer){scale=zoomStep(scale,Number(k));resize(true);}break;
         case "reset":scale=1;resize();break;
         case "high":high=!high;detail();$('[data-em="high"]')?.focus({preventScroll:true});break;
@@ -670,5 +718,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,geologyFor,geologyCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);
