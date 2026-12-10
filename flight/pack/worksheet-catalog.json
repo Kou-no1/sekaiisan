@@ -79,6 +79,93 @@
         "adultOnly": true,
         "freeStandaloneWorksheet": true
       }
+    },
+    {
+      "lessonId": "geo-land-process-01",
+      "worksheetId": "geo-land-process-01",
+      "answerId": "geo-land-process-01-answer",
+      "appId": "sekaiisan",
+      "path": "flight/pack/geology-process.html",
+      "title": "大地はどう変わる？",
+      "audience": "小学校高学年・小6理科「土地のつくりと変化」の関連・発展",
+      "formalCurriculumRequired": false,
+      "goal": "噴出物が積み重なるはたらきと流水の侵食を、地形・地層のモデルを根拠に比較する",
+      "sequence": [
+        "資料A・Bの原画または断面モデルを観察",
+        "層の線をたどり、形と物質の移動の違いを記録",
+        "解答・指導図で複数の形成作用を確認",
+        "開発版の富士山・グランドキャニオンの形成展示で復習"
+      ],
+      "appMode": {
+        "mode": "geology",
+        "sites": [
+          {
+            "site": "fuji",
+            "stage": 2
+          },
+          {
+            "site": "w-75",
+            "stage": 3
+          }
+        ],
+        "stageNumbering": "one-based",
+        "deeplink": null,
+        "publicRouteVerified": false
+      },
+      "print": {
+        "paper": "A4",
+        "pages": 2,
+        "modes": [
+          "color",
+          "monochrome"
+        ],
+        "standaloneWithoutApp": true
+      },
+      "visuals": [
+        {
+          "type": "code-drawn-explanatory-model",
+          "ids": [
+            "volcanic-layers",
+            "incised-canyon"
+          ],
+          "actualScale": false,
+          "answerSeparate": true
+        },
+        {
+          "type": "generated-draft",
+          "files": [
+            "fuji-2.webp",
+            "w-75-3.webp"
+          ],
+          "catalog": "flight/museum.js#GEOLOGY_DRAFTS",
+          "optional": true,
+          "reviewed": false
+        }
+      ],
+      "sources": [
+        {
+          "title": "気象庁 富士山",
+          "url": "https://www.data.jma.go.jp/vois/data/tokyo/314_Fujisan/314_index.html",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "NPS Grand Canyon Geology",
+          "url": "https://www.nps.gov/grca/learn/nature/grca-geology.htm",
+          "checked": "2026-12-10"
+        }
+      ],
+      "qa": {
+        "localPdfRenderColorAndMono": true,
+        "physicalPrint": false,
+        "childTrial": false,
+        "specialistReview": false,
+        "publicRelease": false
+      },
+      "monetization": {
+        "sale": false,
+        "adultOnly": true,
+        "freeStandaloneWorksheet": true
+      }
     }
   ]
 }
