@@ -265,3 +265,32 @@ test("five-lens navigation switches evidence pairs without WebGL and preserves i
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);
  assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("geology lab works on a narrow display without WebGL, preserves the stage across photo changes and allows retries",async()=>{const x=await newPage(320,740,{images:true});try{
+ const p=x.page;await p.goto(origin);
+ await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ assert.equal(await p.locator(em+' [data-em="card"]').count(),3);
+ await p.locator(em+' [data-em="card"][data-key="fuji"]').click();
+ const g=p.locator(em+" [data-em-geology]");
+ assert.equal(await g.locator("[data-em-geology-step]").count(),4);
+ assert((await g.textContent()).includes("文化遺産"));
+ await g.locator("[data-em-geology-next]").click();
+ assert((await g.locator("[data-em-geology-stage]").textContent()).includes("噴火と溶岩"));
+ await g.locator('[data-em-geology-step="3"]').click();
+ assert.equal(await g.locator("[data-em-geology-next]").isDisabled(),true);
+ await g.locator('[data-em-geology-answer="0"]').click();assert((await g.locator("[data-em-geology-result]").textContent()).includes("もう一度"));
+ await g.locator('[data-em-geology-answer="1"]').click();assert((await g.locator("[data-em-geology-result]").textContent()).includes("正解"));
+ await p.locator(em+' [data-em="photo"]').click();
+ assert.equal(await g.locator("img").count(),0);
+ assert.equal(await g.locator('[data-em-geology-step="3"]').getAttribute("aria-pressed"),"true");
+ assert((await g.locator("[data-em-geology-result]").textContent()).includes("正解"));
+ assert.equal(await g.evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);
+ await p.locator(em+' [data-em="list"]').click();await p.locator(em+' [data-em="card"][data-key="w-75"]').click();
+ assert((await g.locator("[data-em-geology-stage]").textContent()).includes("岩ができる"));
+ assert((await g.locator("[data-em-geology-result]").textContent()).includes("答えを選んで"));
+ await g.locator('[data-em-geology-answer="0"]').click();assert((await g.locator("[data-em-geology-result]").textContent()).includes("正解"));
+ await p.locator(em+' [data-em="list"]').click();await p.locator(em+' [data-em="card"][data-key="w-308"]').click();
+ await g.locator('[data-em-geology-step="2"]').click();assert((await g.locator("[data-em-geology-stage]").textContent()).includes("U字谷"));
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
