@@ -245,6 +245,38 @@ test("park map reflects existing passport and museum stamps without duplicating 
  assert.deepEqual(await p.evaluate(()=>[localStorage.getItem("sekaiisan-earth-flight-v1"),localStorage.getItem("sekaiisan-museum-v1")]),before);
  assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("visual park map uses twelve credited landmarks with image-off and focused direct navigation",async()=>{const x=await newPage(320,720,{images:true});try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const map=p.locator(ee+" .ee-park-map"),tiles=map.locator("[data-park-site]");
+ assert.equal(await map.locator(".ee-park-district").count(),4);assert.equal(await tiles.count(),12);
+ assert.deepEqual(await map.locator(".ee-park-district").evaluateAll(ns=>ns.map(n=>n.querySelectorAll("[data-park-site]").length)),[3,2,1,6]);
+ assert.equal(await tiles.locator("img").count(),12);
+ assert.equal(await tiles.locator('.ee-park-scene-credit a[href^="https://commons.wikimedia.org/wiki/File:"]').count(),12);
+ assert.equal(await tiles.locator('.ee-park-scene-credit a[href^="https://creativecommons.org/licenses/"]').count(),12);
+ assert.equal(await tiles.locator('[data-ee="park-site"]').count(),12);
+ assert(await map.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ await p.locator(ee+' [data-ee="images"]').click();
+ assert.equal(await tiles.locator("img").count(),0);assert.equal(await tiles.locator(".ee-park-scene-fallback").count(),12);
+ assert.equal(await tiles.locator(".ee-park-scene-credit a").count(),24);
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await tiles.locator("img").count(),12);
+ await map.locator('[data-ee="park-site"][data-key="w-154"]').click();
+ const panel=p.locator(ee+" [data-ee-scenic]");assert(await panel.isVisible());assert.equal(await panel.locator("[data-scenic-key]").count(),2);
+ assert.equal(await p.evaluate(()=>document.activeElement.closest("[data-scenic-key]")?.dataset.scenicKey),"w-154");
+ assert.equal(await map.locator("img").count(),0);
+ await panel.locator('[data-ee="attractions-back"]').click();assert(await map.isVisible());assert.equal(await tiles.locator("img").count(),12);
+ assert.equal(await map.locator('[data-ee="park-site"]').count(),12);
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+test("visual park map retains all landmark buttons and source links on remote photo failure",async()=>{const x=await newPage(900,800);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const map=p.locator(ee+" .ee-park-map");
+ const last=map.locator('[data-park-site="himeji"]');
+ await last.scrollIntoViewIfNeeded();await last.locator(".ee-park-scene-fallback").waitFor({state:"visible",timeout:10000});
+ assert.equal(await map.locator('[data-ee="park-site"]').count(),12);assert.equal(await last.locator(".ee-park-scene-credit a").count(),2);
+ await last.locator('[data-ee="park-site"]').click();assert(await p.locator(ee+" [data-ee-scenic]").isVisible());assert.equal(await p.evaluate(()=>document.activeElement.closest("[data-scenic-key]")?.dataset.scenicKey),"himeji");
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("scenic attraction directory filters twelve locations and opens a matching exhibit without WebGL",async()=>{const x=await newPage(390,844,{images:true});try{
  const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="attractions-open"]').click();
  const panel=p.locator(ee+" [data-ee-scenic]");await panel.waitFor({state:"visible"});
