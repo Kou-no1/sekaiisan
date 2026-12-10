@@ -542,3 +542,25 @@ test("v2.7 cross-site geology process worksheet verifies both sites, prints and 
  assert(await p.evaluate(async us=>(await Promise.all(us.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),urls));
  assert.equal(await p.evaluate(()=>localStorage.length),0);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("v2.7 Himeji evidence worksheet loads images only on request, preserves fallback and prints two A4 pages",async()=>{const x=await newPage(390,844);try{
+ const p=x.page,requests=[];
+ await p.route(/thumb\.wikimedia\.org\/.*Himeji/i,route=>{const u=route.request().url();requests.push(u);return u.includes("Early-Meiji")?route.abort():route.fulfill({status:200,contentType:"image/png",body:pixel});});
+ await p.goto(origin+"/flight/pack/preview.html");assert.equal(await p.locator(".sheet").count(),5);
+ await p.locator('a[href="himeji-evidence.html"]').click();
+ assert.equal(await p.locator(".sheet").count(),2);assert.equal(await p.locator("svg.model").count(),2);
+ assert.equal(await p.locator("img[data-source][src]").count(),0);assert.equal(requests.length,0);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+ await p.locator("#load").click();
+ await p.waitForFunction(()=>document.querySelector("#asset-status").textContent.includes("表示：1枚／取得できなかった資料：1枚"));
+ assert.equal(requests.length,2);assert.equal(await p.locator('img[data-source="modern"]').isVisible(),true);
+ assert.equal(await p.locator('[data-fallback="archive"]').isVisible(),true);
+ assert.equal(await p.locator('[data-fallback="modern"]').isVisible(),false);
+ const count=pdf=>(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length;
+ await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
+ await p.emulateMedia({media:"screen"});await p.locator("#hide").click();
+ assert.equal(await p.locator("img[data-source][src]").count(),0);assert.equal(await p.locator(".photo-fallback:visible").count(),2);
+ await p.locator("#mono").click();assert.equal(await p.locator("#mono").getAttribute("aria-pressed"),"true");
+ await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
+ assert.equal(await p.evaluate(()=>localStorage.length),0);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
