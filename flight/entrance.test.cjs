@@ -26,3 +26,15 @@ test("atlas is map-independent and offered in recommended learning without modif
 test("park zones preserve thirteen direct destinations plus the separate feature cinema",()=>{assert.deepEqual(e.PARK_ZONES.map(z=>z.id),["fly","observe","explore"]);const all=e.PARK_ZONES.flatMap(z=>e.parkCards(z.id));assert.equal(all.length,13);assert.equal(new Set(all.map(a=>a.id)).size,13);for(const a of e.ATTRACTIONS)assert(all.some(x=>x.id===a.id));for(const a of all){assert(a.cta);assert(e.availability(a.id,{ready:true,museum:true,cinema:true,expedition:true,scale:true}));if(a.photo)assert(e.safeScene(f.SCENES[a.photo]));}assert.deepEqual(e.parkCards("unknown"),[]);assert(e.parkCards("observe").every(a=>e.availability(a.id,{ready:false,museum:true,cinema:true,scale:true})));});
 
 test("multi-angle gallery is available without WebGL",()=>{assert(e.availability("gallery",{ready:false,museum:true}));assert(!e.availability("gallery",{ready:true,museum:false}));assert(e.parkCards("observe").some(a=>a.id==="gallery"));});
+
+test("scenic directory covers all twelve credited sites and supports map-free exhibits",()=>{
+ const films=require("./cinema.js").FILMS;
+ const sites=Object.keys(f.ATTRACTIONS).map(key=>({key,name:key,country:"国"}));
+ const rows=e.attractionCatalog(sites,f.ATTRACTIONS,f.SCENES,films);
+ assert.equal(rows.length,12);assert.equal(new Set(rows.map(a=>a.key)).size,12);assert.equal(rows.filter(a=>a.hasFilm).length,4);
+ assert.deepEqual(e.ATTRACTION_FILTERS.slice(1).map(([id])=>rows.filter(a=>a.theme===id).length),[3,2,1,6]);
+ for(const row of rows){assert.equal(row.title,f.ATTRACTIONS[row.key].title);assert(e.safeScene(row.scene));assert(e.attractionAvailable(rows,row.key,"ride",{ready:true}));assert(!e.attractionAvailable(rows,row.key,"ride",{ready:false,museum:true}));assert(e.attractionAvailable(rows,row.key,"exhibit",{ready:false,museum:true}));assert(!e.attractionAvailable(rows,row.key,"exhibit",{ready:true,museum:false}));}
+ assert(!e.attractionAvailable(rows,"unknown","ride",{ready:true}));
+ assert.equal(e.attractionCatalog([],f.ATTRACTIONS,f.SCENES,films).length,0);
+ assert.equal(e.attractionCatalog(sites,f.ATTRACTIONS,{},films).length,0);
+});
