@@ -892,7 +892,7 @@
           }else{frame.append(el("p","em-note",api.photos()?"形成原画は未読込。説明から考えよう。":"画像OFF｜説明から考えよう。"));pane.append(frame);}
           pane.append(el("p","",g.steps[stage][1]),el("p","em-note","観察の手がかり："+clue));
           const enter=el("button","", "この地形の形成シアターへ →");enter.type="button";enter.dataset.emGeologyCrossVisit=siteKey;enter.disabled=!site;
-          enter.addEventListener("click",()=>{if(!site)return;choose(siteKey,"geology");const stageButton=$('[data-em-geology-step="'+stage+'"]');stageButton?.click();stageButton?.focus({preventScroll:true});stageButton?.scrollIntoView({block:"center",behavior:"instant"});});
+          enter.addEventListener("click",()=>{if(!site)return;choose(siteKey,"geology");const stageButton=$('[data-em-geology-step="'+stage+'"]');stageButton?.click();const theater=$("[data-em-geology-theater-toggle]");theater?.click();theater?.focus({preventScroll:true});theater?.scrollIntoView({block:"center",behavior:"instant"});});
           pane.append(enter);const refs=el("details","em-refs");refs.append(el("summary","","参考資料"));for(const [label,url] of g.sources)refs.append(link(label,url));pane.append(refs);panes.append(pane);
         }
         const question=el("p","em-question",comparison.question);question.dataset.emGeologyCrossQuestion="";
