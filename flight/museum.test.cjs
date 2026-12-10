@@ -28,3 +28,25 @@ test("Angkor layout illustration matches manifest, and all recommended pairs res
 
 test("four galleries have a generated teaching illustration, an art pair and three observation crops",()=>{for(const k of m.GALLERY_KEYS){const entries=m.galleryEntries(f.SCENES,f.TIME,f.RECONSTRUCTIONS,k),art=entries.find(x=>x.generated);assert(art);assert(m.galleryPresets(k,entries).some(p=>p.id==="art"));const points=m.galleryFocusPoints(k,art);assert.equal(points.length,3);assert(points.every(p=>p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&p.note));assert.equal(m.galleryFocusPoints(k,entries.find(x=>x.kind==="photo")).length,0);}const a=m.galleryEntries(f.SCENES,f.TIME,f.RECONSTRUCTIONS,"himeji").find(x=>x.id==="castle"),manifest=require("./assets/reconstructions/himeji-v126.json");assert.equal(a.sha256,manifest.sha256);assert.equal(a.bytes,manifest.bytes);assert(a.category.includes("実写ではない"));const assets=m.registeredGalleryAssets(f.RECONSTRUCTIONS);assert.equal(assets.length,4);assert.equal(assets.find(x=>x.src.includes("w-86")).bytes,413592);});
 test("registered asset import accepts only the exact filename, byte count and SHA-256",async()=>{const {webcrypto}=require("node:crypto"),bytes=Buffer.from("UklGRjgAAABXRUJQVlA4ICwAAADwAQCdASoEAAQAAUAmJaACdLoB+AAETAAA/vSIh/5Z8/hs49/996A3gYAAAA==","base64"),manifest={src:"flight/assets/reconstructions/test.webp",bytes:64,sha256:"152dce89a3fd97902fad77b97d923d3214a1086858875d16e8e5b7e854ec7d5f"};const file=(name="test.webp",type="image/webp",data=bytes)=>({name,type,size:data.length,arrayBuffer:async()=>data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength)});const ok=await m.verifyGalleryAsset(file(),[manifest],webcrypto.subtle);assert.equal(ok.manifest.src,manifest.src);assert.equal(await m.verifyGalleryAsset(file("other.webp"),[manifest],webcrypto.subtle),null);assert.equal(await m.verifyGalleryAsset(file("test.webp","image/png"),[manifest],webcrypto.subtle),null);assert.equal(await m.verifyGalleryAsset(file("test.webp","image/webp",Buffer.alloc(64)),[manifest],webcrypto.subtle),null);});
+
+test("five guided lenses are evidence-aware, use valid pairs and exclude unavailable media",()=>{
+  const ids=["overview","near","detail","structure","history"];
+  for(const k of m.GALLERY_KEYS){
+    const entries=m.galleryEntries(f.SCENES,f.TIME,f.RECONSTRUCTIONS,k),steps=m.galleryLenses(k,entries);
+    assert.deepEqual(steps.map(s=>s.id),ids);
+    assert.equal(new Set(steps.map(s=>s.a+"|"+s.b)).size,5);
+    for(const s of steps){
+      const main=entries.find(e=>e.id===s.a),other=entries.find(e=>e.id===s.b);
+      assert(main&&s.question.length>10);if(s.b)assert(other&&s.a!==s.b);
+      if(s.id==="structure"){assert(main.generated);assert(other.kind==="photo");}
+      else if(s.id==="history"){assert(main.kind==="archive");assert(other.kind==="photo");}
+      else assert(main.kind==="photo");
+    }
+    assert(!m.galleryLenses(k,entries.filter(e=>!e.generated)).some(s=>s.id==="structure"));
+    assert(!m.galleryLenses(k,entries.filter(e=>e.kind!=="archive")).some(s=>s.id==="history"));
+    assert.deepEqual(m.galleryLenses(k,[]),[]);
+  }
+  assert.deepEqual(m.galleryLenses("fuji",[]),[]);
+  assert.deepEqual(m.galleryLenses("constructor",[]),[]);
+  assert.deepEqual(m.galleryLenses("himeji",null),[]);
+});
