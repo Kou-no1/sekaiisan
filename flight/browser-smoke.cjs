@@ -219,6 +219,42 @@ test("flight theater arrival jumps only to current scenery and does not award a 
  await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.equal(await root.isVisible(),false);assert.equal(await arrive.isVisible(),false);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
 
+
+test("scenic attraction directory filters twelve locations and opens a matching exhibit without WebGL",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="attractions-open"]').click();
+ const panel=p.locator(ee+" [data-ee-scenic]");await panel.waitFor({state:"visible"});
+ assert.equal(await panel.locator("[data-scenic-key]").count(),12);
+ assert.equal(await panel.locator('[data-ee="attractions-ride"]:enabled').count(),0);
+ assert.equal(await panel.locator('[data-ee="attractions-exhibit"]:enabled').count(),12);
+ assert.equal(await panel.locator(".ee-scenic-media").filter({hasText:"実写映像あり"}).count(),4);
+ await panel.locator('[data-ee="attractions-filter"][data-key="water"]').click();
+ assert.equal(await panel.locator("[data-scenic-key]").count(),2);
+ assert.equal(await panel.locator('[data-ee="attractions-filter"][data-key="water"]').getAttribute("aria-pressed"),"true");
+ await p.locator(ee+' [data-ee="images"]').click();
+ assert.equal(await panel.locator("img").count(),0);
+ assert.equal(await panel.locator("[data-scenic-key]").count(),2);
+ await p.locator(ee+' [data-ee="images"]').click();
+ assert.equal(await panel.locator("[data-scenic-key]").count(),2);
+ assert(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ await panel.locator('[data-ee="attractions-exhibit"][data-key="w-154"]').click();await visible(p,em+"[open]");
+ assert.equal(await p.locator(ee).isVisible(),false);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+test("scenic directory launches exactly one named attraction and keeps the original park entrance",async()=>{const x=await newPage(1000,820,{map:true,images:true});try{
+ const p=x.page;await p.goto(origin);await mapReady(x,"flight");
+ await p.locator(ee+' [data-ee="attractions-open"]').click();
+ const panel=p.locator(ee+" [data-ee-scenic]");await panel.locator('[data-ee="attractions-filter"][data-key="canyon"]').click();
+ assert.equal(await panel.locator("[data-scenic-key]").count(),1);
+ await panel.locator('[data-ee="attractions-back"]').click();
+ assert.equal(await panel.isVisible(),false);assert(await p.locator(ee+' [data-ee="attractions-open"]').isVisible());
+ await p.locator(ee+' [data-ee="attractions-open"]').click();
+ await panel.locator('[data-ee="attractions-ride"][data-key="w-75"]').click();
+ const root=p.locator("#ef-root");await root.waitFor({state:"visible"});
+ assert.equal(await root.locator("[data-ef-step]").textContent(),"1 / 1");
+ assert((await root.locator("[data-ef-attraction]").textContent()).includes("大地に刻まれた大峡谷"));
+ assert.equal(await root.getAttribute("data-attraction-theme"),"canyon");
+ await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("named attractions follow route stops, hide in wide mode and clear on night or unsupported sites",async()=>{const x=await newPage(1000,820,{map:true,images:true});try{
  const p=x.page;await p.goto(origin);await mapReady(x,"flight");await p.locator(ee+' [data-key="flight"]').first().click();
  const root=p.locator("#ef-root"),label=root.locator("[data-ef-attraction]"),next=root.locator('[data-ef="next"]');
@@ -231,9 +267,9 @@ test("named attractions follow route stops, hide in wide mode and clear on night
   if(i===4){await p.waitForFunction(()=>document.querySelector("[data-ef-scene]")?.dataset.cameraStyle==="canyon");assert.equal(await root.locator("[data-ef-scene] img").evaluate(n=>getComputedStyle(n).animationName),"none");}
   if(i<expected.length-1)await next.click();
  }
- await root.locator('[data-ef="lobby"]').click();assert.equal(await root.getAttribute("data-attraction-theme"),null);assert.equal(await label.textContent(),"");
+ await root.locator('[data-ef-view="flying"] [data-ef="lobby"]').click();assert.equal(await root.getAttribute("data-attraction-theme"),null);assert.equal(await label.textContent(),"");
  await selectRoute("night");assert.equal(await label.isVisible(),false);assert.equal(await root.getAttribute("data-attraction-theme"),null);
- await root.locator('[data-ef="lobby"]').click();await selectRoute("japan");assert.equal(await label.isVisible(),false);assert.equal(await root.getAttribute("data-attraction-theme"),null);
+ await root.locator('[data-ef-view="flying"] [data-ef="lobby"]').click();await selectRoute("japan");assert.equal(await label.isVisible(),false);assert.equal(await root.getAttribute("data-attraction-theme"),null);
  await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
 test("history theater compares four sites without map and separates evidence from local art",async()=>{const x=await newPage(390,844,{images:true});try{const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-key="history-gallery"]').click();await visible(p,em+"[open]");assert.equal(await p.locator(em+' [data-em="card"]').count(),4);await p.locator(em+' [data-em="card"][data-key="w-668"]').click();assert.equal(await p.locator(em+" [data-em-compare]").count(),3);assert((await p.locator(em+' [data-em-compare="history"]').textContent()).includes("1866年"));assert((await p.locator(em+' [data-em-compare="then"]').textContent()).includes("12世紀"));await p.locator(em+' [data-em-evidence-answer="1"]').click();assert((await p.locator(em+" [data-em-evidence-feedback]").textContent()).includes("もう一度"));await p.locator(em+' [data-em-evidence-answer="0"]').click();assert((await p.locator(em+" [data-em-evidence-feedback]").textContent()).includes("正解"));await p.locator(em+" .em-local-preview summary").click();await p.locator(em+" [data-em-compare-file]").setInputFiles({name:"sample.png",mimeType:"image/png",buffer:pixel});await visible(p,em+" .em-local-preview .em-compare-image img");assert((await p.locator(em+" .em-local-preview").textContent()).includes("未検証"));await p.locator(em+" [data-em-compare-clear]").click();assert.equal(await p.locator(em+" .em-local-preview img").count(),0);await p.locator(em+' [data-em="photo"]').click();assert.equal(await p.locator(em+" .em-compare-card img").count(),0);assert.equal(await p.locator(em+" .em-local-preview").count(),0);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);await p.locator(em+' [data-em="close"]').click();assert.deepEqual(x.errors,[]);}finally{await x.close();}});
