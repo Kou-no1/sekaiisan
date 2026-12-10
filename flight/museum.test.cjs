@@ -108,3 +108,29 @@ test("geology comparison offers all six chronological pairs at each site",()=>{
  }
  assert.equal(m.geologyComparison("himeji",0,3),null);
 });
+
+test("draft geology catalog is strictly separated from formal art and scoped to a site",()=>{
+ assert.equal(m.GEOLOGY_DRAFTS.length,2);
+ assert.equal(m.geologyDraftsFor("fuji")[0].stage,0);
+ assert.equal(m.geologyDraftsFor("w-75")[0].stage,0);
+ assert.equal(m.geologyDraftsFor("w-308").length,0);
+ for(const entry of m.GEOLOGY_DRAFTS){
+  assert.equal(m.geologyArtFor(entry.site,entry.stage,[entry]),null);
+  assert.equal(m.geologyDraftsFor(entry.site,[entry,entry]).length,0);
+  assert.equal(m.geologyDraftsFor(entry.site,[{...entry,status:"reviewed"}]).length,0);
+  assert.equal(m.geologyDraftsFor(entry.site,[{...entry,src:"https://example.com/x.webp"}]).length,0);
+ }
+});
+test("draft import accepts exact bytes only for the intended site and stage",async()=>{
+ const {webcrypto,createHash}=require("node:crypto");
+ const bytes=Buffer.from("draft-file-test");
+ const sha256=createHash("sha256").update(bytes).digest("hex");
+ const entry={...m.GEOLOGY_DRAFTS[0],bytes:bytes.length,sha256};
+ const file=(name="fuji-1.webp",b=bytes,type="image/webp")=>({name,type,size:b.length,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)});
+ const result=await m.verifyGeologyDraft(file(),"fuji",[entry],webcrypto.subtle);
+ assert.equal(result.manifest.stage,0);assert.equal(result.manifest.site,"fuji");
+ assert.equal(await m.verifyGeologyDraft(file(),"w-75",[entry],webcrypto.subtle),null);
+ assert.equal(await m.verifyGeologyDraft(file("fuji-2.webp"),"fuji",[entry],webcrypto.subtle),null);
+ assert.equal(await m.verifyGeologyDraft(file("fuji-1.webp",Buffer.alloc(bytes.length)),"fuji",[entry],webcrypto.subtle),null);
+ assert.equal(await m.verifyGeologyDraft(file("fuji-1.webp",bytes,"image/png"),"fuji",[entry],webcrypto.subtle),null);
+});
