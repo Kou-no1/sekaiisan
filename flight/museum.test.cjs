@@ -110,8 +110,8 @@ test("geology comparison offers all six chronological pairs at each site",()=>{
 });
 
 test("draft geology catalog is strictly separated from formal art and scoped to a site",()=>{
- assert.equal(m.GEOLOGY_DRAFTS.length,9);
- assert.equal(m.geologyDraftsFor("fuji")[0].stage,0);
+ assert.equal(m.GEOLOGY_DRAFTS.length,10);
+ assert.deepEqual(m.geologyDraftsFor("fuji").map(d=>d.stage).sort(),[0,1]);
  assert.deepEqual(m.geologyDraftsFor("w-75").map(d=>d.stage).sort(),[0,1,2,3]);
  assert.deepEqual(m.geologyDraftsFor("w-308").map(d=>d.stage).sort(),[0,1,2,3]);
  for(const entry of m.GEOLOGY_DRAFTS){
@@ -138,7 +138,7 @@ test("draft import accepts exact bytes only for the intended site and stage",asy
 test("geology art stage labels distinguish unimported drafts, local previews and image-off",()=>{
  for(const key of m.GEOLOGY_KEYS){
   assert.equal(m.geologyStageArtStatus(key,0),"試作あり・未読込");
-  assert.equal(m.geologyStageArtStatus(key,1),key==="fuji"?"原画準備中":"試作あり・未読込");
+  assert.equal(m.geologyStageArtStatus(key,1),"試作あり・未読込");
   assert.equal(m.geologyStageArtStatus(key,2),key==="fuji"?"原画準備中":"試作あり・未読込");
   assert.equal(m.geologyStageArtStatus(key,3),key==="fuji"?"原画準備中":"試作あり・未読込");
   assert.equal(m.geologyStageArtStatus(key,0,{url:"blob:test"}),"端末内試作");
@@ -225,4 +225,14 @@ test("session-wide geology pack verifies mixed sites, rejects duplicates and inc
  assert.equal(await m.verifyGeologyPack(files,catalog,null),null);
  const badFirst=await m.verifyGeologyPack([changed,files[0]],catalog,webcrypto.subtle);
  assert.equal(badFirst.rejected,1);assert.equal(badFirst.accepted.length,1);
+});
+
+test("Fuji growth draft is distinct from old volcanic landscape and the Hoei eruption",()=>{
+ const entries=m.geologyDraftsFor("fuji");
+ assert.deepEqual(entries.map(d=>d.stage),[0,1]);
+ assert(entries[1].notes.includes("宝永噴火を描いたものではない"));
+ assert.equal(m.geologyArtFor("fuji",1),null);
+ assert(m.geologyComparison("fuji",0,1).question.includes("積み重なった"));
+ assert.equal(m.geologyStageArtStatus("fuji",2),"原画準備中");
+ assert.equal(m.geologyStageArtStatus("fuji",3),"原画準備中");
 });
