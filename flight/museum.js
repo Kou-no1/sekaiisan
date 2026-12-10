@@ -42,6 +42,15 @@
   });
   const GEOLOGY_KEYS=Object.freeze(Object.keys(GEOLOGY));
   function geologyFor(key){return has(GEOLOGY,key)?GEOLOGY[key]:null;}
+  // Register only reviewed, independently produced art; missing images do not trigger requests.
+  const GEOLOGY_ART=Object.freeze([]);
+  function geologyArtFor(key,stage,catalog=GEOLOGY_ART){
+    if(!geologyFor(key)||!Number.isInteger(stage)||stage<0||stage>=4||!Array.isArray(catalog))return null;
+    const matches=catalog.filter(m=>m&&m.site===key&&m.stage===stage);
+    if(matches.length!==1)return null;
+    const m=matches[0];
+    return m.src==="flight/assets/geology/"+key+"-"+(stage+1)+".webp"&&m.status==="reviewed"&&m.generated===true&&Number.isInteger(m.width)&&m.width>=1536&&Number.isInteger(m.height)&&m.height>=1024&&Number.isInteger(m.bytes)&&m.bytes>0&&m.bytes<=12*1024*1024&&/^[a-f0-9]{64}$/.test(m.sha256)&&typeof m.alt==="string"&&m.alt.trim().length>0&&typeof m.credit==="string"&&m.credit.trim().length>0?m:null;
+  }
   function geologyCheck(key,choice){const g=geologyFor(key);if(!g||!Number.isInteger(choice)||choice<0||choice>=g.choices.length)return null;return {correct:choice===g.answer,explanation:g.explanation};}
   const fold=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･\-－]/g,"");
   function filterSites(sites,scenes,time,records,query,filter,films={}){
@@ -167,7 +176,14 @@
     const sites=api.sites,scenes=api.scenes,time=api.time,art=api.art,films=api.films||{},byKey=new Map(sites.map(s=>[s.key,s]));
     let records=readRecords(api.storage,sites),saved=true,active=false,key=null,tab="now",filter="photo",limit=24,scale=1,high=false,display=false,loadId=0,viewer=null,drag=null,priorFocus=null,filmSession=null,comparePreview=null,atlasSelection=[],galleryId="overview",galleryCompare=null,galleryLocal=null,localRequest=0,assetRequest=0,assetMessage="";
     const verifiedArt=new Map(),registered=registeredGalleryAssets(art);
-    let geologyStage=0,geologyChoice=null;
+    let geologyStage=0,geologyChoice=null,geologyArtRequest=0;
+    const geologyLocalArt=new Map(),pendingGeologyArt=new Set();
+    function releaseGeologyArt(){
+      geologyArtRequest++;
+      for(const item of geologyLocalArt.values())URL.revokeObjectURL(item.url);
+      for(const url of pendingGeologyArt)URL.revokeObjectURL(url);
+      geologyLocalArt.clear();pendingGeologyArt.clear();
+    }
     let disposeSecondary=null;
     function releaseGallerySecondary(){if(disposeSecondary){disposeSecondary();disposeSecondary=null;}}
     function galleryImageUrl(m,high=false){return m?.generated&&verifiedArt.has(m.src)?verifiedArt.get(m.src):imageUrl(m,high);}
@@ -187,7 +203,7 @@
     const scroll=()=> $("[data-em-scroll]");
     let scaleLab=null,scaleActive=false,scaleFromKey=null,scaleFromTab="now";
     function counts(){return {observed:Object.values(records).filter(r=>r.observed).length,favorites:Object.values(records).filter(r=>r.favorite).length,keys:Object.keys(records).filter(k=>records[k].observed),scale:scaleLab?.stats()||null};}
-    function openScale(k=null){if(!scaleLab)return;releaseGallerySecondary();releaseGalleryLocal();releaseFilm();releaseCompare();releaseAtlas();scaleFromKey=key;scaleFromTab=tab;scaleActive=true;loadId++;viewer=null;drag=null;display=false;sync();$("[data-em-grid]").replaceChildren();$("[data-em-detail]").replaceChildren();$("[data-em-list]").hidden=true;$("[data-em-detail]").hidden=true;$("[data-em-scale]").hidden=false;scaleLab.open(k);scroll().scrollTop=0;}
+    function openScale(k=null){if(!scaleLab)return;releaseGeologyArt();releaseGallerySecondary();releaseGalleryLocal();releaseFilm();releaseCompare();releaseAtlas();scaleFromKey=key;scaleFromTab=tab;scaleActive=true;loadId++;viewer=null;drag=null;display=false;sync();$("[data-em-grid]").replaceChildren();$("[data-em-detail]").replaceChildren();$("[data-em-list]").hidden=true;$("[data-em-detail]").hidden=true;$("[data-em-scale]").hidden=false;scaleLab.open(k);scroll().scrollTop=0;}
     function backScale(){scaleActive=false;key=scaleFromKey;tab=scaleFromTab;render();scroll().scrollTop=0;focusHeading();}
 
     function persist(k,patch){
@@ -202,7 +218,7 @@
     }
     function focusHeading(){const h=key?$("[data-em-detail] h2"):$("[data-em-list] h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}
     function list(){
-      releaseGallerySecondary();releaseGalleryLocal();releaseFilm();releaseCompare();releaseAtlas();loadId++;viewer=null;drag=null;
+      releaseGeologyArt();releaseGallerySecondary();releaseGalleryLocal();releaseFilm();releaseCompare();releaseAtlas();loadId++;viewer=null;drag=null;
       const rows=filterSites(sites,scenes,time,records,$("[data-em-search]").value,filter==="atlas"?"photo":filter,films),grid=$("[data-em-grid]"),stats=$("[data-em-stats]"),c=counts();
       stats.replaceChildren();
       for(const [label,n] of [["写真展示",sites.filter(s=>has(scenes,s.key)).length],["歴史資料",sites.filter(s=>has(time,s.key)).length],["実写映像",sites.filter(s=>has(films,s.key)).length],["観察済み",c.observed]]){const nbox=el("div","");nbox.append(el("strong","",String(n)),el("span","",label));stats.append(nbox);}
@@ -597,14 +613,44 @@
       section.append(el("span","em-eyebrow","EARTH GEOLOGY LAB"),el("h3","",g.theme),el("p","",g.intro),el("p","em-note","写真は現在の記録。以下は形成過程を簡略化した説明で、実測断面図・過去の撮影画像・防災予測ではありません。"));
       const nav=el("div","em-geology-steps");nav.setAttribute("role","group");nav.setAttribute("aria-label","地形ができるまでの段階");
       const panel=el("div","em-geology-stage");panel.dataset.emGeologyStage="";panel.setAttribute("role","status");
+      const artHost=el("section","em-geology-art");artHost.dataset.emGeologyArt="";
       const previous=el("button","","← 前へ"),next=el("button","","次へ →");previous.type=next.type="button";previous.dataset.emGeologyPrev="";next.dataset.emGeologyNext="";
       let current=0;
       const buttons=g.steps.map(([title],i)=>{const b=el("button","");b.type="button";b.dataset.emGeologyStep=String(i);b.append(el("small","",String(i+1)),el("strong","",title));b.addEventListener("click",()=>show(i));nav.append(b);return b;});
-      function show(i){current=i;geologyStage=i;const [title,body,prompt]=g.steps[i];buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));panel.replaceChildren(el("span","em-eyebrow",(i+1)+" / "+g.steps.length),el("h4","",title),el("p","",body),el("p","em-question",prompt));previous.disabled=i===0;next.disabled=i===g.steps.length-1;}
+      function renderFormationArt(i){
+        artHost.replaceChildren(el("h4","","形成イラスト"),el("p","em-note","学習用の模式イメージです。実写・実測断面・過去の観測記録ではありません。"));
+        if(!api.photos()){artHost.append(el("p","em-note","画像OFF。形成過程の説明で学べます。"));return;}
+        const local=geologyLocalArt.get(i),registered=geologyArtFor(site.key,i),status=el("p","em-note");status.dataset.emGeologyArtStatus="";status.setAttribute("role","status");
+        const frame=el("div","em-geology-art-frame");frame.tabIndex=0;frame.setAttribute("aria-label","形成イラストの観察領域");
+        const controls=el("div","em-actions"),zoom=el("button","","2倍で見る");zoom.type="button";zoom.dataset.emGeologyArtZoom="";zoom.setAttribute("aria-pressed","false");zoom.disabled=true;
+        let image=null;
+        if(local||registered){
+          image=el("img","");image.alt=local?g.steps[i][0]+"の端末内試作イラスト（未検証）":registered.alt;image.decoding="async";image.hidden=true;frame.append(image);
+          image.onload=()=>{if(!frame.isConnected||!api.photos())return;if(registered&&!local&&(image.naturalWidth!==registered.width||image.naturalHeight!==registered.height)){image.onerror();return;}image.hidden=false;zoom.disabled=false;status.textContent=(local?"端末内試作・未検証｜":"監修済み登録素材｜")+image.naturalWidth+" × "+image.naturalHeight+" px。"+(local?"送信・保存しません。":registered.credit);};
+          image.onerror=()=>{if(!frame.isConnected)return;frame.replaceChildren(el("p","em-note","イラストを表示できません。下の写真・文章で学べます。"));status.textContent="画像の取得または寸法確認に失敗しました。";zoom.disabled=true;};
+          image.src=local?local.url:registered.src;
+          zoom.addEventListener("click",()=>{const enlarged=zoom.getAttribute("aria-pressed")!=="true";zoom.setAttribute("aria-pressed",String(enlarged));zoom.textContent=enlarged?"全体に戻す":"2倍で見る";frame.classList.toggle("is-zoomed",enlarged);if(!enlarged)frame.scrollLeft=frame.scrollTop=0;});
+          controls.append(zoom);status.textContent="イラストを読み込んでいます…";
+        }else{frame.append(el("p","em-note","この段階の教材イラストは準備中。形成過程の解説と現在の写真で観察しよう。"));status.textContent="画像未登録（準備中）";}
+        artHost.append(frame,controls,status);
+        const teacher=el("details","em-local-preview");teacher.open=!!local;teacher.append(el("summary","","先生用｜この段階の試作イラストを選ぶ"),el("p","em-note","PNG・JPEG・WebP、12MB以下。段階ごとに一時表示できます。未検証の素材を正式な資料として扱わないでください。"));
+        const label=el("label","em-search","端末の画像を選ぶ"),input=el("input","");input.type="file";input.accept="image/png,image/jpeg,image/webp";input.dataset.emGeologyArtFile="";label.append(input);teacher.append(label,el("p","em-note","この展示の試作画像："+geologyLocalArt.size+" / 4 枚。画像OFFや展示を離れると解放します。"));
+        if(local){const clear=el("button","","この段階の試作を外す");clear.type="button";clear.dataset.emGeologyArtClear="";clear.addEventListener("click",()=>{geologyArtRequest++;URL.revokeObjectURL(local.url);geologyLocalArt.delete(i);renderFormationArt(i);});teacher.append(clear);}
+        input.addEventListener("change",()=>{
+          const file=input.files?.[0];input.value="";if(!file)return;
+          if(!validPreview(file)){status.textContent="PNG・JPEG・WebPの12MB以下を選んでください。";return;}
+          const request=++geologyArtRequest,url=URL.createObjectURL(file),candidate=new Image();pendingGeologyArt.add(url);status.textContent="画像を確認しています…";
+          const valid=()=>request===geologyArtRequest&&active&&key===site.key&&tab==="geology"&&api.photos();
+          candidate.onload=()=>{pendingGeologyArt.delete(url);if(!valid()||!candidate.naturalWidth||!candidate.naturalHeight||candidate.naturalWidth*candidate.naturalHeight>24*1024*1024){URL.revokeObjectURL(url);if(valid()&&status.isConnected)status.textContent="画像の寸法が大きすぎるか、確認できません。";return;}const old=geologyLocalArt.get(i);if(old)URL.revokeObjectURL(old.url);geologyLocalArt.set(i,{url});if(current===i&&artHost.isConnected)renderFormationArt(i);};
+          candidate.onerror=()=>{pendingGeologyArt.delete(url);URL.revokeObjectURL(url);if(valid()&&status.isConnected)status.textContent="画像を開けませんでした。";};candidate.src=url;
+        });
+        artHost.append(teacher);
+      }
+      function show(i){current=i;geologyStage=i;const [title,body,prompt]=g.steps[i];buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));panel.replaceChildren(el("span","em-eyebrow",(i+1)+" / "+g.steps.length),el("h4","",title),el("p","",body),el("p","em-question",prompt));previous.disabled=i===0;next.disabled=i===g.steps.length-1;renderFormationArt(i);}
       previous.addEventListener("click",()=>{if(current>0)show(current-1);});next.addEventListener("click",()=>{if(current<g.steps.length-1)show(current+1);});
-      const actions=el("div","em-actions");actions.append(previous,next);section.append(nav,panel,actions);show(Math.min(geologyStage,g.steps.length-1));
+      const actions=el("div","em-actions");actions.append(previous,next);section.append(nav,panel,actions,artHost);show(Math.min(geologyStage,g.steps.length-1));
       const m=mediaFor(scenes,time,art,site.key,"now",true);out.append(section);
-      if(m&&api.photos())buildViewer(section,m,site);else{section.append(el("p","em-note","写真を表示せずに解説で学べます。"));if(m)section.append(link("写真の原本・出典",m.source));}
+      section.append(el("h4","","現在の記録写真"));if(m&&api.photos())buildViewer(section,m,site);else{section.append(el("p","em-note","写真を表示せずに解説で学べます。"));if(m)section.append(link("写真の原本・出典",m.source));}
       const quiz=el("section","em-info");quiz.append(el("h4","","発見チャレンジ"),el("p","em-question",g.question));
       const choices=el("div","em-geology-choices");choices.setAttribute("role","group");choices.setAttribute("aria-label","問題の答え");
       const result=el("p","em-note","答えを選んでね。");result.dataset.emGeologyResult="";result.setAttribute("role","status");
@@ -648,7 +694,7 @@
       // Keep only the active view mounted. Hidden file inputs, old images and stale IDs must not survive navigation or image OFF.
       if(key){$("[data-em-grid]").replaceChildren();detail();}else{list();$("[data-em-detail]").replaceChildren();}
     }
-    function choose(k,t="now"){if(!byKey.has(k))return;releaseGalleryLocal();geologyStage=0;geologyChoice=null;key=k;tab=t;galleryId="overview";galleryCompare=null;scale=1;high=false;display=false;render();scroll().scrollTop=0;focusHeading();}
+    function choose(k,t="now"){if(!byKey.has(k))return;releaseGeologyArt();releaseGalleryLocal();geologyStage=0;geologyChoice=null;key=k;tab=t;galleryId="overview";galleryCompare=null;scale=1;high=false;display=false;render();scroll().scrollTop=0;focusHeading();}
     function open(k=null,t="now"){
       if(active){if(k)choose(k,t);else if(t==="film"||t==="compare"||t==="atlas"||t==="gallery"){key=null;filter=t==="film"?"film":t==="atlas"?"atlas":t==="gallery"?"gallery":"history";limit=24;$("[data-em-search]").value="";render();scroll().scrollTop=0;focusHeading();}return true;}
       if(typeof dlg.showModal!=="function")return false;
@@ -659,7 +705,7 @@
       render();scroll().scrollTop=0;focusHeading();return true;
     }
     function close(){
-      if(!active)return;releaseGallerySecondary();releaseVerifiedArt();releaseGalleryLocal();releaseFilm();releaseCompare();releaseAtlas();atlasSelection=[];active=false;loadId++;viewer=null;drag=null;display=false;dlg.classList.remove("em-display");$("[data-em-grid]").replaceChildren();$("[data-em-detail]").replaceChildren();
+      if(!active)return;releaseGeologyArt();releaseGallerySecondary();releaseVerifiedArt();releaseGalleryLocal();releaseFilm();releaseCompare();releaseAtlas();atlasSelection=[];active=false;loadId++;viewer=null;drag=null;display=false;dlg.classList.remove("em-display");$("[data-em-grid]").replaceChildren();$("[data-em-detail]").replaceChildren();
       if(dlg.open){try{dlg.close();}catch(e){dlg.removeAttribute("open");}}
       if(dlg.parentNode!==document.body)document.body.append(dlg);
       if(priorFocus?.isConnected)priorFocus.focus({preventScroll:true});api.onClose?.();
@@ -672,7 +718,7 @@
         case "park":api.park?.();break;
         case "scale":openScale(k||null);break;
         case "missions":api.openMissions?.();break;
-        case "photo":if(api.photos()){releaseGalleryLocal();releaseVerifiedArt();}api.setPhotos(!api.photos());scale=1;high=false;if(scaleActive)sync();else render();break;
+        case "photo":if(api.photos()){releaseGeologyArt();releaseGalleryLocal();releaseVerifiedArt();}api.setPhotos(!api.photos());scale=1;high=false;if(scaleActive)sync();else render();break;
         case "filter":if(["photo","atlas","gallery","geology","film","history","all","favorite"].includes(k)){filter=k;limit=24;list();}break;
         case "atlas-toggle":if(filter==="atlas"&&!key){atlasSelection=toggleAtlas(atlasSelection,k,sites,scenes);list();atlasFocus(k);}break;
         case "atlas-preset":if(filter==="atlas"&&!key){const t=ATLAS_PAIRS.find(t=>t.id===k);if(t){atlasSelection=atlasKeys(t.keys,sites,scenes);list();atlasFocus();}}break;
@@ -694,7 +740,7 @@
         case "film-quality":setFilmQuality(k);break;
         case "film-play":startFilm();break;
         case "film-stop":if(filmSession){detachFilmPlayer(filmSession);filmSession.status.textContent="映像を閉じました。写真や解説で観察できます。";filmSession.play.focus({preventScroll:true});}break;
-        case "tab":if(["gallery","geology","now","film","history","compare","art","guide"].includes(k)){if(k!=="gallery")releaseGalleryLocal();tab=k;scale=1;high=false;detail();$('[data-em="tab"][data-key="'+k+'"]')?.focus({preventScroll:true});}break;
+        case "tab":if(["gallery","geology","now","film","history","compare","art","guide"].includes(k)){if(k!=="gallery")releaseGalleryLocal();if(k!=="geology")releaseGeologyArt();tab=k;scale=1;high=false;detail();$('[data-em="tab"][data-key="'+k+'"]')?.focus({preventScroll:true});}break;
         case "zoom":if(viewer){scale=zoomStep(scale,Number(k));resize(true);}break;
         case "reset":scale=1;resize();break;
         case "high":high=!high;detail();$('[data-em="high"]')?.focus({preventScroll:true});break;
@@ -720,5 +766,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,geologyFor,geologyCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,geologyFor,geologyCheck,geologyArtFor,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);
