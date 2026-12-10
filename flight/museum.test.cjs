@@ -184,3 +184,23 @@ test("Yosemite draft catalog distinguishes granite formation and river incision,
  assert(entries[1].notes.includes("氷河作用前"));
  assert.equal(m.geologyArtFor("w-308",1),null);
 });
+
+test("offline geology review accepts matching original and WebP metadata and rejects changed bytes",()=>{
+ const os=require("node:os"),crypto=require("node:crypto"),{verifyDraft}=require("./review-geology-drafts.cjs");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"geology-review-"));
+ try{
+  const bytes=Buffer.from("UklGRjgAAABXRUJQVlA4ICwAAADwAQCdASoEAAQAAUAmJaACdLoB+AAETAAA/vSIh/5Z8/hs49/996A3gYAAAA==","base64");
+  const png=Buffer.alloc(24);Buffer.from("89504e470d0a1a0a","hex").copy(png);png.write("IHDR",12,"ascii");png.writeUInt32BE(4,16);png.writeUInt32BE(4,20);
+  const entry={...m.GEOLOGY_DRAFTS[0],width:4,height:4,bytes:bytes.length,sha256:crypto.createHash("sha256").update(bytes).digest("hex")};
+  fs.writeFileSync(path.join(dir,"fuji-1.webp"),bytes);fs.writeFileSync(path.join(dir,"fuji-1-original.png"),png);fs.writeFileSync(path.join(dir,"fuji-1-draft.json"),JSON.stringify(entry));
+  assert.equal(verifyDraft(dir,entry).bytes.length,bytes.length);
+  fs.writeFileSync(path.join(dir,"fuji-1-draft.json"),JSON.stringify({...entry,stage:1}));
+  assert.throws(()=>verifyDraft(dir,entry),/Manifest mismatch/);
+  fs.writeFileSync(path.join(dir,"fuji-1-draft.json"),JSON.stringify(entry));
+  fs.writeFileSync(path.join(dir,"fuji-1.webp"),Buffer.alloc(bytes.length));
+  assert.throws(()=>verifyDraft(dir,entry));
+  fs.writeFileSync(path.join(dir,"fuji-1.webp"),bytes);
+  png.writeUInt32BE(5,16);fs.writeFileSync(path.join(dir,"fuji-1-original.png"),png);
+  assert.throws(()=>verifyDraft(dir,entry),/Original PNG dimensions mismatch/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
