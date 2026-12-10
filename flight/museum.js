@@ -427,7 +427,18 @@
       if(v){try{v.pause();v.removeAttribute("src");v.load();}catch(e){}v.remove();}
       f.host.hidden=true;f.poster.hidden=false;f.play.disabled=false;f.stop.disabled=true;
     }
-    function releaseFilm(){const f=filmSession;filmSession=null;detachFilmPlayer(f);}
+    // Theater mode only changes layout. Keep the current media element and its playback position.
+    function setFilmTheater(on,focus=true){
+      const f=filmSession;if(!f)return false;
+      if(on&&(!active||tab!=="film"||!api.photos()))return false;
+      f.theater=!!on;dlg.classList.toggle("em-film-theater",f.theater);
+      dlg.setAttribute("aria-labelledby",f.theater?"em-film-theater-title":"ef-museum-title");
+      f.theaterButton.setAttribute("aria-pressed",String(f.theater));
+      f.theaterButton.textContent=f.theater?"通常展示に戻る":"大画面シアターで見る";
+      if(focus){scroll().scrollTop=0;f.theaterButton.focus({preventScroll:true});if(!f.theater)f.theaterButton.scrollIntoView({block:"nearest",behavior:"instant"});}
+      return true;
+    }
+    function releaseFilm(){const f=filmSession;if(f)setFilmTheater(false,false);filmSession=null;detachFilmPlayer(f);}
     function setFilmQuality(quality){
       const f=filmSession;if(!f||!["standard","high"].includes(quality))return;
       detachFilmPlayer(f);f.quality=quality;
@@ -461,13 +472,23 @@
         const credit=el("p","em-credit");credit.append(document.createTextNode("代替写真： "+scene.author+" · "),link(scene.license,scene.licenseUrl),document.createTextNode(" · "),link("写真の原本",scene.source));poster.append(credit);
       }else poster.append(el("p","em-note","ここでは実写映像を選んで観察できます。"));
       const title=el("h3","",clip.title),status=el("p","em-note","再生を押すまで動画は読み込みません。"),tools=el("div","em-film-tools"),quality=el("div","em-film-quality"),choices=[];
+      title.id="em-film-theater-title";
+      const programKeys=Object.keys(films).filter(k=>byKey.has(k)),program=el("div","em-film-program"),programButtons=el("div","em-film-program-buttons");
+      programButtons.setAttribute("role","group");programButtons.setAttribute("aria-label","シアターの上映作品");
+      const position=programKeys.indexOf(site.key)+1;
+      const meta=el("p","em-film-meta",site.name+" ｜ "+clip.kind+" ｜ 約"+Math.round(clip.duration)+"秒");
+      const badge=el("p","em-eyebrow","EARTH CINEMA · "+String(position).padStart(2,"0")+" / "+String(programKeys.length).padStart(2,"0"));
+      const theaterButton=btn("大画面シアターで見る","film-theater");theaterButton.setAttribute("aria-pressed","false");
+      const topbar=el("div","em-film-topbar");topbar.append(badge,theaterButton);
+      for(const k of programKeys){const b=btn(byKey.get(k).name,"film-site",k);b.setAttribute("aria-pressed",String(k===site.key));b.disabled=k===site.key;programButtons.append(b);}
+      program.append(el("p","em-eyebrow","シアターの上映作品"),programButtons,el("p","em-note","作品を切り替えると今の映像を閉じます。次の作品も再生ボタンを押すまで動画は読み込みません。"),btn("← 実写映像館の一覧へ","film-list"));
       status.dataset.emFilmStatus="";status.setAttribute("role","status");quality.setAttribute("role","group");quality.setAttribute("aria-label","映像の画質");
       for(const [q,label] of [["standard","標準画質"],["high","高画質"]]){const b=btn(label,"film-quality",q);b.setAttribute("aria-pressed",String(q==="standard"));quality.append(b);choices.push(b);}
       const play=btn("映像を再生する →","film-play"),stop=btn("映像を閉じる","film-stop");play.className="em-primary";stop.disabled=true;
       tools.append(quality,play,stop);const credit=el("div","em-credit");credit.append(document.createTextNode(clip.author+" · "),link(clip.license,clip.licenseUrl),document.createTextNode(" · "),link("映像の原本",clip.source),el("p","em-note","実写・撮影時の風景。タイムラプスは時間を短縮した映像です。最初は無音。"));
-      frame.append(title,poster,host,tools,status,el("p","em-question",clip.caption),credit);
+      frame.append(topbar,title,meta,poster,host,tools,status,el("p","em-question",clip.caption),credit,program);
       if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)frame.append(el("p","em-note","動きひかえめの端末設定を検出しました。自動再生はしません。写真のままでも観察できます。"));
-      out.append(frame);filmSession={clip,quality:"standard",poster,host,play,stop,status,choices,video:null,timer:0};
+      out.append(frame);filmSession={clip,quality:"standard",poster,host,play,stop,status,choices,theaterButton,theater:false,video:null,timer:0};
     }
     function releaseCompare(){
       const current=comparePreview;comparePreview=null;
@@ -965,6 +986,11 @@
         case "list":key=null;display=false;render();scroll().scrollTop=0;focusHeading();break;
         case "film-quality":setFilmQuality(k);break;
         case "film-play":startFilm();break;
+        case "film-theater":if(filmSession)setFilmTheater(!filmSession.theater);break;
+        case "film-site":if(filmSession&&k!==key&&has(films,k)&&byKey.has(k)){
+          const theater=filmSession.theater;choose(k,"film");if(theater)setFilmTheater(true);else filmSession?.theaterButton.focus({preventScroll:true});
+        }break;
+        case "film-list":if(filmSession){key=null;filter="film";limit=24;display=false;$("[data-em-search]").value="";render();scroll().scrollTop=0;focusHeading();}break;
         case "film-stop":if(filmSession){detachFilmPlayer(filmSession);filmSession.status.textContent="映像を閉じました。写真や解説で観察できます。";filmSession.play.focus({preventScroll:true});}break;
         case "tab":if(["gallery","geology","now","film","history","compare","art","guide"].includes(k)){if(k!=="gallery")releaseGalleryLocal();if(k!=="geology"){releaseGeologyArt();releaseGeologySessionArt();}tab=k;scale=1;high=false;detail();$('[data-em="tab"][data-key="'+k+'"]')?.focus({preventScroll:true});}break;
         case "zoom":if(viewer){scale=zoomStep(scale,Number(k));resize(true);}break;
@@ -980,7 +1006,7 @@
     });
     $("[data-em-search]").addEventListener("input",()=>{limit=24;list();});
     dlg.addEventListener("input",e=>{if(key&&e.target.matches("[data-em-note]")){persist(key,{note:e.target.value.slice(0,600)});$("[data-em-save]").textContent=saved?"観察メモを端末に保存しました。":"この端末では記録を保存できません。";}});
-    dlg.addEventListener("cancel",e=>{e.preventDefault();if(scaleActive){backScale();}else if(display){display=false;sync();const b=$('[data-em="display"]');if(b){b.textContent="大型画面で見る";b.setAttribute("aria-pressed","false");}requestAnimationFrame(()=>resize());}else close();});
+    dlg.addEventListener("cancel",e=>{e.preventDefault();if(filmSession?.theater){setFilmTheater(false);}else if(scaleActive){backScale();}else if(display){display=false;sync();const b=$('[data-em="display"]');if(b){b.textContent="大型画面で見る";b.setAttribute("aria-pressed","false");}requestAnimationFrame(()=>resize());}else close();});
     dlg.addEventListener("keydown",e=>e.stopPropagation());
     dlg.addEventListener("close",()=>{if(active&&!dlg.open)close();});
     document.addEventListener("visibilitychange",()=>{if(document.hidden&&filmSession?.video)filmSession.video.pause();});
