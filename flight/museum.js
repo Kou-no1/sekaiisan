@@ -701,7 +701,7 @@
           if(api.photos()&&(local||registered)){
             const image=el("img","");image.alt=local?title+"の端末内試作（未検証）":registered.alt;image.decoding="async";image.hidden=true;
             const label=el("p","em-note",local?(local.matchedDraft?"端末内試作・ファイル照合済み・内容未監修":"端末内試作・未検証"):"登録済み教材イメージ（実測図ではない）");
-            image.onload=()=>{if(!frame.isConnected||!api.photos())return;if(!local&&(image.naturalWidth!==registered.width||image.naturalHeight!==registered.height)){image.onerror();return;}image.hidden=false;};
+            image.onload=()=>{if(!frame.isConnected||!api.photos())return;const expected=local?.manifest||(!local?registered:null);if(expected&&(image.naturalWidth!==expected.width||image.naturalHeight!==expected.height)){image.onerror();return;}image.hidden=false;};
             image.onerror=()=>{if(frame.isConnected)frame.replaceChildren(el("p","em-note","イラストを表示できません。下の説明でくらべよう。"));};
             image.src=local?local.url:registered.src;frame.append(image);pane.append(frame,label);
           }else{frame.append(el("p","em-note",api.photos()?"形成イラストは準備中":"画像OFF"));pane.append(frame);}
