@@ -56,6 +56,9 @@
     return {a,b,before:g.steps[a],after:g.steps[b],question:GEOLOGY_COMPARE_QUESTIONS[key][index]};
   }
 
+  // Cross-site comparisons use existing formation descriptions; they are not measurements or historical synchronizations.
+  const GEOLOGY_CROSS=Object.freeze([{"id":"build-carve","label":"火山と川","slots":[["fuji",1,"加わる","斜面に沿って重なる溶岩や火山灰などの層。"],["w-75",2,"けずられる","谷底の川と、谷で切れた横方向に続く地層。"]],"question":"土地に物質が加わる場合と、物質が削られて運ばれる場合では、地形はどう変わる？","answer":"噴出物が重なると火山体が成長する。川は岩を削り、砕かれた物質を運んで谷を深くする。どちらの地域にも、堆積や侵食など複数のはたらきが関わるよ。"},{"id":"water-ice","label":"川と氷河","slots":[["w-75",2,"流水の侵食","谷の底を流れる川と、露出した地層。"],["w-308",2,"氷河の侵食","谷を満たす厚い氷と、岩壁や谷底との関係。"]],"question":"川と氷河は、どんなところが似ている？ それぞれはどのように岩を削る？","answer":"どちらも岩を削り、物質を運ぶはたらきがある。流水による下方侵食と、谷氷河が底面・側面を削るはたらきを比べよう。谷の形は岩質や地形などにも左右されるよ。"},{"id":"mountain-valley","label":"火山と氷河","slots":[["fuji",1,"山体の成長","新しい噴出物が加わった火山の形。"],["w-308",3,"氷河が残した谷","広い谷底と切り立つ岩壁。"]],"question":"山が成長するしくみと、広い谷ができるしくみは何が違う？","answer":"火山では噴出物が加わって山体が成長する。ヨセミテでは、川が刻んだ谷を氷河がさらに深く広く削った。今も風化や侵食などで地形は変化しているよ。"}].map(c=>Object.freeze({...c,slots:Object.freeze(c.slots.map(Object.freeze))})));
+  function geologyCross(id){return typeof id==="string"?GEOLOGY_CROSS.find(c=>c.id===id)||null:null;}
   // Chapter labels refer to simplified formation scenes, not equally spaced dates.
   const GEOLOGY_CHAPTERS=Object.freeze({
     fuji:Object.freeze(["古い火山の記録","噴出物が積み重なる","山腹の火口と降灰","火山活動と侵食が残した姿"]),
@@ -458,7 +461,7 @@
       $("[data-em-result]").textContent=rows.length.toLocaleString("ja-JP")+" 件"+(saved?"":" ｜ 記録を保存できない端末です");
       grid.replaceChildren();
       if(filter==="atlas")renderAtlas();
-      if(filter==="geology"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","EARTH GEOLOGY LAB"),el("strong","","絶景はどうやってできた？"),el("p","","3地点の高精細実写と、4段階の地形形成ガイドを見よう。富士山は文化遺産、ほか2地点は自然遺産です。"));if(api.photos())renderGeologySessionPack(lead);grid.append(lead);}
+      if(filter==="geology"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","EARTH GEOLOGY LAB"),el("strong","","絶景はどうやってできた？"),el("p","","3地点の高精細実写と、4段階の地形形成ガイドを見よう。富士山は文化遺産、ほか2地点は自然遺産です。"));let refreshCross=()=>{};if(api.photos())renderGeologySessionPack(lead,()=>refreshCross());refreshCross=renderGeologyCross(lead);grid.append(lead);}
       if(filter==="gallery"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","HERITAGE DEEP GALLERY"),el("strong","","ひとつの遺産を、いろんな角度から。"),el("p","","4つの特別展示。全景・建築・細部の実写写真、歴史資料、登録済み再現画を切り替え、拡大や比較をしよう。"));renderAssetPackControls(lead);grid.append(lead);}
       if(filter==="history"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","TIME TRAVEL THEATER"),el("strong","","時代をこえて、歴史の手がかりを探そう"),el("p","","4つの遺産の現在・昔の記録・建造された時代を比較しよう。地球儀を読み込まなくても楽しめます。"));grid.append(lead);}
       for(const s of rows.slice(0,limit)){
@@ -860,7 +863,50 @@
       }
       section.append(el("p","em-note","左右の画像は別々に拡大できます。縮尺・角度は一致しません。原画像の解像度は出典の記録、表示サイズは読み込んだ画像の実測値です。"));
     }
-    function renderGeologySessionPack(host){
+    function renderGeologyCross(host){
+      const exhibit=el("section","em-geology-cross");exhibit.dataset.emGeologyCross="";
+      const heading=el("h3","","大地を変える3つのはたらき");
+      const toggle=el("button","em-primary","特別展示を開く →");toggle.type="button";toggle.dataset.emGeologyCrossToggle="";toggle.setAttribute("aria-expanded","false");
+      const content=el("div","em-geology-cross-content");content.dataset.emGeologyCrossContent="";content.hidden=true;
+      let opened=false,selected=GEOLOGY_CROSS[0].id,revealed=false;
+      function draw(){
+        content.replaceChildren();content.hidden=!opened;toggle.setAttribute("aria-expanded",String(opened));toggle.textContent=opened?"特別展示を閉じる":"特別展示を開く →";
+        if(!opened)return;
+        const comparison=geologyCross(selected);
+        const buttons=el("div","em-geology-cross-buttons");buttons.setAttribute("role","group");buttons.setAttribute("aria-label","比べる地形のはたらき");
+        for(const c of GEOLOGY_CROSS){
+          const button=el("button","",c.label);button.type="button";button.dataset.emGeologyCrossPair=c.id;button.setAttribute("aria-pressed",String(c.id===selected));
+          button.addEventListener("click",()=>{selected=c.id;revealed=false;draw();content.querySelector('[data-em-geology-cross-pair="'+c.id+'"]')?.focus({preventScroll:true});});buttons.append(button);
+        }
+        const panes=el("div","em-geology-cross-panes");
+        for(const [siteKey,stage,process,clue] of comparison.slots){
+          const site=byKey.get(siteKey),g=geologyFor(siteKey),pane=el("article","em-geology-cross-pane");pane.dataset.emGeologyCrossPane=siteKey;
+          pane.append(el("span","em-eyebrow",process),el("h4","",site?.name||g.theme),el("p","em-note","第"+(stage+1)+"段階｜"+g.steps[stage][0]));
+          const frame=el("div","em-geology-cross-image"),local=geologySessionArt.get(geologyArtKey(siteKey,stage)),registered=geologyArtFor(siteKey,stage);
+          if(api.photos()&&(local||registered)){
+            const expected=local?.manifest||registered,image=el("img","");image.alt=expected.alt;image.hidden=true;image.decoding="async";
+            const status=el("p","em-note","原画を読み込んでいます…");status.dataset.emGeologyCrossImageStatus="";
+            image.onerror=()=>{if(!frame.isConnected)return;image.hidden=true;status.textContent="原画を表示できません。説明で比較しよう。";};
+            image.onload=()=>{if(!frame.isConnected||!api.photos())return;if(image.naturalWidth!==expected.width||image.naturalHeight!==expected.height){image.onerror();return;}image.hidden=false;status.textContent=local?"端末内試作・ファイル照合済み・内容未監修":"登録済み教材イメージ（実測図ではない）";};
+            frame.append(image);pane.append(frame,status,el("p","em-note",expected.credit));if(local&&expected.notes)pane.append(el("p","em-note",expected.notes));image.src=local?local.url:registered.src;
+          }else{frame.append(el("p","em-note",api.photos()?"形成原画は未読込。説明から考えよう。":"画像OFF｜説明から考えよう。"));pane.append(frame);}
+          pane.append(el("p","",g.steps[stage][1]),el("p","em-note","観察の手がかり："+clue));
+          const enter=el("button","", "この地形の形成シアターへ →");enter.type="button";enter.dataset.emGeologyCrossVisit=siteKey;enter.disabled=!site;
+          enter.addEventListener("click",()=>{if(!site)return;choose(siteKey,"geology");const stageButton=$('[data-em-geology-step="'+stage+'"]');stageButton?.click();stageButton?.focus({preventScroll:true});stageButton?.scrollIntoView({block:"center",behavior:"instant"});});
+          pane.append(enter);const refs=el("details","em-refs");refs.append(el("summary","","参考資料"));for(const [label,url] of g.sources)refs.append(link(label,url));pane.append(refs);panes.append(pane);
+        }
+        const question=el("p","em-question",comparison.question);question.dataset.emGeologyCrossQuestion="";
+        const reveal=el("button","","考え方を確かめる");reveal.type="button";reveal.dataset.emGeologyCrossReveal="";reveal.setAttribute("aria-expanded",String(revealed));
+        const answer=el("p","em-geology-cross-answer",comparison.answer);answer.dataset.emGeologyCrossAnswer="";answer.hidden=!revealed;
+        reveal.textContent=revealed?"考え方を閉じる":"考え方を確かめる";
+        reveal.addEventListener("click",()=>{revealed=!revealed;answer.hidden=!revealed;reveal.setAttribute("aria-expanded",String(revealed));reveal.textContent=revealed?"考え方を閉じる":"考え方を確かめる";});
+        content.append(buttons,el("p","em-note","生成原画は模式イメージです。地点間で視点・縮尺・年代はそろっていません。画像の寸法や形だけから、実際の変化量を測ることはできません。"),panes,question,reveal,answer);
+      }
+      toggle.addEventListener("click",()=>{opened=!opened;revealed=false;draw();});
+      exhibit.append(el("span","em-eyebrow","SPECIAL EXHIBITION"),heading,el("p","","火山・流水・氷河。3つの世界遺産を横断して、大地をつくる力を比べよう。"),toggle,content);host.append(exhibit);
+      return ()=>{if(opened&&exhibit.isConnected)draw();};
+    }
+    function renderGeologySessionPack(host,onChange=()=>{}){
       const details=el("details","em-local-preview em-geology-session-pack");details.dataset.emGeologySessionPack="";
       details.open=geologySessionArt.size>0;
       details.append(el("summary","","先生用｜3地点の試作素材を一度に読み込む"),el("p","em-note","展開したWebPをまとめて選ぶと、照合に成功した画像を地点・段階に振り分けます。地形展示を移動してもこのミュージアムを開いている間だけ使えます。画像OFF・地形展示以外への移動・終了で全解除。内容は未監修です。送信・保存はしません。"));
@@ -888,9 +934,9 @@
         if(!validRequest(request))return;
         geologyPreviewAbort=null;localButton.disabled=false;
         if(!result){refresh();status.textContent="照合できませんでした。手動読込も使えます。";return;}
-        store(result);refresh();status.textContent="ローカル照合一致："+result.accepted.length+"枚／未配置・不一致："+result.rejected+"枚。内容は未監修です。";
+        store(result);refresh();onChange();status.textContent="ローカル照合一致："+result.accepted.length+"枚／未配置・不一致："+result.rejected+"枚。内容は未監修です。";
       });
-      refresh();clear.addEventListener("click",()=>{releaseGeologySessionArt();localButton.disabled=false;refresh();status.textContent="全試作画像を解放しました。";});
+      refresh();clear.addEventListener("click",()=>{releaseGeologySessionArt();localButton.disabled=false;refresh();onChange();status.textContent="全試作画像を解放しました。";});
       input.addEventListener("change",async()=>{
         const files=Array.from(input.files||[]);input.value="";if(!files.length)return;
         if(files.length>12){status.textContent="12枚以下のWebPを選んでください。";return;}
@@ -901,7 +947,7 @@
         let result=null;try{result=await verifyGeologyPack(files);}catch(e){}
         if(!valid())return;
         if(!result){status.textContent="照合できませんでした。";return;}
-        store(result);refresh();status.textContent="照合一致："+result.accepted.length+"枚／不一致："+result.rejected+"枚。内容は未監修です。";
+        store(result);refresh();onChange();status.textContent="照合一致："+result.accepted.length+"枚／不一致："+result.rejected+"枚。内容は未監修です。";
       });
       if(localAllowed)details.append(el("p","em-note","開発PCのローカルサーバー専用：一括配置ツールで準備した素材を読み込めます。公開環境にはこの機能を出しません。"),localButton);
       details.append(label,counts,status,clear);host.append(details);
@@ -1243,5 +1289,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,geologyChapter,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,GEOLOGY_CROSS,geologyCross,geologyChapter,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);

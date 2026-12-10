@@ -261,3 +261,20 @@
 #ef-museum-dialog .em-geology-stage-actions button{flex:1 1 100px;min-height:48px}
 #ef-museum-dialog [data-em-geology-theater-continue]{width:100%;margin:8px 0 2px}
 @media(max-width:620px){.em-geology-screen.is-theater .em-geology-art-frame:not(.is-zoomed) img{max-height:50vh!important}.em-geology-screen.is-theater .em-geology-art-frame.is-zoomed{max-height:50vh}.em-geology-theater-header button{flex:1 1 140px}}
+
+/* Cross-site special exhibition. Separate source cards and explicit, non-measured comparison. */
+.em-geology-cross{min-width:0;padding:clamp(10px,2vw,20px);background:radial-gradient(ellipse at top,#1b4054,#102636 70%);border:1px solid #e1cb9570;border-radius:14px;overflow-wrap:anywhere}
+.em-geology-cross h3{font-size:clamp(19px,3vw,28px);margin:4px 0 8px;color:#ffe4b1}
+.em-geology-cross-content{min-width:0;margin-top:12px}
+.em-geology-cross-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#ef-museum-dialog .em-geology-cross button{min-height:48px;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-cross-buttons button{padding:8px 4px}
+.em-geology-cross-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.em-geology-cross-pane{display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px;border:1px solid #b9cfdf65;border-radius:12px;background:#0c2235}
+.em-geology-cross-pane h4{color:#ffe4b1;font-size:clamp(18px,2.5vw,23px);margin:0}
+.em-geology-cross-pane p{margin:0}
+.em-geology-cross-image{display:grid;place-items:center;min-height:72px;border-radius:9px;overflow:hidden;background:#071522}
+.em-geology-cross-image img{display:block;width:100%;height:auto;max-height:48vh;object-fit:contain}
+.em-geology-cross-image p{padding:10px;text-align:center}
+.em-geology-cross-answer{padding:12px;border-left:3px solid #e8cd97;border-radius:8px;background:#243f50;color:#fff1d1}
+@media(max-width:620px){.em-geology-cross-panes{grid-template-columns:minmax(0,1fr)}}

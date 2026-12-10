@@ -880,3 +880,24 @@ test("geology theater enlarges the existing art, tracks chapters, stops playback
  await toggle.click();await p.locator(em+' [data-em="photo"]').click();assert.equal(await toggle.getAttribute("aria-pressed"),"false");assert.equal(await screen.locator("img").count(),0);await toggle.click();assert.equal(await progress.evaluate(n=>n.value),4);assert((await art.textContent()).includes("画像OFF"));
  await g.locator("[data-em-geology-restart]").click();assert.equal(await progress.evaluate(n=>n.value),1);assert.equal(await forward.isVisible(),false);assert.equal(await screen.evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+
+test("cross-site geology exhibition compares verified session art, switches questions, clears previews and opens formation stages",async()=>{const x=await newPage(320,740,{images:true});try{
+ const p=x.page,m=require("./museum.js"),crypto=require("node:crypto");let source=fs.readFileSync(path.join(root,"flight/museum.js"),"utf8");const files=[];
+ const entries=[["fuji",1],["w-75",2],["w-308",2]].map(([key,stage])=>m.geologyDraftsFor(key).find(e=>e.stage===stage));
+ for(let i=0;i<entries.length;i++){const e=entries[i],encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle=["#3966ab","#30856c","#c28c45"][i];ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",0.8).split(",")[1];},i);const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex"),old='bytes:'+e.bytes+',sha256:"'+e.sha256+'"';assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');files.push({name:e.src.split("/").pop(),mimeType:"image/webp",buffer:bytes});}
+ await p.route(/\\/flight\\/museum\\.js(?:\\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ const cross=p.locator(em+" [data-em-geology-cross]"),toggle=cross.locator("[data-em-geology-cross-toggle]"),pack=p.locator(em+" [data-em-geology-session-pack]");
+ assert.equal(await toggle.getAttribute("aria-expanded"),"false");await toggle.click();assert.equal(await cross.locator("[data-em-geology-cross-pane]").count(),2);assert.equal(await cross.locator("img").count(),0);
+ await pack.locator("summary").click();await pack.locator("[data-em-geology-session-files]").setInputFiles(files);await p.waitForFunction(()=>document.querySelector("[data-em-geology-session-status]")?.textContent.includes("照合一致：3枚"));
+ await cross.locator("img:not([hidden])").last().waitFor({state:"visible"});assert.equal(await cross.locator("img:not([hidden])").count(),2);
+ const urls=await cross.locator("img").evaluateAll(ns=>ns.map(n=>n.src));assert(urls.every(u=>u.startsWith("blob:")));
+ const reveal=cross.locator("[data-em-geology-cross-reveal]"),answer=cross.locator("[data-em-geology-cross-answer]");assert.equal(await answer.isVisible(),false);await reveal.click();assert.equal(await answer.isVisible(),true);
+ await cross.locator('[data-em-geology-cross-pair="water-ice"]').click();assert.equal(await answer.isVisible(),false);assert.equal(await cross.locator('[data-em-geology-cross-pane="w-308"]').count(),1);
+ await cross.locator("img:not([hidden])").last().waitFor({state:"visible"});assert.equal(await cross.locator("img:not([hidden])").count(),2);assert(await cross.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ await cross.locator('[data-em-geology-cross-pair="mountain-valley"]').click();assert.equal(await cross.locator("img").count(),1);
+ await pack.locator("[data-em-geology-session-clear]").click();assert.equal(await cross.locator("img").count(),0);assert(await p.evaluate(async us=>(await Promise.all(us.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),urls));
+ await p.locator(em+' [data-em="photo"]').click();await toggle.click();assert.equal(await cross.locator("img").count(),0);await cross.locator('[data-em-geology-cross-pair="water-ice"]').click();await reveal.click();assert.equal(await answer.isVisible(),true);
+ await cross.locator('[data-em-geology-cross-visit="w-308"]').click();assert.equal(await p.locator(em+' [data-em-geology-step="2"]').getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});

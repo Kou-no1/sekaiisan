@@ -303,3 +303,10 @@ test("geology theater chapters are ordered explanatory scenes without numeric ti
  for(const key of m.GEOLOGY_KEYS){const g=m.geologyFor(key),titles=new Set();for(let i=0;i<4;i++){const c=m.geologyChapter(key,i);assert.equal(c.number,i+1);assert.equal(c.total,4);assert.equal(c.last,i===3);assert.equal(c.observation,g.steps[i][2]);assert(c.title.length>0);titles.add(c.title);}assert.equal(titles.size,4);for(const bad of [-1,4,NaN,null,"0",1.5])assert.equal(m.geologyChapter(key,bad),null);}
  assert.equal(m.geologyChapter("constructor",0),null);assert.equal(m.geologyChapter("himeji",0),null);
 });
+
+
+test("geology cross exhibition covers all three different-site combinations and valid formation stages",()=>{
+ const pairs=new Set();assert.equal(m.GEOLOGY_CROSS.length,3);
+ for(const c of m.GEOLOGY_CROSS){assert.equal(m.geologyCross(c.id),c);assert.equal(c.slots.length,2);assert.notEqual(c.slots[0][0],c.slots[1][0]);pairs.add(c.slots.map(s=>s[0]).sort().join(":"));for(const [key,stage,label,clue] of c.slots){assert(m.geologyFor(key));assert(m.geologyChapter(key,stage));assert(label&&clue);assert(m.geologyDraftsFor(key).some(e=>e.stage===stage));}assert(c.question&&c.answer);assert(Object.isFrozen(c.slots));}
+ assert.equal(pairs.size,3);for(const invalid of ["constructor","__proto__","",null,0,{}])assert.equal(m.geologyCross(invalid),null);
+});
