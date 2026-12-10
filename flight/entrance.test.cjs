@@ -58,3 +58,18 @@ test("entrance readiness iterates an actual collection of scenic buttons",()=>{
  const source=fs.readFileSync(path.join(__dirname,"entrance.js"),"utf8");
  assert(source.includes('for(const b of dlg.querySelectorAll(\'[data-ee="attractions-ride"],[data-ee="attractions-exhibit"]\'))'));
 });
+
+test("park artwork preview is loopback only and rejects changed or unrelated files",async()=>{
+ const subtle=require("node:crypto").webcrypto.subtle,bytes=Buffer.from("test-only artwork fixture"),manifest={...e.PARK_ART_DRAFT,bytes:bytes.length,sha256:require("node:crypto").createHash("sha256").update(bytes).digest("hex")};
+ const file={name:manifest.name,type:"image/webp",size:bytes.length,arrayBuffer:async()=>Uint8Array.from(bytes).buffer};
+ assert.equal(e.PARK_ART_DRAFT.status,"draft");assert.equal(e.PARK_ART_DRAFT.width,1536);assert.equal(e.PARK_ART_DRAFT.height,1024);
+ for(const hostname of ["localhost","127.0.0.1","[::1]"])assert(e.parkPreviewAllowed({protocol:"http:",hostname}));
+ for(const hostname of ["manabitane.jp","localhost.example.com","192.168.0.2"])assert(!e.parkPreviewAllowed({protocol:"https:",hostname}));
+ assert(!e.parkPreviewAllowed({protocol:"file:",hostname:"localhost"}));
+ assert(await e.parkArtMatches(file,manifest,subtle));
+ assert(!await e.parkArtMatches({...file,name:"wrong.webp"},manifest,subtle));
+ assert(!await e.parkArtMatches({...file,size:1},manifest,subtle));
+ assert(!await e.parkArtMatches({...file,arrayBuffer:async()=>new Uint8Array(bytes.length).buffer},manifest,subtle));
+ assert(!await e.parkArtMatches({...file,type:"image/png"},manifest,subtle));
+ assert(!await e.parkArtMatches(file,manifest,null));
+});
