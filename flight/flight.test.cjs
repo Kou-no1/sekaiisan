@@ -54,3 +54,18 @@ test("theater departure divides the crossing without adding total viewing time",
 test("theater honors night, reduced motion and phase mapping on setting changes",()=>{const s={key:"fuji",lat:35,lng:138},origin={lat:90,lng:180};for(const [night,gentle] of [[true,false],[false,true]]){const plan=flight.theaterPlan(s,true,night,gentle,1,14000,origin,true);assert.deepEqual(plan,flight.cameraPlan(s,true,night,gentle,1,14000));assert.equal(flight.phaseForMode(plan,"depart"),0);assert.equal(flight.phaseForMode(plan,"view"),2);}const plan=flight.theaterPlan(s,true,false,false,1,14000,origin,true);assert.equal(flight.phaseForMode(plan,"view"),3);assert.equal(plan[0].camera.center[1],85);assert.equal(flight.theaterCue("view",{name:"富士山"},0,3).title,"富士山に到着");assert.equal(flight.theaterCue("bad",s,0,3),null);});
 
 test("next park suggestions use only actually visited stops and leave skipped sites unclaimed",()=>{const ss=[{key:"fuji",name:"富士山"},{key:"w-86",name:"ギザ"},{key:"w-75",name:"グランドキャニオン"}],films={fuji:{}, "w-75":{}},time={"w-86":{}},scenes={fuji:{}, "w-86":{},"w-75":{}};assert.deepEqual(flight.parkNextChoices(ss,new Set(),scenes,time,films).map(x=>x.id),["missions"]);assert.deepEqual(flight.parkNextChoices(ss,new Set(["w-86","w-75"]),scenes,time,films).map(x=>x.id),["history:w-86","film:w-75","atlas","missions"]);assert.deepEqual(flight.parkNextChoices(ss,new Set(["fuji"]),scenes,time,films).map(x=>x.id),["film:fuji","atlas","missions"]);});
+
+test("all twelve documentary scenes have distinct named attractions and bounded camera profiles",()=>{
+ const keys=Object.keys(flight.SCENES);assert.equal(keys.length,12);
+ assert.deepEqual(Object.keys(flight.ATTRACTIONS).sort(),keys.slice().sort());
+ const names=new Set(),styles=new Set();
+ for(const key of keys){const site=sites.find(s=>s.key===key);assert(site,key);
+  const a=flight.attractionFor(site),p=flight.cameraProfile(site);assert(a&&p,key);assert.equal(a.key,key);assert(a.title&&a.focus);names.add(a.title);styles.add(p.style);
+  assert(["mountain","water","stone","canyon"].includes(a.theme));assert.equal(flight.attractionFor(site,true),null);
+  const plan=flight.cameraPlan(site,true,false,false,1);assert.equal(plan[1].camera.pitch,p.pitch);assert.equal(plan[1].camera.bearing,p.from);assert.equal(plan[2].camera.bearing,p.to);
+  for(const [night,gentle] of [[true,false],[false,true]]){const reduced=flight.cameraPlan(site,true,night,gentle,1);assert(reduced.every(phase=>phase.camera.pitch===0&&phase.camera.bearing===0));assert.deepEqual(reduced[1].camera.center,reduced[2].camera.center);}
+ }
+ assert.equal(names.size,12);assert.equal(styles.size,8);
+ assert.equal(flight.cameraProfile(null),null);assert.equal(flight.attractionFor({key:"constructor"}),null);assert.equal(flight.attractionFor({key:"unknown"}),null);
+ for(const [key,style] of [["w-120","ridge"],["w-252","axial"],["w-438","ridge"],["w-668","axial"],["w-75","canyon"],["w-154","reef"]])assert.equal(flight.cameraProfile({key}).style,style);
+});
