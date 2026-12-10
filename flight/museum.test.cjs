@@ -91,3 +91,20 @@ test("all future registered geology artworks match their actual WebP bytes and d
    assert.deepEqual(webpSize(b),[entry.width,entry.height]);
  }
 });
+
+test("geology comparison offers all six chronological pairs at each site",()=>{
+ assert.equal(m.GEOLOGY_PAIRS.length,6);
+ assert.equal(new Set(m.GEOLOGY_PAIRS.map(p=>p.join("-"))).size,6);
+ for(const key of m.GEOLOGY_KEYS){
+  const g=m.geologyFor(key),questions=new Set();
+  for(const [a,b] of m.GEOLOGY_PAIRS){
+   const c=m.geologyComparison(key,a,b);
+   assert(a<b);assert.equal(c.a,a);assert.equal(c.b,b);
+   assert.deepEqual(c.before,g.steps[a]);assert.deepEqual(c.after,g.steps[b]);
+   assert(c.question.length>15);questions.add(c.question);
+  }
+  assert.equal(questions.size,6);
+  for(const p of [[1,0],[0,0],[-1,2],[0,4],["0",2],[0,NaN]])assert.equal(m.geologyComparison(key,...p),null);
+ }
+ assert.equal(m.geologyComparison("himeji",0,3),null);
+});
