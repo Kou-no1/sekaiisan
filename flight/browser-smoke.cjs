@@ -315,3 +315,22 @@ test("geology formation art is stage-specific, supports local preview and releas
  await p.locator(em+' [data-em="photo"]').click();assert.equal(await art.locator('img[src^="blob:"]').count(),0);
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("geology continuous observation is opt-in, pausable, restartable and stops after the fourth stage",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page;await p.goto(origin);
+ await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();await p.locator(em+' [data-em="card"][data-key="fuji"]').click();
+ const g=p.locator(em+" [data-em-geology]"),play=g.locator("[data-em-geology-play]"),stage=g.locator("[data-em-geology-stage]");
+ await p.clock.install();
+ await p.clock.fastForward(11000);assert((await stage.textContent()).includes("以前の火山"));assert.equal(await play.getAttribute("aria-pressed"),"false");
+ await play.click();await p.clock.fastForward(11000);assert((await stage.textContent()).includes("噴火と溶岩"));
+ await play.click();await p.clock.fastForward(21000);assert((await stage.textContent()).includes("噴火と溶岩"));
+ await g.locator('[data-em-geology-speed="20000"]').click();await play.click();await p.clock.fastForward(11000);assert((await stage.textContent()).includes("噴火と溶岩"));
+ await p.clock.fastForward(10000);assert((await stage.textContent()).includes("山の形が変わる"));
+ await p.clock.fastForward(21000);assert((await stage.textContent()).includes("今の富士山"));
+ await p.clock.fastForward(21000);assert.equal(await play.getAttribute("aria-pressed"),"false");assert((await g.locator("[data-em-geology-playback-status]").textContent()).includes("観察が終わった"));
+ await g.locator("[data-em-geology-restart]").click();assert((await stage.textContent()).includes("以前の火山"));
+ await play.click();await g.locator('[data-em-geology-step="2"]').click();assert.equal(await play.getAttribute("aria-pressed"),"false");
+ await play.click();await p.locator(em+' [data-em="photo"]').click();assert.equal(await play.getAttribute("aria-pressed"),"false");await p.clock.fastForward(21000);assert((await stage.textContent()).includes("山の形が変わる"));
+ await play.click();await p.locator(em+' [data-em="list"]').click();await p.clock.fastForward(21000);assert.equal(await p.locator(em+" [data-em-geology]").count(),0);
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
