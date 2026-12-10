@@ -73,10 +73,21 @@ test("geology gallery preserves existing filters and contains three sourced four
 
 test("formation art is absent by default and rejects incorrect stage, location, dimensions and review state",()=>{
  const m0={site:"fuji",stage:0,src:"flight/assets/geology/fuji-1.webp",status:"reviewed",generated:true,width:1536,height:1024,bytes:1000,sha256:"a".repeat(64),alt:"火山の形成イメージ",credit:"まなびたね"};
- for(const k of m.GEOLOGY_KEYS)for(let i=0;i<4;i++)assert.equal(m.geologyArtFor(k,i),null);
+ for(const k of m.GEOLOGY_KEYS)for(let i=0;i<4;i++)assert.equal(m.geologyArtFor(k,i,[]),null);
  assert.deepEqual(m.geologyArtFor("fuji",0,[m0]),m0);
  for(const bad of [{stage:1},{site:"w-75"},{src:"https://example.com/a.webp"},{src:"flight/assets/geology/fuji-2.webp"},{status:"draft"},{generated:false},{width:100},{height:100},{sha256:"bad"},{bytes:0},{alt:""},{credit:""}])assert.equal(m.geologyArtFor("fuji",0,[{...m0,...bad}]),null);
  assert.equal(m.geologyArtFor("fuji",0,[m0,m0]),null);
  assert.equal(m.geologyArtFor("fuji",4,[m0]),null);
  assert.equal(m.geologyArtFor("constructor",0,[m0]),null);
+});
+
+test("all future registered geology artworks match their actual WebP bytes and dimensions",()=>{
+ const {createHash}=require("node:crypto"),{webpSize}=require("./check-reconstruction.cjs");
+ for(const entry of m.GEOLOGY_ART){
+   assert.equal(m.geologyArtFor(entry.site,entry.stage),entry);
+   const b=fs.readFileSync(path.join(__dirname,"..",entry.src));
+   assert.equal(b.length,entry.bytes);
+   assert.equal(createHash("sha256").update(b).digest("hex"),entry.sha256);
+   assert.deepEqual(webpSize(b),[entry.width,entry.height]);
+ }
 });
