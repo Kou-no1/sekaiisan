@@ -128,3 +128,15 @@
 #ef-museum-dialog .em-gallery-secondary .em-atlas-tools button[hidden]{display:none!important}
 .em-secondary-zoom{min-width:3.5em;text-align:center;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 @media(max-width:760px){.em-gallery-secondary-image.em-secondary-viewer{max-height:44vh}}
+
+/* Guided five-lens observation, alongside the freely selectable media cards. */
+.em-gallery-lenses{border:1px solid #b8cce17a;border-radius:14px;padding:12px;background:#112d44;margin:12px 0;min-width:0}
+.em-gallery-lenses h4{margin:0 0 5px;font-size:clamp(17px,2.5vw,21px);color:#ffe4b1}
+.em-lens-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+#ef-museum-dialog .em-lens-buttons button{display:grid;gap:4px;justify-items:center;align-content:center;min-width:0;min-height:58px;padding:6px 2px;text-align:center;overflow-wrap:anywhere}
+.em-lens-buttons small{font-size:11px;color:#e1ce9f;letter-spacing:.05em}
+.em-lens-buttons strong{font-size:clamp(12px,2vw,16px);line-height:1.4}
+#ef-museum-dialog .em-lens-buttons button[aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+.em-gallery-lenses .em-question{margin:10px 0 0}
+.em-display .em-gallery-lenses{display:none}
+@media(max-width:360px){.em-lens-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}}
