@@ -267,3 +267,24 @@
 .ef-next-park-grid strong{font-size:16px;color:#fff3d5}.ef-next-park-grid span{font-size:13px;color:#d9e9f5}
 @media(max-width:600px){.ef-next-park-grid{grid-template-columns:1fr}.ef-head{gap:4px}.ef-head .ef-brand-name{font-size:17px;letter-spacing:0}.ef-head .ef-kicker{font-size:8px;letter-spacing:0}.ef-top-actions{gap:4px}#ef-root .ef-top-actions button{min-width:48px;min-height:48px;padding:6px 7px!important;white-space:nowrap}}
 @media(max-width:360px){.ef-head .ef-kicker{display:none}.ef-head .ef-brand-name{font-size:15px}.ef-head{padding-left:8px;padding-right:8px}}
+
+/* Individual attraction accents and restrained still-photo movement, not simulated real footage. */
+#ef-root[data-attraction-theme="mountain"]{--ef-attraction-accent:#b9dcf0}
+#ef-root[data-attraction-theme="water"]{--ef-attraction-accent:#a7e0d8}
+#ef-root[data-attraction-theme="stone"]{--ef-attraction-accent:#f0d2a5}
+#ef-root[data-attraction-theme="canyon"]{--ef-attraction-accent:#f2bc9b}
+.ef-caption .ef-attraction-label{display:inline-block;max-width:100%;margin:2px 0 5px;padding:4px 9px;border-left:3px solid var(--ef-attraction-accent,#f2d6a0);border-radius:4px;background:#09182bdb;color:var(--ef-attraction-accent,#f2d6a0);font-size:clamp(12px,1.6vw,15px);line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+.ef-caption .ef-attraction-label[hidden],.ef-wide .ef-attraction-label{display:none!important}
+#ef-root[data-attraction-theme] .ef-theater-steps li.is-current{border-color:var(--ef-attraction-accent);color:var(--ef-attraction-accent)}
+@media(max-width:600px){.ef-caption .ef-attraction-label{padding:3px 6px;font-size:11px}}
+@media(max-height:500px) and (orientation:landscape){.ef-caption .ef-attraction-label{font-size:11px;margin:2px 0}}
+@media(orientation:landscape) and (prefers-reduced-motion:no-preference){
+ .ef-scene[data-camera-style="ridge"] img{animation-name:ef-scene-ridge}
+ .ef-scene[data-camera-style="axial"] img{animation-name:ef-scene-axial}
+ .ef-scene[data-camera-style="canyon"] img{animation-name:ef-scene-canyon}
+ .ef-scene[data-camera-style="reef"] img{animation-name:ef-scene-reef}
+}
+@keyframes ef-scene-ridge{from{transform:scale(1.09) translate(-1.4%,.5%)}to{transform:scale(1.05) translate(1.1%,-.6%)}}
+@keyframes ef-scene-axial{from{transform:scale(1.02)}to{transform:scale(1.10)}}
+@keyframes ef-scene-canyon{from{transform:scale(1.12) translateY(-1.2%)}to{transform:scale(1.04) translateY(.4%)}}
+@keyframes ef-scene-reef{from{transform:scale(1.08) translate(1.2%,.5%)}to{transform:scale(1.03) translate(-.5%,0)}}
