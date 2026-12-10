@@ -196,3 +196,26 @@
 .em-geology-steps .em-geology-art-state{font-size:11px;font-weight:500;color:#d4e5f0;line-height:1.4;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
 .em-geology-steps button[aria-pressed="true"] .em-geology-art-state{color:#fbe3b7}
 .em-geology-art .em-uncertain{margin:8px 0;color:#ffe0a6;line-height:1.6}
+
+/* Documentary theater: no native fullscreen requirement, no extra media request or motion. */
+.em-film-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.em-film-topbar .em-eyebrow{margin:0}
+#ef-museum-dialog [data-em="film-theater"]{min-height:48px;max-width:100%;overflow-wrap:anywhere}
+.em-film-meta{font-size:13px;color:#f0d6a0;margin:-6px 0 12px;overflow-wrap:anywhere}
+.em-film-program{border-top:1px solid #a9c9e26b;padding-top:12px;margin-top:16px}
+.em-film-program-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#ef-museum-dialog .em-film-program-buttons button{min-height:52px;padding:8px;overflow-wrap:anywhere}
+#ef-museum-dialog .em-film-program-buttons button[aria-pressed="true"]{opacity:1;border:2px solid #f6dcab}
+#ef-museum-dialog.em-film-theater{background:#050a10}
+.em-film-theater .em-nav{background:#080d14}
+.em-film-theater .em-scroll{padding:12px clamp(10px,2vw,32px) max(20px,env(safe-area-inset-bottom));max-width:none}
+.em-film-theater [data-em-detail]>:not(.em-film-frame){display:none!important}
+.em-film-theater .em-film-frame{background:#080d14;border:0;padding:0;max-width:1500px;margin:auto}
+.em-film-theater .em-film-frame h3{font-size:clamp(20px,2.6vw,34px);line-height:1.35;margin:6px 0 12px}
+.em-film-theater .em-film-poster,.em-film-theater .em-film-host{background:#000;border:1px solid #637687;border-radius:8px;overflow:hidden}
+.em-film-theater .em-film-poster img,.em-film-theater .em-film-video{width:100%;max-height:min(68vh,850px);max-height:min(68dvh,850px);object-fit:contain;border-radius:0}
+.em-film-theater .em-film-tools{margin:10px 0;gap:8px}
+.em-film-theater .em-question{margin:10px 0;background:#182a3b;font-size:clamp(15px,1.6vw,20px)}
+.em-film-theater .em-film-frame .em-credit{color:#dce7ef}
+@media(max-width:740px){.em-film-program-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}.em-film-theater .em-film-video,.em-film-theater .em-film-poster img{max-height:56vh;max-height:56dvh}.em-film-theater .em-film-tools{grid-template-columns:1fr 1fr}.em-film-theater .em-film-quality{grid-column:1/-1}.em-film-theater .em-film-meta{font-size:12px}}
+@media(max-height:500px) and (orientation:landscape){.em-film-theater .em-film-video,.em-film-theater .em-film-poster img{max-height:68vh;max-height:68dvh}.em-film-theater .em-film-topbar{margin-bottom:4px}}
