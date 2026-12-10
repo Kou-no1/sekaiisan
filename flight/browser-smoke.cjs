@@ -385,21 +385,21 @@ test("geology draft packs reject changed bytes, skip other sites, and hide in im
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
 
-test("Grand Canyon has three distinct draft stages and excludes renamed or changed assets",async()=>{const x=await newPage(390,844,{images:true});try{
+test("Grand Canyon has four distinct draft stages and excludes renamed or changed assets",async()=>{const x=await newPage(390,844,{images:true});try{
  const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();
  await p.locator(em+' [data-em="filter"][data-key="geology"]').click();await p.locator(em+' [data-em="card"][data-key="w-75"]').click();
  const g=p.locator(em+" [data-em-geology]"),pack=g.locator("[data-em-geology-draft-pack]");
- assert((await pack.textContent()).includes("w-75-1.webp、w-75-2.webp、w-75-3.webp"));
- for(const i of [0,1,2])assert.equal(await g.locator('[data-em-geology-art-state="'+i+'"]').textContent(),"試作あり・未読込");
- assert.equal(await g.locator('[data-em-geology-art-state="3"]').textContent(),"原画準備中");
+ assert((await pack.textContent()).includes("w-75-1.webp、w-75-2.webp、w-75-3.webp、w-75-4.webp"));
+ for(const i of [0,1,2,3])assert.equal(await g.locator('[data-em-geology-art-state="'+i+'"]').textContent(),"試作あり・未読込");
  await pack.locator("summary").click();
  await pack.locator("[data-em-geology-draft-files]").setInputFiles([
+ {name:"w-75-4.webp",mimeType:"image/webp",buffer:Buffer.alloc(863118)},
  {name:"w-75-3.webp",mimeType:"image/webp",buffer:Buffer.alloc(741824)},
  {name:"w-75-2.webp",mimeType:"image/webp",buffer:Buffer.alloc(686716)},
  {name:"w-75-1.webp",mimeType:"image/webp",buffer:Buffer.alloc(843754)},
  {name:"fuji-1.webp",mimeType:"image/webp",buffer:pixel}
  ]);
- await p.waitForFunction(()=>document.querySelector("[data-em-geology-draft-status]")?.textContent.includes("不一致：3枚／別の遺産：1枚"));
+ await p.waitForFunction(()=>document.querySelector("[data-em-geology-draft-status]")?.textContent.includes("不一致：4枚／別の遺産：1枚"));
  assert((await pack.textContent()).includes("照合一致：0枚"));
  assert.equal(await g.locator('img[src^="blob:"]').count(),0);
  await g.locator('[data-em-geology-step="1"]').click();assert((await g.locator("[data-em-geology-stage]").textContent()).includes("大地が持ち上がる"));
