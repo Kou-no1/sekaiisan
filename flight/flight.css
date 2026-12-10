@@ -232,11 +232,20 @@
 .ef-theater-progress[hidden],.ef-theater-sweep[hidden],.ef-theater-result[hidden]{display:none!important}
 .ef-theater-progress strong{font-size:13px;color:#ffe3ac;line-height:1.4}
 .ef-theater-progress span{font-size:11px;line-height:1.35}
-.ef-theater-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.ef-theater-steps i{height:4px;border-radius:3px;background:#adc6df55}.ef-theater-steps i.is-current{background:#f2d6a0}
+.ef-theater-steps{display:flex;gap:5px;list-style:none;margin:0;padding:0}
+.ef-theater-steps li{flex:1 1 0;min-width:0;border-top:3px solid #adc6df55;padding:2px 0 0;font-size:10px;line-height:1.35;text-align:center;white-space:nowrap;color:#cbdbe9}
+.ef-theater-steps li[hidden]{display:none!important}
+.ef-theater-steps li.is-complete{border-color:#b2c8d7;color:#e1ebf3}
+.ef-theater-steps li.is-current{border-color:#f2d6a0;color:#ffe3ac;font-weight:800}
+#ef-root [data-ef="arrive-view"]{background:#edd3a3;color:#14293b;border-color:#fff0ca;font-weight:800;min-height:48px}
+#ef-root [data-ef="arrive-view"][hidden]{display:none!important}
+@media(max-width:600px){.ef-theater-steps li{font-size:9px}}
+@media(max-height:500px) and (orientation:landscape){.ef-theater-steps li{font-size:9px;padding-top:1px}}
 .ef-theater-sweep{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:linear-gradient(180deg,#142e48a0,transparent 36%,transparent 65%,#071c2cb0)}
 .ef-theater-active[data-theater-phase="depart"] .ef-theater-sweep{animation:ef-theater-depart 2.2s ease-out both}
 .ef-theater-active[data-theater-phase="approach"] .ef-theater-sweep{animation:ef-theater-approach 2s ease-out both}
+.ef-theater-active[data-theater-phase="view"] .ef-theater-sweep{animation:ef-theater-reveal 1.4s ease-out both;background:linear-gradient(180deg,#b9dbf126,transparent 42%,#142e4829)}
+@keyframes ef-theater-reveal{from{opacity:.48}to{opacity:0}}
 .ef-theater-active[data-theater-phase="cross"] .ef-cloud{animation:ef-theater-cloud 3.8s ease-in-out 1 both}
 @keyframes ef-theater-depart{from{opacity:.65}to{opacity:0}}
 @keyframes ef-theater-approach{from{opacity:.32}to{opacity:0}}
