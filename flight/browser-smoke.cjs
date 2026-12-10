@@ -564,3 +564,22 @@ test("v2.7 Himeji evidence worksheet loads images only on request, preserves fal
  await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
  assert.equal(await p.evaluate(()=>localStorage.length),0);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("v2.7 stone architecture worksheet prints two A4 pages, loads photos explicitly and retains the diagrams on failure",async()=>{const x=await newPage(390,844);try{
+ const p=x.page,requests=[];let fail=true;
+ await p.route(/thumb\.wikimedia\.org\/.*(?:The_Giza_pyramid_complex|Terraces_at_Machu_Picchu)/i,route=>{const u=route.request().url();requests.push(u);return fail&&u.includes("Terraces_at_Machu_Picchu")?route.abort():route.fulfill({status:200,contentType:"image/png",body:pixel});});
+ await p.goto(origin+"/flight/pack/preview.html");assert.equal(await p.locator(".sheet").count(),5);await p.locator('a[href="stone-land.html"]').click();
+ assert.equal(await p.locator(".sheet").count(),2);assert.equal(await p.locator("svg.model").count(),4);assert.equal(await p.locator("img[data-source][src]").count(),0);assert.equal(requests.length,0);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+ await p.locator("#load").click();await p.waitForFunction(()=>document.querySelector("#asset-status").textContent.includes("表示：1枚／取得できなかった資料：1枚"));
+ assert.equal(requests.length,2);assert.equal(await p.locator('img[data-source="giza"]').isVisible(),true);assert.equal(await p.locator('[data-fallback="machu"]').isVisible(),true);
+ assert.equal(await p.locator("svg.model").count(),4);
+ await p.locator("#hide").click();assert.equal(await p.locator("img[data-source][src]").count(),0);assert.equal(await p.locator(".photo-fallback:visible").count(),2);
+ fail=false;await p.locator("#load").click();await p.waitForFunction(()=>document.querySelector("#asset-status").textContent.includes("表示：2枚／取得できなかった資料：0枚"));
+ assert.equal(await p.locator("img[data-source]:visible").count(),2);
+ const count=pdf=>(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length;
+ await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
+ await p.emulateMedia({media:"screen"});await p.locator("#hide").click();await p.locator("#mono").click();assert.equal(await p.locator("#mono").getAttribute("aria-pressed"),"true");
+ await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
+ assert.equal(await p.evaluate(()=>localStorage.length),0);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
