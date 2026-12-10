@@ -377,9 +377,21 @@ test("geology draft packs reject changed bytes, skip other sites, and hide in im
  assert((await pack.textContent()).includes("照合一致：0枚"));assert.equal(await g.locator('img[src^="blob:"]').count(),0);
  await p.locator(em+' [data-em="photo"]').click();assert.equal(await pack.isVisible(),false);assert.equal(await g.locator("[data-em-geology-draft-files]").count(),0);
  await p.locator(em+' [data-em="photo"]').click();await p.locator(em+' [data-em="list"]').click();await p.locator(em+' [data-em="card"][data-key="w-308"]').click();assert.equal(await pack.isVisible(),true);
- assert((await pack.textContent()).includes("w-308-1.webp"));
- assert.equal(await g.locator('[data-em-geology-art-state="0"]').textContent(),"試作あり・未読込");
- assert.equal(await g.locator('[data-em-geology-art-state="1"]').textContent(),"原画準備中");
+ assert((await pack.textContent()).includes("w-308-1.webp、w-308-2.webp"));
+ for(const i of [0,1])assert.equal(await g.locator('[data-em-geology-art-state="'+i+'"]').textContent(),"試作あり・未読込");
+ for(const i of [2,3])assert.equal(await g.locator('[data-em-geology-art-state="'+i+'"]').textContent(),"原画準備中");
+ await pack.locator("summary").click();
+ await pack.locator("[data-em-geology-draft-files]").setInputFiles([
+ {name:"w-308-2.webp",mimeType:"image/webp",buffer:Buffer.alloc(727284)},
+ {name:"w-308-1.webp",mimeType:"image/webp",buffer:Buffer.alloc(815278)},
+ {name:"w-75-4.webp",mimeType:"image/webp",buffer:pixel}
+ ]);
+ await p.waitForFunction(()=>document.querySelector("[data-em-geology-draft-status]")?.textContent.includes("不一致：2枚／別の遺産：1枚"));
+ assert.equal(await g.locator('img[src^="blob:"]').count(),0);
+ await g.locator('[data-em-geology-step="1"]').click();
+ await g.locator("[data-em-geology-compare-toggle]").click();
+ await g.locator('[data-em-geology-pair="0-1"]').click();
+ assert.equal(await g.locator('[data-em-geology-pair="0-1"]').getAttribute("aria-pressed"),"true");
  await p.locator(em+' [data-em="photo"]').click();
  assert.equal(await g.locator('[data-em-geology-art-state="0"]').textContent(),"画像OFF");
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
