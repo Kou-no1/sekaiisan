@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "master": "v2.7",
+  "status": "draft-unpublished",
+  "worksheets": [
+    {
+      "lessonId": "geo-yose-valley-01",
+      "worksheetId": "geo-yose-valley-01",
+      "answerId": "geo-yose-valley-01-answer",
+      "appId": "sekaiisan",
+      "path": "flight/pack/geology-observation.html",
+      "title": "谷のかたちを比べよう",
+      "audience": "小学校高学年・小6理科「土地のつくりと変化」の関連・発展",
+      "formalCurriculumRequired": false,
+      "goal": "谷底と側面の形を比べ、川と氷河の侵食の違いを資料から説明する",
+      "sequence": [
+        "断面モデルと任意の生成試作原画を観察",
+        "谷底への描き込みと違い・根拠・資料の限界を記入",
+        "解答と指導用図で確認",
+        "開発版の地形・成り立ち展示で比較"
+      ],
+      "appMode": {
+        "mode": "geology",
+        "site": "w-308",
+        "compareStages": [
+          2,
+          4
+        ],
+        "stageNumbering": "one-based",
+        "deeplink": null,
+        "publicRouteVerified": false
+      },
+      "print": {
+        "paper": "A4",
+        "pages": 2,
+        "modes": [
+          "color",
+          "monochrome"
+        ],
+        "standaloneWithoutApp": true
+      },
+      "visuals": [
+        {
+          "type": "code-drawn-explanatory-model",
+          "ids": [
+            "valley-v",
+            "valley-u"
+          ],
+          "actualScale": false,
+          "answerSeparate": true
+        },
+        {
+          "type": "generated-draft",
+          "files": [
+            "w-308-2.webp",
+            "w-308-4.webp"
+          ],
+          "catalog": "flight/museum.js#GEOLOGY_DRAFTS",
+          "optional": true,
+          "reviewed": false
+        }
+      ],
+      "sources": [
+        {
+          "title": "NPS Geology Hut Exhibits",
+          "url": "https://www.nps.gov/yose/learn/nature/geology-exhibits.htm",
+          "checked": "2026-12-10"
+        }
+      ],
+      "qa": {
+        "localPdfRenderColorAndMono": true,
+        "physicalPrint": false,
+        "childTrial": false,
+        "specialistReview": false,
+        "publicRelease": false
+      },
+      "monetization": {
+        "sale": false,
+        "adultOnly": true,
+        "freeStandaloneWorksheet": true
+      }
+    }
+  ]
+}
