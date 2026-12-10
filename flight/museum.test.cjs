@@ -210,3 +210,19 @@ test("offline geology review accepts matching original and WebP metadata and rej
   assert.throws(()=>verifyDraft(dir,entry),/Original PNG dimensions mismatch/);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test("session-wide geology pack verifies mixed sites, rejects duplicates and incorrect bytes",async()=>{
+ const {webcrypto,createHash}=require("node:crypto");
+ const fixtures=m.GEOLOGY_DRAFTS.map(entry=>{const bytes=Buffer.from("sample:"+entry.src),manifest={...entry,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};return {manifest,file:{name:entry.src.split("/").pop(),type:"image/webp",size:bytes.length,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}};});
+ const catalog=fixtures.map(f=>f.manifest),files=fixtures.map(f=>f.file).reverse();
+ const bad={...files[0],name:"unknown.webp"},changed={...files[0],arrayBuffer:async()=>new ArrayBuffer(files[0].size)};
+ const result=await m.verifyGeologyPack([...files,files[0],bad,changed],catalog,webcrypto.subtle);
+ assert.equal(result.accepted.length,fixtures.length);assert.equal(result.rejected,3);
+ assert.deepEqual(result.accepted.map(r=>r.manifest.src),fixtures.map(f=>f.manifest.src).reverse());
+ assert.equal(new Set(result.accepted.map(r=>r.manifest.site)).size,3);
+ assert.equal(await m.verifyGeologyPack(Array(13).fill(files[0]),catalog,webcrypto.subtle),null);
+ assert.equal(await m.verifyGeologyPack([],catalog,webcrypto.subtle),null);
+ assert.equal(await m.verifyGeologyPack(files,catalog,null),null);
+ const badFirst=await m.verifyGeologyPack([changed,files[0]],catalog,webcrypto.subtle);
+ assert.equal(badFirst.rejected,1);assert.equal(badFirst.accepted.length,1);
+});
