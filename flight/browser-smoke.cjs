@@ -239,3 +239,29 @@ test("multi-angle gallery supports independent secondary zoom and high-resolutio
  assert((await primary.textContent()).includes("原本・出典"));
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("five-lens navigation switches evidence pairs without WebGL and preserves image OFF",async()=>{const x=await newPage(320,740,{images:true});try{
+ const p=x.page;await p.goto(origin);
+ await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="card"][data-key="himeji"]').click();
+ const lenses=p.locator(em+' [data-em="gallery-lens"]');
+ assert.equal(await lenses.count(),5);
+ for(const [id,primary,secondary] of [["overview","overview",null],["near","keep-wall",null],["detail","stone-wall",null],["structure","castle","keep-wall"],["history","archive","overview"]]){
+   const b=p.locator(em+' [data-em="gallery-lens"][data-key="'+id+'"]');await b.click();
+   assert.equal(await b.getAttribute("aria-pressed"),"true");
+   assert.equal(await p.locator(em+' [data-em="gallery-lens"][aria-pressed="true"]').count(),1);
+   assert.equal(await p.locator(em+" [data-em-gallery-primary]").getAttribute("data-em-gallery-primary"),primary);
+   const other=p.locator(em+" [data-em-gallery-secondary]");
+   assert.equal(await other.count(),secondary?1:0);if(secondary)assert.equal(await other.getAttribute("data-em-gallery-secondary"),secondary);
+   assert((await p.locator(em+" [data-em-lens-question]").textContent()).includes("ミッション"));
+ }
+ await p.locator(em+' [data-em="photo"]').click();
+ await p.locator(em+' [data-em="gallery-lens"][data-key="structure"]').click();
+ assert.equal(await p.locator(em+" [data-em-deep-gallery] img").count(),0);
+ assert((await p.locator(em+' [data-em-gallery-primary="castle"]').textContent()).includes("実写ではない"));
+ assert((await p.locator(em+" [data-em-lens-question]").textContent()).includes("実測図ではない"));
+ assert.equal(await p.locator(em+" [data-em-deep-gallery]").evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);
+ await p.locator(em+' .em-gallery-tray [data-key="stone-wall"]').click();
+ assert((await p.locator(em+" [data-em-lens-question]").textContent()).includes("自由観察中"));
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
