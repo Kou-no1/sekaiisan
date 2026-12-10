@@ -166,6 +166,114 @@
         "adultOnly": true,
         "freeStandaloneWorksheet": true
       }
+    },
+    {
+      "lessonId": "culture-himeji-evidence-01",
+      "worksheetId": "culture-himeji-evidence-01",
+      "answerId": "culture-himeji-evidence-01-answer",
+      "appId": "sekaiisan",
+      "path": "flight/pack/himeji-evidence.html",
+      "title": "姫路城のつくりと資料を比べよう",
+      "audience": "小学校高学年・6年社会の歴史学習の関連・発展",
+      "formalCurriculumRequired": false,
+      "goal": "屋根・白壁・石垣の特徴と、時代や種類の違う資料から確かめられること・限界を区別する",
+      "sequence": [
+        "年代を年表で比較",
+        "明治初期の見取り図と2018年の写真の資料情報を読む（原本画像は任意取得）",
+        "模式図に部位名を書き込み、資料から分かることを考える",
+        "解答と指導用図で確認し、開発版の多角度展示で復習"
+      ],
+      "appMode": {
+        "mode": "gallery",
+        "site": "himeji",
+        "lenses": [
+          "detail",
+          "history"
+        ],
+        "mediaIds": [
+          "stone-wall",
+          "archive",
+          "overview"
+        ],
+        "deeplink": null,
+        "publicRouteVerified": false
+      },
+      "print": {
+        "paper": "A4",
+        "pages": 2,
+        "modes": [
+          "color",
+          "monochrome"
+        ],
+        "standaloneWithoutApp": true,
+        "prototype": "原本画像未収録の資料情報・模式図版"
+      },
+      "visuals": [
+        {
+          "type": "code-drawn-explanatory-model",
+          "ids": [
+            "castle-features"
+          ],
+          "actualScale": false,
+          "answerSeparate": true,
+          "notes": "一般的な城の部位の模式図。姫路城の実測図・復元図ではない。"
+        },
+        {
+          "type": "timeline",
+          "dates": [
+            "17世紀初め",
+            "1870年ごろ",
+            "2018年"
+          ]
+        },
+        {
+          "type": "external-documentary-material",
+          "files": [
+            "Himeji-Castle-Painting-Early-Meiji-Period.png",
+            "Himeji_Castle_wall_and_keep_tower.jpg"
+          ],
+          "optional": true,
+          "originalBytesFetched": false,
+          "credits": [
+            "作者不詳／Wikimedia Commons、Public Domain Mark 1.0",
+            "Christophe95／Wikimedia Commons、CC BY-SA 4.0"
+          ],
+          "load": "明示操作後のみ"
+        }
+      ],
+      "sources": [
+        {
+          "title": "UNESCO World Heritage Centre: Himeji-jo",
+          "url": "https://whc.unesco.org/en/list/661",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "Himeji castle painting, early Meiji period",
+          "url": "https://commons.wikimedia.org/wiki/File:Himeji-Castle-Painting-Early-Meiji-Period.png",
+          "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "Himeji Castle wall and keep tower",
+          "url": "https://commons.wikimedia.org/wiki/File:Himeji_Castle_wall_and_keep_tower.jpg",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "checked": "2026-12-10"
+        }
+      ],
+      "qa": {
+        "localPdfRenderColorAndMono": true,
+        "originalImagesInLocalPdf": false,
+        "actualRemoteImageDisplay": false,
+        "physicalPrint": false,
+        "childTrial": false,
+        "specialistReview": false,
+        "publicRelease": false
+      },
+      "monetization": {
+        "sale": false,
+        "adultOnly": true,
+        "freeStandaloneWorksheet": true
+      }
     }
   ]
 }
