@@ -208,7 +208,7 @@
 #ef-museum-dialog .em-film-program-buttons button[aria-pressed="true"]{opacity:1;border:2px solid #f6dcab}
 #ef-museum-dialog.em-film-theater{background:#050a10}
 .em-film-theater .em-nav{background:#080d14}
-.em-film-theater .em-scroll{padding:12px clamp(10px,2vw,32px) max(20px,env(safe-area-inset-bottom));max-width:none}
+.em-film-theater .em-scroll{padding:12px 8px max(20px,env(safe-area-inset-bottom));max-width:none}
 .em-film-theater [data-em-detail]>:not(.em-film-frame){display:none!important}
 .em-film-theater .em-film-frame{background:#080d14;border:0;padding:0;max-width:1500px;margin:auto}
 .em-film-theater .em-film-frame h3{font-size:clamp(20px,2.6vw,34px);line-height:1.35;margin:6px 0 12px}
