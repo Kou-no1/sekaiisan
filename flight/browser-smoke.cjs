@@ -422,3 +422,41 @@ test("Grand Canyon has four distinct draft stages and excludes renamed or change
  assert((await g.locator("[data-em-geology-compare-question]").textContent()).includes("高くなった"));
  assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("session-wide verified geology drafts survive switching sites but are released by image OFF",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,crypto=require("node:crypto"),m=require("./museum.js");
+ const entries=m.GEOLOGY_KEYS.map(k=>m.geologyDraftsFor(k)[0]);
+ let source=fs.readFileSync(path.join(root,"flight/museum.js"),"utf8");
+ const files=[];
+ // Test-only WebP fixtures with a test-only manifest. No production assets are changed.
+ for(let i=0;i<entries.length;i++){
+   const e=entries[i],encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle=["#bd6838","#3966ab","#30856c"][i];ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",0.8).split(",")[1];},i);
+   const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex"),old='bytes:'+e.bytes+',sha256:"'+e.sha256+'"';
+   assert.equal(source.split(old).length,2);
+   source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');
+   files.push({name:e.src.split("/").pop(),mimeType:"image/webp",buffer:bytes});
+ }
+ await p.route(/\/flight\/museum\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.goto(origin);
+ await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ const pack=p.locator(em+" [data-em-geology-session-pack]");
+ await pack.locator("summary").click();await pack.locator("[data-em-geology-session-files]").setInputFiles(files);
+ await p.waitForFunction(()=>document.querySelector("[data-em-geology-session-status]")?.textContent.includes("照合一致：3枚／不一致：0枚"));
+ const urls=[];
+ for(const e of entries){
+   await p.locator(em+' [data-em="card"][data-key="'+e.site+'"]').click();
+   const g=p.locator(em+" [data-em-geology]"),art=g.locator("[data-em-geology-art]");
+   await p.waitForFunction(()=>document.querySelector("[data-em-geology-art-status]")?.textContent.includes("ファイル照合済み"));
+   assert.equal(await g.locator('[data-em-geology-art-state="0"]').textContent(),"照合済み試作");
+   const image=art.locator("img:not([hidden])");assert.equal(await image.evaluate(n=>n.naturalWidth),1536);
+   urls.push(await image.getAttribute("src"));await p.locator(em+' [data-em="list"]').click();
+   assert((await pack.locator("[data-em-geology-session-count]").textContent()).includes("3 /"));
+ }
+ assert.equal(new Set(urls).size,3);
+ assert.equal(await p.evaluate(async urls=>(await Promise.all(urls.map(u=>fetch(u).then(r=>r.ok,()=>false)))).every(Boolean),urls),true);
+ await p.locator(em+' [data-em="photo"]').click();
+ assert.equal(await pack.count(),0);
+ assert.equal(await p.evaluate(async urls=>(await Promise.all(urls.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),urls),true);
+ await p.locator(em+' [data-em="photo"]').click();assert((await pack.locator("[data-em-geology-session-count]").textContent()).includes("0 /"));
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
