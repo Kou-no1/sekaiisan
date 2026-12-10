@@ -247,6 +247,34 @@ test("park map reflects existing passport and museum stamps without duplicating 
  }finally{await x.close();}});
 
 
+
+test("mountain district and park panorama are independent verified local previews",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,crypto=require("node:crypto"),catalog=require("./entrance.js"),drafts=[catalog.PARK_ART_DRAFT,catalog.PARK_MOUNTAIN_DRAFT];let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");const files=[];
+ for(const [i,draft] of drafts.entries()){
+  const encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle=["#254b72","#a9d4f0"][i];ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",.8).split(",")[1];},i);
+  const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex"),old='bytes:'+draft.bytes+',sha256:"'+draft.sha256+'"';
+  assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');files.push({name:draft.name,mimeType:"image/webp",buffer:bytes});
+ }
+ await p.route(/\/flight\/entrance\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const controls=p.locator(ee+" [data-ee-park-art-controls]"),park=p.locator(ee+" [data-ee-park-panorama]"),mountain=p.locator(ee+" [data-ee-mountain-art]"),mountainInput=controls.locator("[data-ee-mountain-art-file]");
+ await controls.locator("summary").click();
+ await controls.locator("[data-ee-park-art-file]").setInputFiles(files[0]);await park.waitFor({state:"visible"});
+ const parkUrl=await park.locator("img").getAttribute("src");
+ await mountainInput.setInputFiles(files[0]);await p.waitForFunction(()=>document.querySelector("[data-ee-mountain-art-status]")?.textContent.includes("一致しません"));
+ assert.equal(await mountain.count(),0);assert(await park.isVisible());
+ await mountainInput.setInputFiles(files[1]);await mountain.waitFor({state:"visible"});
+ assert.equal(await mountain.locator("img").evaluate(n=>n.naturalWidth),1536);assert((await mountain.locator("figcaption").textContent()).includes("AI生成"));
+ assert.equal(await mountain.evaluate(n=>n.closest(".ee-park-district")?.dataset.theme),"mountain");
+ assert.equal(await park.locator("img").getAttribute("src"),parkUrl);
+ const url=await mountain.locator("img").getAttribute("src");assert.notEqual(url,parkUrl);
+ await controls.locator('[data-ee="mountain-art-clear"]').click();assert.equal(await mountain.count(),0);assert(await park.isVisible());
+ assert(await p.evaluate(async url=>fetch(url).then(()=>false,()=>true),url));
+ await mountainInput.setInputFiles(files[1]);await mountain.waitFor({state:"visible"});const nextUrl=await mountain.locator("img").getAttribute("src");
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await park.locator("img").count(),0);assert.equal(await mountain.count(),0);
+ assert(await p.evaluate(async urls=>(await Promise.all(urls.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),[parkUrl,nextUrl]));
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("local fictional park panorama is verified before display and released on exit or image OFF",async()=>{const x=await newPage(320,720,{images:true});try{
  const p=x.page,crypto=require("node:crypto"),draft=require("./entrance.js").PARK_ART_DRAFT;
  const encoded=await p.evaluate(()=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle="#315e83";ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",.8).split(",")[1];});
