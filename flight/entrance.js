@@ -144,7 +144,7 @@
      const focused=document.activeElement,oldAction=focused?.dataset?.ee,oldKey=focused?.dataset?.key,oldZone=focused?.dataset?.zone,inside=$(".ee-park-map").contains(focused);
      zones.replaceChildren();summary.replaceChildren();areas.replaceChildren();suggestion.replaceChildren();
      for(const z of PARK_ZONES){
-       const b=el("button","ee-park-node");b.type="button";b.dataset.ee="zone";b.dataset.zone=z.id;
+       const b=el("button","ee-park-node");b.type="button";b.dataset.ee="park-zone";b.dataset.zone=z.id;
        const cards=parkCards(z.id);b.append(el("span","ee-kicker",z.id==="fly"?"01 · FLIGHT":z.id==="observe"?"02 · MUSEUM":"03 · EXPEDITION"),el("strong","",z.label),el("span","",z.description),el("span","ee-park-node-count",cards.length+"の体験 →"));zones.append(b);
      }
      for(const [label,n] of [["発見した絶景",progress.discovered],["飛行で観賞",progress.visited],["展示で観察",progress.observed]]){
@@ -306,7 +306,7 @@
     const b=e.target.closest("button[data-ee]");if(!b||b.disabled)return;
     switch(b.dataset.ee){
       case "launch":launchExperience(b.dataset.key);break;
-      case "zone":{const z=PARK_ZONES.find(z=>z.id===b.dataset.zone);if(z){const h=$("#ee-zone-"+z.id);h?.scrollIntoView({block:"start",behavior:"instant"});h?.focus({preventScroll:true});}break;}
+      case "park-zone":case "zone":{const z=PARK_ZONES.find(z=>z.id===b.dataset.zone);if(z){const h=$("#ee-zone-"+z.id);h?.scrollIntoView({block:"start",behavior:"instant"});h?.focus({preventScroll:true});}break;}
       case "park-map-jump":{const heading=$("#ee-park-map-title");heading.scrollIntoView({block:"start",behavior:"instant"});heading.focus({preventScroll:true});break;}
       case "park-area":if(ATTRACTION_FILTERS.slice(1).some(([k])=>k===b.dataset.key)){scenicFilter=b.dataset.key;showScenic(true);}break;
       case "park-next":{const next=nextScenic(scenicRows,state());if(next)launchScenic(next.key,next.action);break;}
