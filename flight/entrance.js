@@ -138,7 +138,24 @@
     }
     readyKey="";syncAvailability();
   }
-  function renderParkMap(st=state()){
+  // A conceptual park landscape: actual credited photos, never a geographically accurate map.
+   function parkSceneTile(row,record,photos){
+     const tile=el("article","ee-park-scene"),button=el("button","ee-park-scene-action");
+     tile.dataset.parkSite=row.key;button.type="button";button.dataset.ee="park-site";button.dataset.key=row.key;
+     const pic=el("span","ee-park-scene-photo"),fallback=()=>{pic.replaceChildren(el("span","ee-park-scene-fallback",row.scene.title));pic.classList.remove("has-image");};
+     const scene=row.scene;
+     if(photos){
+       const img=el("img","");img.alt=scene.title+"の記録写真";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.style.objectPosition=scene.position||"50% 50%";
+       img.onload=()=>pic.classList.add("has-image");img.onerror=fallback;pic.append(img);img.src=window.EarthQuality?.galleryUrl(scene.src,330)||scene.src;
+     }else fallback();
+     const meta=el("span","ee-park-scene-meta"),discovered=record.visited||record.observed;
+     meta.append(el("strong","",scene.title),el("span","ee-park-scene-state",discovered?"✓ 発見済み":"未発見"));
+     button.setAttribute("aria-label",scene.title+"・"+(discovered?"発見済み":"未発見")+"、体験を選ぶ");
+     button.append(pic,meta);tile.append(button);
+     const credit=el("p","ee-park-scene-credit");credit.append(link(scene.author,scene.source),document.createTextNode(" · "),link(scene.license,scene.licenseUrl),document.createTextNode(" · 一部表示"));tile.append(credit);
+     return tile;
+   }
+   function renderParkMap(st=state()){
      const progress=scenicProgress(scenicRows,st.progress),next=nextScenic(scenicRows,st);
      const zones=$("[data-ee-map-zones]"),summary=$("[data-ee-map-progress]"),areas=$("[data-ee-map-areas]"),suggestion=$("[data-ee-map-next]");
      const focused=document.activeElement,oldAction=focused?.dataset?.ee,oldKey=focused?.dataset?.key,oldZone=focused?.dataset?.zone,inside=$(".ee-park-map").contains(focused);
@@ -151,10 +168,15 @@
        const meter=el("div","ee-park-meter"),bar=el("progress","");bar.max=Math.max(1,progress.total);bar.value=n;bar.setAttribute("aria-label",label);
        meter.append(el("span","",label),el("strong","",n+" / "+progress.total),bar);summary.append(meter);
      }
+     const records=new Map(progress.entries.map(e=>[e.key,e])),photos=api.photos()&&!scenicOpen&&!studying;
      for(const a of progress.areas){
        if(!a.total)continue;
+       const district=el("article","ee-park-district");district.dataset.theme=a.id;
        const b=el("button","ee-park-area");b.type="button";b.dataset.ee="park-area";b.dataset.key=a.id;b.dataset.theme=a.id;
-       b.append(el("strong","",a.label),el("span","",a.discovered+" / "+a.total+" 地点を発見"),el("span","ee-note","飛行 "+a.visited+" ・ 展示 "+a.observed+" →"));areas.append(b);
+       b.append(el("strong","",a.label),el("span","",a.discovered+" / "+a.total+" 地点を発見"),el("span","ee-note","飛行 "+a.visited+" ・ 展示 "+a.observed+" →"));
+       const landmarks=el("div","ee-park-landmarks");
+       for(const row of scenicRows.filter(row=>row.theme===a.id))landmarks.append(parkSceneTile(row,records.get(row.key),photos));
+       district.append(b,landmarks);areas.append(district);
      }
      if(next){
        const a=scenicRows.find(x=>x.key===next.key),b=el("button","ee-park-next-button");b.type="button";b.dataset.ee="park-next";
@@ -181,8 +203,8 @@
        if(api.photos()){
          const img=el("img","");img.alt=scene.title+"の記録写真";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.style.objectPosition=scene.position||"50% 50%";img.onerror=fallback;pic.append(img);img.src=window.EarthQuality?.galleryUrl(scene.src,330)||scene.src;
        }else fallback();
-       const body=el("div","ee-scenic-body");
-       body.append(el("span","ee-scenic-country",a.country+" ｜ "+a.name),el("h2","",a.title),el("p","ee-scenic-focus","見どころ： "+a.focus),el("p","ee-scenic-media",a.hasFilm?"実写映像あり"+(a.seconds?"（原本約"+a.seconds+"秒）":"")+"・記録写真":"記録写真・地球儀"));
+       const body=el("div","ee-scenic-body"),heading=el("h2","",a.title);heading.tabIndex=-1;
+       body.append(el("span","ee-scenic-country",a.country+" ｜ "+a.name),heading,el("p","ee-scenic-focus","見どころ： "+a.focus),el("p","ee-scenic-media",a.hasFilm?"実写映像あり"+(a.seconds?"（原本約"+a.seconds+"秒）":"")+"・記録写真":"記録写真・地球儀"));
        const status=progress.get(a.key);
        const record=el("p","ee-scenic-record",(status.visited?"✓ 飛行観賞済み":"飛行未観賞")+" ｜ "+(status.observed?"✓ 展示観察済み":"展示未観察"));record.dataset.eeScenicRecord="";body.append(record);
        const actions=el("div","ee-scenic-actions");
@@ -287,7 +309,7 @@
   }
   function syncImages(){const b=$('[data-ee="images"]');b.setAttribute("aria-pressed",String(api.photos()));b.textContent=api.photos()?"画像：ON":"画像：OFF";renderHero();renderCards();if(studying)renderStudy();if(scenicOpen)renderScenic();}
   function close(){
-    if(!active)return;active=false;clearInterval(poll);poll=0;heroToken++;$("[data-ee-photo]").replaceChildren();$("[data-ee-grid]").replaceChildren();$("[data-ee-study-cards]").replaceChildren();$("[data-ee-scenic-grid]").replaceChildren();
+    if(!active)return;active=false;clearInterval(poll);poll=0;heroToken++;$("[data-ee-photo]").replaceChildren();$("[data-ee-grid]").replaceChildren();$("[data-ee-study-cards]").replaceChildren();$("[data-ee-scenic-grid]").replaceChildren();$("[data-ee-map-areas]").replaceChildren();
     if(dlg.open){try{dlg.close();}catch(e){dlg.removeAttribute("open");}}
     if(prior?.isConnected)prior.focus({preventScroll:true});api.onClose?.();
   }
@@ -309,6 +331,7 @@
       case "park-zone":case "zone":{const z=PARK_ZONES.find(z=>z.id===b.dataset.zone);if(z){const h=$("#ee-zone-"+z.id);h?.scrollIntoView({block:"start",behavior:"instant"});h?.focus({preventScroll:true});}break;}
       case "park-map-jump":{const heading=$("#ee-park-map-title");heading.scrollIntoView({block:"start",behavior:"instant"});heading.focus({preventScroll:true});break;}
       case "park-area":if(ATTRACTION_FILTERS.slice(1).some(([k])=>k===b.dataset.key)){scenicFilter=b.dataset.key;showScenic(true);}break;
+      case "park-site":{const row=scenicRows.find(a=>a.key===b.dataset.key);if(row){scenicFilter=row.theme;showScenic(true);const target=Array.from($("[data-ee-scenic-grid]").querySelectorAll("[data-scenic-key]")).find(n=>n.dataset.scenicKey===row.key);const heading=target?.querySelector("h2");heading?.scrollIntoView({block:"start",behavior:"instant"});heading?.focus({preventScroll:true});}break;}
       case "park-next":{const next=nextScenic(scenicRows,state());if(next)launchScenic(next.key,next.action);break;}
       case "attractions-open":showScenic(true);break;
        case "attractions-back":showScenic(false);$('[data-ee="attractions-open"]').focus({preventScroll:false});break;
