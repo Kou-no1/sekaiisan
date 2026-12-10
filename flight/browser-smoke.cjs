@@ -334,3 +334,32 @@ test("geology continuous observation is opt-in, pausable, restartable and stops 
  await play.click();await p.locator(em+' [data-em="list"]').click();await p.clock.fastForward(21000);assert.equal(await p.locator(em+" [data-em-geology]").count(),0);
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("geology stage comparison is optional, displays six pairs and retains text when images are OFF",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();
+ await p.locator(em+' [data-em="filter"][data-key="geology"]').click();await p.locator(em+' [data-em="card"][data-key="fuji"]').click();
+ const g=p.locator(em+" [data-em-geology]"),compare=g.locator("[data-em-geology-comparison]"),toggle=compare.locator("[data-em-geology-compare-toggle]"),art=g.locator("[data-em-geology-art]");
+ assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+ await art.locator("summary").click();await art.locator("[data-em-geology-art-file]").setInputFiles({name:"stage1.png",mimeType:"image/png",buffer:pixel});
+ await p.waitForFunction(()=>document.querySelector("[data-em-geology-art-status]")?.textContent.includes("端末内試作・未検証"));
+ const first=await art.locator("img:not([hidden])").getAttribute("src");
+ await g.locator('[data-em-geology-step="1"]').click();
+ await art.locator("summary").click();await art.locator("[data-em-geology-art-file]").setInputFiles({name:"stage2.png",mimeType:"image/png",buffer:pixel});
+ await p.waitForFunction(()=>document.querySelector("[data-em-geology-art-status]")?.textContent.includes("端末内試作・未検証"));
+ const second=await art.locator("img:not([hidden])").getAttribute("src");
+ await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");
+ assert.equal(await compare.locator("[data-em-geology-pair]").count(),6);
+ await compare.locator('[data-em-geology-pair="0-1"]').click();
+ assert.equal(await compare.locator('[data-em-geology-compare-pane="0"] img').getAttribute("src"),first);
+ assert.equal(await compare.locator('[data-em-geology-compare-pane="1"] img').getAttribute("src"),second);
+ assert((await compare.locator("[data-em-geology-compare-question]").textContent()).includes("積み重なった"));
+ assert.equal(await compare.evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);
+ await p.locator(em+' [data-em="photo"]').click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await compare.locator("img").count(),0);
+ assert.equal(await compare.locator('[data-em-geology-pair="0-1"]').getAttribute("aria-pressed"),"true");
+ await g.locator("[data-em-geology-play]").click();assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+ await toggle.click();assert.equal(await g.locator("[data-em-geology-play]").getAttribute("aria-pressed"),"false");
+ assert.equal(await compare.locator('[data-em-geology-pair="0-3"]').getAttribute("aria-pressed"),"true");
+ await p.locator(em+' [data-em="list"]').click();await p.locator(em+' [data-em="card"][data-key="w-75"]').click();
+ assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
