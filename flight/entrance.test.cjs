@@ -38,3 +38,23 @@ test("scenic directory covers all twelve credited sites and supports map-free ex
  assert.equal(e.attractionCatalog([],f.ATTRACTIONS,f.SCENES,films).length,0);
  assert.equal(e.attractionCatalog(sites,f.ATTRACTIONS,{},films).length,0);
 });
+
+test("park scenic progress counts each discovered site once and offers available unfinished activities",()=>{
+ const rows=Object.values(f.ATTRACTIONS);
+ const progress={visitKeys:["fuji","fuji","w-303","other"],observedKeys:["fuji","himeji","unknown"]};
+ const snapshot=JSON.stringify(progress),p=e.scenicProgress(rows,progress);
+ assert.equal(p.total,12);assert.equal(p.visited,2);assert.equal(p.observed,2);assert.equal(p.discovered,3);
+ assert.equal(p.areas.reduce((sum,a)=>sum+a.discovered,0),3);assert.equal(p.areas.reduce((sum,a)=>sum+a.total,0),12);
+ assert.deepEqual(e.nextScenic(rows,{ready:true,museum:true,progress}),{key:"w-308",action:"ride"});
+ assert.deepEqual(e.nextScenic(rows,{ready:false,museum:true,progress}),{key:"w-308",action:"exhibit"});
+ assert.equal(e.nextScenic(rows,{ready:false,museum:false,progress}),null);
+ const keys=rows.map(a=>a.key);
+ assert.deepEqual(e.nextScenic(rows,{ready:true,museum:true,progress:{visitKeys:keys,observedKeys:[]}}),{key:"fuji",action:"exhibit"});
+ assert.equal(e.nextScenic(rows,{ready:true,museum:true,progress:{visitKeys:keys,observedKeys:keys}}),null);
+ assert.equal(e.scenicProgress(rows,{visitKeys:"fuji",observedKeys:null}).discovered,0);
+ assert.equal(JSON.stringify(progress),snapshot);
+});
+test("entrance readiness iterates an actual collection of scenic buttons",()=>{
+ const source=fs.readFileSync(path.join(__dirname,"entrance.js"),"utf8");
+ assert(source.includes('for(const b of dlg.querySelectorAll(\'[data-ee="attractions-ride"],[data-ee="attractions-exhibit"]\'))'));
+});
