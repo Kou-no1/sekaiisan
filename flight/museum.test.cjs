@@ -110,9 +110,9 @@ test("geology comparison offers all six chronological pairs at each site",()=>{
 });
 
 test("draft geology catalog is strictly separated from formal art and scoped to a site",()=>{
- assert.equal(m.GEOLOGY_DRAFTS.length,5);
+ assert.equal(m.GEOLOGY_DRAFTS.length,6);
  assert.equal(m.geologyDraftsFor("fuji")[0].stage,0);
- assert.deepEqual(m.geologyDraftsFor("w-75").map(d=>d.stage).sort(),[0,1,2]);
+ assert.deepEqual(m.geologyDraftsFor("w-75").map(d=>d.stage).sort(),[0,1,2,3]);
  assert.equal(m.geologyDraftsFor("w-308")[0].stage,0);
  for(const entry of m.GEOLOGY_DRAFTS){
   assert.equal(m.geologyArtFor(entry.site,entry.stage,[entry]),null);
@@ -140,7 +140,7 @@ test("geology art stage labels distinguish unimported drafts, local previews and
   assert.equal(m.geologyStageArtStatus(key,0),"試作あり・未読込");
   assert.equal(m.geologyStageArtStatus(key,1),key==="w-75"?"試作あり・未読込":"原画準備中");
   assert.equal(m.geologyStageArtStatus(key,2),key==="w-75"?"試作あり・未読込":"原画準備中");
-  assert.equal(m.geologyStageArtStatus(key,3),"原画準備中");
+  assert.equal(m.geologyStageArtStatus(key,3),key==="w-75"?"試作あり・未読込":"原画準備中");
   assert.equal(m.geologyStageArtStatus(key,0,{url:"blob:test"}),"端末内試作");
   assert.equal(m.geologyStageArtStatus(key,0,{matchedDraft:true}),"照合済み試作");
   assert.equal(m.geologyStageArtStatus(key,0,{matchedDraft:true},false),"画像OFF");
@@ -148,13 +148,24 @@ test("geology art stage labels distinguish unimported drafts, local previews and
  assert(m.geologyDraftsFor("w-308")[0].notes.includes("現在のマグマ"));
 });
 
-test("same-site draft packs match three distinct formation stages irrespective of input order",async()=>{
+test("same-site draft packs match four distinct formation stages irrespective of input order",async()=>{
  const {webcrypto,createHash}=require("node:crypto");
  const make=(entry,tag)=>{const bytes=Buffer.from(tag),manifest={...entry,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};return {manifest,file:{name:entry.src.split("/").pop(),type:"image/webp",size:bytes.length,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}};};
  const fixtures=m.geologyDraftsFor("w-75").map((entry,i)=>make(entry,"sample-stage-"+i)),catalog=fixtures.map(f=>f.manifest);
  const results=await Promise.all([...fixtures].reverse().map(f=>m.verifyGeologyDraft(f.file,"w-75",catalog,webcrypto.subtle)));
- assert.deepEqual(results.map(r=>r.manifest.stage),[2,1,0]);
+ assert.deepEqual(results.map(r=>r.manifest.stage),[3,2,1,0]);
  assert.equal(await m.verifyGeologyDraft({...fixtures[0].file,name:fixtures[1].file.name},"w-75",catalog,webcrypto.subtle),null);
  for(const f of fixtures)assert.equal(await m.verifyGeologyDraft(f.file,"fuji",catalog,webcrypto.subtle),null);
  assert(m.geologyDraftsFor("w-75").find(d=>d.stage===1).notes.includes("同一の地形や縮尺"));
+});
+
+test("Canyon draft catalog covers every selectable chronological comparison without becoming formal art",()=>{
+ const entries=m.geologyDraftsFor("w-75");
+ for(const [a,b] of m.GEOLOGY_PAIRS){
+  assert(entries.find(d=>d.stage===a));
+  assert(entries.find(d=>d.stage===b));
+  assert(m.geologyComparison("w-75",a,b).question);
+ }
+ assert.equal(m.geologyArtFor("w-75",3),null);
+ assert(entries.find(d=>d.stage===3).notes.includes("同一地点・同一視点"));
 });
