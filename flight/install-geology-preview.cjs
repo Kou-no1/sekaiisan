@@ -10,8 +10,8 @@ function readVerified(file,m){
  if(bytes.length!==m.bytes||size[0]!==m.width||size[1]!==m.height||crypto.createHash("sha256").update(bytes).digest("hex")!==m.sha256)throw Error("Image verification failed: "+m.src);
  return bytes;
 }
-function install(source,root=REPO){
- const entries=museum.GEOLOGY_KEYS.flatMap(key=>museum.geologyDraftsFor(key));
+function install(source,root=REPO,catalog=museum.GEOLOGY_DRAFTS){
+ const entries=museum.GEOLOGY_KEYS.flatMap(key=>museum.geologyDraftsFor(key,catalog));
  if(entries.length!==12||new Set(entries.map(m=>m.src)).size!==12)throw Error("Expected all twelve unique draft slots");
  if(!fs.readFileSync(path.join(root,".gitignore"),"utf8").split(/\r?\n/).includes("/"+DIR+"/"))throw Error("Missing local preview ignore rule; refusing installation");
  const sourceDir=path.resolve(source),destination=path.join(root,DIR);
