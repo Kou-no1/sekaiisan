@@ -58,6 +58,19 @@
     ];
   }
   function galleryChoice(entries,id){return entries.find(m=>m.id===id)||entries[0]||null;}
+  // Five learning lenses refer to existing evidence, not five claimed camera angles.
+  const LENS_LABELS=Object.freeze([["overview","全景"],["near","近景"],["detail","細部"],["structure","つくり"],["history","歴史"]]);
+  const LENS_MEDIA=Object.freeze({
+    "w-86":[["pyramid-complex",null,"三つの大きなピラミッドと周囲の地形の関係を見よう。"],["great-pyramid",null,"斜面の形と地面との境目を観察しよう。"],["great-pyramid","pyramid-complex","石の表面を拡大し、遠くから見た輪郭と比べよう。見えない細部は推測しない。"],["reconstruction","great-pyramid","白い外装の再現イメージと現代写真を比べよう。内部構造を示す実測図ではないよ。"],["archive","overview","記録された年代と現在の写真を比べよう。建造当時の写真ではないよ。"]],
+    "w-668":[["overview",null,"建物と周囲の水や森の配置に注目しよう。"],["western-causeway",null,"参道から見える塔や建物の重なりを観察しよう。"],["bas-relief",null,"石に刻まれた人物と模様の違いを見つけよう。"],["layout","western-causeway","水面・参道・塔の関係を生成イラストと実写で比べよう。正確な平面図や内部図ではないよ。"],["archive","overview","昔の記録の年代と写っている範囲を確かめよう。"]],
+    "w-274":[["overview",null,"山と谷の間にある建物の位置に注目しよう。"],["terraces",null,"斜面に沿って段々の土地が並ぶ様子を観察しよう。"],["stone-walls",null,"石と石の境目を拡大して、形の違いを見つけよう。"],["structure","terraces","石壁と斜面の工夫を実写と断面イメージで比べよう。地中の断面は模式化した試作だよ。"],["archive","overview","記録された時代の写真と現在を比べ、見える範囲の違いを考えよう。"]],
+    himeji:[["overview",null,"天守の全体と周囲の景色を見よう。"],["keep-wall",null,"屋根・白壁・城壁の重なり方を観察しよう。"],["stone-wall",null,"石垣を拡大して、石の大きさや形を比べよう。"],["castle","keep-wall","屋根や白壁、石垣と門のつくりを実写と生成イラストで比べよう。内部の実測図ではないよ。"],["archive","overview","昔の資料と現在の写真を見て、記録年代と写っている部分を比べよう。"]]
+  });
+  function galleryLenses(key,entries){
+    const rows=LENS_MEDIA[key];if(!rows||!Array.isArray(entries))return [];
+    return rows.map(([a,b,question],i)=>({id:LENS_LABELS[i][0],title:LENS_LABELS[i][1],a,b,question}))
+      .filter(step=>entries.some(m=>m.id===step.a)&&(!step.b||entries.some(m=>m.id===step.b)));
+  }
   const GALLERY_FOCUS=Object.freeze({"w-86":[["surface","白い外装",0.65,0.44,"明るい面の石灰岩の表現に注目。外装の存在は資料に基づくが、目地や入口は推定。"],["light","光と影",0.36,0.46,"明暗の違いから面の向きを考える。光はイラストの演出。"],["setting","周囲の景色",0.18,0.61,"地形と川の見え方を考える。川や周囲の景観の位置は未検証。"]],"w-274":[["wall","石の擁壁",0.34,0.74,"左下の石壁と土の断面は模式イメージ。実物の断面や層の厚みを示していない。"],["terrace","段々の土地",0.6,0.6,"斜面に連なる平らな土地の形を見よう。段々畑の配置は実写で確認する。"],["mountain","山の地形",0.65,0.19,"山の傾斜と建物の位置を考える。山や建物の配置は演出を含む。"]],"w-668":[["tower","寺院の塔",0.66,0.2,"塔の輪郭と高さの違いを観察。数や位置は実写と公的資料を確かめる。"],["causeway","石の参道",0.49,0.62,"寺院へ向かう道に注目。参道・門の距離や位置は正確な測量図ではない。"],["water","水面と堀",0.77,0.69,"建物と水面の関係を考える。水面の範囲や植生・反射は演出。"]],"himeji":[["roof","天守と屋根",0.72,0.21,"重なる屋根の形を見てみよう。階数、破風や窓の細部は実写で確認。"],["wall","白い漆喰壁",0.69,0.4,"白壁と黒い瓦の組合せに注目。壁や窓の正確な位置は未監修。"],["gate","石垣と門",0.28,0.73,"門と石垣を見て城を守る工夫を考える。通路と門の位置関係は実物の地図ではない。"]]});
   function galleryFocusPoints(site,media){return media?.generated?(GALLERY_FOCUS[site]||[]).map(([id,label,x,y,note])=>({id,label,x,y,note})):[];}
   function registeredGalleryAssets(art){
@@ -489,6 +502,17 @@
       if(galleryCompare===main.id||galleryCompare==="local"&&(!galleryLocal||galleryLocal.site!==site.key)||galleryCompare!=="local"&&!entries.some(m=>m.id===galleryCompare))galleryCompare=null;
       const section=el("section","em-deep-gallery");section.dataset.emDeepGallery="";
       section.append(el("span","em-eyebrow","HERITAGE DEEP GALLERY"),el("h3","","写真と資料で、ひとつの遺産を深く知る"),el("p","em-note","別々の視点や時代の画像です。実写・歴史資料・AI再現画は区別して表示します。"));
+      const lenses=galleryLenses(site.key,entries);
+      if(lenses.length){
+        const route=el("section","em-gallery-lenses");route.append(el("h4","","5つの視点から探検しよう"),el("p","em-note","気になる視点を選んでね。つくりでは実写と未監修の教材イメージを比べます。建築内部を撮影した資料や正確な実測図を意味しません。"));
+        const buttons=el("div","em-lens-buttons");buttons.setAttribute("role","group");buttons.setAttribute("aria-label","探検する視点");
+        const selected=lenses.find(l=>l.a===galleryId&&l.b===galleryCompare);
+        for(const lens of lenses){
+          const b=btn("","gallery-lens",lens.id);b.append(el("small","",String(LENS_LABELS.findIndex(x=>x[0]===lens.id)+1).padStart(2,"0")),el("strong","",lens.title));b.setAttribute("aria-pressed",String(selected?.id===lens.id));buttons.append(b);
+        }
+        route.append(buttons);
+        const prompt=el("p","em-question",selected?selected.title+"のミッション："+selected.question:"自由観察中。上の視点からミッションを選べるよ。");prompt.dataset.emLensQuestion="";prompt.setAttribute("role","status");route.append(prompt);section.append(route);
+      }
       const tray=el("div","em-gallery-tray");tray.setAttribute("role","group");tray.setAttribute("aria-label","見たい写真・資料");
       for(const m of entries){
         const b=btn("","gallery-select",m.id);b.setAttribute("aria-pressed",String(main.id===m.id));b.className="em-gallery-card";
@@ -609,6 +633,10 @@
         case "gallery-select":if(tab==="gallery"&&galleryEntries(scenes,time,art,key).some(m=>m.id===k)){const prev=galleryId;if(galleryCompare===k)galleryCompare=prev;galleryId=k;scale=1;high=false;detail();$(`[data-em="gallery-select"][data-key="${k}"]`)?.focus({preventScroll:true});}break;
         case "asset-clear":releaseVerifiedArt();if(!scaleActive)render();break;
         case "gallery-focus":focusGalleryPoint(k);break;
+        case "gallery-lens":if(tab==="gallery"){
+          const lens=galleryLenses(key,galleryEntries(scenes,time,art,key)).find(l=>l.id===k);
+          if(lens){galleryId=lens.a;galleryCompare=lens.b;scale=1;high=false;detail();$('[data-em="gallery-lens"][data-key="'+k+'"]')?.focus({preventScroll:true});}
+        }break;
         case "gallery-preset":if(tab==="gallery"){const p=galleryPresets(key,galleryEntries(scenes,time,art,key)).find(p=>p.id===k);if(p){galleryId=p.a;galleryCompare=p.b;scale=1;high=false;detail();$(`[data-em="gallery-preset"][data-key="${k}"]`)?.focus({preventScroll:true});}}break;
         case "gallery-local-clear":releaseGalleryLocal();detail();$("[data-em-gallery-file]")?.focus({preventScroll:true});break;
         case "gallery-compare":if(tab==="gallery"&&(k==="none"||k==="local"&&galleryLocal||k!==galleryId&&galleryEntries(scenes,time,art,key).some(m=>m.id===k))){galleryCompare=k==="none"?null:k;detail();$(`[data-em="gallery-compare"][data-key="${k}"]`)?.focus({preventScroll:true});}break;
@@ -642,5 +670,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);
