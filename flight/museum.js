@@ -626,7 +626,7 @@
         let image=null;
         if(local||registered){
           image=el("img","");image.alt=local?g.steps[i][0]+"の端末内試作イラスト（未検証）":registered.alt;image.decoding="async";image.hidden=true;frame.append(image);
-          image.onload=()=>{if(!frame.isConnected||!api.photos())return;if(registered&&!local&&(image.naturalWidth!==registered.width||image.naturalHeight!==registered.height)){image.onerror();return;}image.hidden=false;zoom.disabled=false;status.textContent=(local?"端末内試作・未検証｜":"監修済み登録素材｜")+image.naturalWidth+" × "+image.naturalHeight+" px。"+(local?"送信・保存しません。":registered.credit);};
+          image.onload=()=>{if(!frame.isConnected||!api.photos())return;if(registered&&!local&&(image.naturalWidth!==registered.width||image.naturalHeight!==registered.height)){image.onerror();return;}image.hidden=false;zoom.disabled=false;status.textContent=(local?"端末内試作・未検証｜":"確認済み登録素材｜")+image.naturalWidth+" × "+image.naturalHeight+" px。"+(local?"送信・保存しません。":registered.credit);};
           image.onerror=()=>{if(!frame.isConnected)return;frame.replaceChildren(el("p","em-note","イラストを表示できません。下の写真・文章で学べます。"));status.textContent="画像の取得または寸法確認に失敗しました。";zoom.disabled=true;};
           image.src=local?local.url:registered.src;
           zoom.addEventListener("click",()=>{const enlarged=zoom.getAttribute("aria-pressed")!=="true";zoom.setAttribute("aria-pressed",String(enlarged));zoom.textContent=enlarged?"全体に戻す":"2倍で見る";frame.classList.toggle("is-zoomed",enlarged);if(!enlarged)frame.scrollLeft=frame.scrollTop=0;});
@@ -766,5 +766,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,geologyFor,geologyCheck,geologyArtFor,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,geologyFor,geologyCheck,geologyArtFor,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);
