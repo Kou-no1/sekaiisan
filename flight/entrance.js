@@ -224,7 +224,7 @@
     $("[data-ee-ready]").textContent=st.ready?"地球儀の準備ができました。":st.mapStatus==="failed"?"地球儀を準備できませんでした。展示室・ミッション・一覧は利用できます。":"地球儀を準備中です。展示室・ミッションは先に楽しめます。";
     $("[data-ee-learn-ready]").textContent=$("[data-ee-ready]").textContent;
      $("[data-ee-scenic-ready]").textContent=st.ready?"出発できます。":st.mapStatus==="failed"?"地球儀を準備できませんでした。写真や映像の展示は利用できます。":"地球儀を準備中です。展示は先に楽しめます。";
-     for(const b of $('[data-ee="attractions-ride"],[data-ee="attractions-exhibit"]')){
+     for(const b of dlg.querySelectorAll('[data-ee="attractions-ride"],[data-ee="attractions-exhibit"]')){
        const action=b.dataset.ee==="attractions-ride"?"ride":"exhibit";b.disabled=!attractionAvailable(scenicRows,b.dataset.key,action,st);
        if(action==="ride")b.textContent=b.disabled?(st.mapStatus==="failed"?"飛行は利用不可":"地球儀の準備待ち"):"ここへ飛ぶ →";
      }
