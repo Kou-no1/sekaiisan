@@ -128,3 +128,34 @@
 .ee-scenic-body .ee-card-credit{margin-top:4px;font-size:10px;padding:0;overflow-wrap:anywhere}
 @media(max-width:760px){.ee-scenic-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ee-scenic{padding:14px}.ee-scenic-body{padding:11px}}
 @media(max-width:480px){.ee-scenic-grid{grid-template-columns:1fr}.ee-scenic-body h2{font-size:22px}.ee-scenic-filters{gap:5px}#ef-entrance-dialog .ee-scenic-filter{flex:1 1 82px;font-size:13px}}
+
+/* Park guide: a conceptual visitor map, not a geographic map. */
+.ee-park-map{max-width:1120px;margin:auto;padding:clamp(18px,4vw,40px)}
+.ee-park-map h2{font-size:clamp(28px,4vw,40px);line-height:1.3;margin:8px 0}
+.ee-park-map h3{font-size:clamp(21px,3vw,28px);margin:0 0 8px}
+.ee-park-map h4{font-size:18px;margin:4px 0}
+.ee-park-map-network{display:grid;gap:0;padding:22px;border:1px solid #8fb4c66b;border-radius:20px;background:radial-gradient(ellipse at 50% 12%,#25465a,#0c2135 70%)}
+.ee-park-map-hub{position:relative;display:grid;justify-self:center;width:min(100%,340px);text-align:center;gap:5px;border:2px solid #f0d6a0;border-radius:18px;padding:17px;background:#172f43}
+.ee-park-map-hub strong{font-size:clamp(19px,3vw,26px);color:#fff}.ee-park-map-hub>span:last-child{font-size:13px;color:#d9e5f0}
+.ee-park-map-hub:after{content:"";position:absolute;left:50%;top:100%;height:26px;border-left:2px dashed #b6c4d2}
+.ee-park-map-branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:relative;padding-top:40px}
+.ee-park-map-branches:before{content:"";position:absolute;top:25px;left:16.66%;right:16.66%;border-top:2px dashed #b6c4d2}
+#ef-entrance-dialog .ee-park-node{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:150px;min-width:0;text-align:left;padding:15px 13px;background:#1b354b;border-color:#a8cadc;overflow-wrap:anywhere}
+.ee-park-node:before{content:"";position:absolute;bottom:100%;left:50%;height:15px;border-left:2px dashed #b6c4d2}
+.ee-park-node strong{font-size:clamp(19px,2.3vw,25px);color:#f4dfb6}.ee-park-node>span{font-size:12px;font-weight:500}.ee-park-node .ee-park-node-count{font-weight:800;color:#f3d69b;margin-top:auto}
+.ee-park-scenic{margin-top:18px;padding:clamp(14px,3vw,24px);border:1px solid #90b3c780;border-radius:20px;background:#10273c}
+.ee-park-map-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.ee-park-meter{display:grid;gap:4px;border:1px solid #a9c2d04a;border-radius:12px;padding:10px;background:#18364c;min-width:0}
+.ee-park-meter span{font-size:12px;color:#dfebf4}.ee-park-meter strong{font-size:clamp(20px,3vw,29px);font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
+.ee-park-meter progress{display:block;width:100%;height:8px;accent-color:#e2c687}
+.ee-park-map-areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#ef-entrance-dialog .ee-park-area{display:grid;gap:5px;text-align:left;min-height:100px;padding:10px;min-width:0;overflow-wrap:anywhere;border-color:var(--park-accent,#a8cadc)}
+.ee-park-area[data-theme="mountain"]{--park-accent:#b9dcf0}.ee-park-area[data-theme="water"]{--park-accent:#a7e0d8}.ee-park-area[data-theme="stone"]{--park-accent:#f0d2a5}.ee-park-area[data-theme="canyon"]{--park-accent:#f2bc9b}
+.ee-park-area strong{color:var(--park-accent,#fff);font-size:16px}.ee-park-area span{font-size:13px}
+.ee-park-map-next{margin:14px 0;padding:14px;border:1px solid #e6c98f;border-radius:14px;background:#1d3546}
+.ee-park-map-next p{margin:4px 0 10px;font-size:14px}
+#ef-entrance-dialog .ee-park-next-button{display:grid;gap:5px;min-height:58px;width:100%;text-align:left;background:#f0d7a4;color:#13293b;border-color:#fff0ca;overflow-wrap:anywhere}
+.ee-park-next-button strong{font-size:19px}
+.ee-scenic-record{color:#e9d6ad;font-size:12px;margin:0;padding:7px 8px;border:1px solid #a8cadc45;border-radius:8px;background:#0d2235;line-height:1.55}
+@media(max-width:760px){.ee-park-map{padding:14px}.ee-park-map-network{padding:15px 10px}.ee-park-map-branches{gap:7px}.ee-park-map-areas{grid-template-columns:repeat(2,minmax(0,1fr))}#ef-entrance-dialog .ee-park-node{padding:9px 7px}.ee-park-node strong{font-size:17px}.ee-park-node>span{font-size:11px}}
+@media(max-width:480px){.ee-park-map-branches{grid-template-columns:1fr;padding-top:20px;gap:8px;padding-left:15px}.ee-park-map-branches:before{top:0;bottom:20px;left:4px;right:auto;border-top:0;border-left:2px dashed #b6c4d2}.ee-park-map-hub:after{display:none}.ee-park-node:before{left:auto;right:100%;bottom:auto;top:50%;width:13px;height:0;border-left:0;border-top:2px dashed #b6c4d2}#ef-entrance-dialog .ee-park-node{min-height:92px}.ee-park-map-progress{gap:5px}.ee-park-meter{padding:7px}.ee-park-meter span{font-size:10px}.ee-park-meter strong{font-size:20px}}
