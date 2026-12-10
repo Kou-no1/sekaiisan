@@ -67,7 +67,7 @@
     himeji:[["overview",null,"天守の全体と周囲の景色を見よう。"],["keep-wall",null,"屋根・白壁・城壁の重なり方を観察しよう。"],["stone-wall",null,"石垣を拡大して、石の大きさや形を比べよう。"],["castle","keep-wall","屋根や白壁、石垣と門のつくりを実写と生成イラストで比べよう。内部の実測図ではないよ。"],["archive","overview","昔の資料と現在の写真を見て、記録年代と写っている部分を比べよう。"]]
   });
   function galleryLenses(key,entries){
-    const rows=LENS_MEDIA[key];if(!rows||!Array.isArray(entries))return [];
+    if(!has(LENS_MEDIA,key)||!Array.isArray(entries))return [];const rows=LENS_MEDIA[key];
     return rows.map(([a,b,question],i)=>({id:LENS_LABELS[i][0],title:LENS_LABELS[i][1],a,b,question}))
       .filter(step=>entries.some(m=>m.id===step.a)&&(!step.b||entries.some(m=>m.id===step.b)));
   }
