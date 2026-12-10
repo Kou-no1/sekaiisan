@@ -219,3 +219,13 @@
 .em-film-theater .em-film-frame .em-credit{color:#dce7ef}
 @media(max-width:740px){.em-film-program-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}.em-film-theater .em-film-video,.em-film-theater .em-film-poster img{max-height:56vh;max-height:56dvh}.em-film-theater .em-film-tools{grid-template-columns:1fr 1fr}.em-film-theater .em-film-quality{grid-column:1/-1}.em-film-theater .em-film-meta{font-size:12px}}
 @media(max-height:500px) and (orientation:landscape){.em-film-theater .em-film-video,.em-film-theater .em-film-poster img{max-height:68vh;max-height:68dvh}.em-film-theater .em-film-topbar{margin-bottom:4px}}
+
+/* Geology comparison: explicit side-by-side or single large pane. No geometric overlay. */
+.em-geology-view-controls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-width:0}
+#ef-museum-dialog .em-geology-view-controls button{flex:1 1 128px;min-width:0;min-height:48px;white-space:normal;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-view-controls button[aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+.em-geology-compare-panes.is-single{grid-template-columns:minmax(0,1fr)}
+#ef-museum-dialog [data-em-geology-compare-zoom]{min-height:48px;margin-top:8px;white-space:normal}
+.em-geology-compare-image.is-zoomed{display:block;overflow:auto;max-height:56vh;overscroll-behavior:contain}
+.em-geology-compare-image.is-zoomed img{width:200%;max-width:none!important;max-height:none!important;height:auto}
+@media(max-width:620px){.em-geology-compare-image.is-zoomed{max-height:44vh}}

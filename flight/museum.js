@@ -806,8 +806,9 @@
       }
       const compareToggle=el("button","","形成の前後をくらべる");compareToggle.type="button";compareToggle.dataset.emGeologyCompareToggle="";compareToggle.setAttribute("aria-expanded","false");
       const compareContent=el("div","");compareContent.dataset.emGeologyCompareContent="";compareContent.hidden=true;
+      let compareSingle=false,compareSide=0;
       compareHost.append(compareToggle,compareContent);
-      compareToggle.addEventListener("click",()=>{if(geologyPair){geologyPair=null;}else{if(playing)stop();geologyPair=GEOLOGY_PAIRS[2];}renderComparison();});
+      compareToggle.addEventListener("click",()=>{compareSingle=false;compareSide=0;if(geologyPair){geologyPair=null;}else{if(playing)stop();geologyPair=GEOLOGY_PAIRS[2];}renderComparison();});
       function renderComparison(){
         const selected=geologyPair&&geologyComparison(site.key,...geologyPair);
         compareToggle.textContent=selected?"比較を閉じる":"形成の前後をくらべる";
@@ -820,9 +821,26 @@
           const [a,b]=pair,button=el("button","",(a+1)+" → "+(b+1));button.type="button";button.dataset.emGeologyPair=a+"-"+b;
           button.setAttribute("aria-label",(a+1)+"段階 "+g.steps[a][0]+" と "+(b+1)+"段階 "+g.steps[b][0]+" を比較");
           button.setAttribute("aria-pressed",String(selected.a===a&&selected.b===b));
-          button.addEventListener("click",()=>{if(playing)stop();geologyPair=pair;renderComparison();compareContent.querySelector('[data-em-geology-pair="'+a+'-'+b+'"]')?.focus({preventScroll:true});});pairButtons.append(button);
+          button.addEventListener("click",()=>{if(playing)stop();geologyPair=pair;compareSide=0;renderComparison();compareContent.querySelector('[data-em-geology-pair="'+a+'-'+b+'"]')?.focus({preventScroll:true});});pairButtons.append(button);
         }
-        const panes=el("div","em-geology-compare-panes");
+        const panes=el("div","em-geology-compare-panes"),paneList=[];
+        const views=el("div","em-geology-view-controls");views.setAttribute("role","group");views.setAttribute("aria-label","比較の見方");
+        const sideControls=el("div","em-geology-view-controls");sideControls.setAttribute("role","group");sideControls.setAttribute("aria-label","大きく見る段階");sideControls.dataset.emGeologyCompareSides="";
+        const viewButtons=[["並べて見る","side-by-side"],["大きく交互に見る","single"]].map(([label,mode])=>{
+          const b=el("button","",label);b.type="button";b.dataset.emGeologyCompareView=mode;
+          b.addEventListener("click",()=>{if(playing)stop();compareSingle=mode==="single";updateView();});views.append(b);return b;
+        });
+        const sideButtons=[selected.a,selected.b].map((i,j)=>{
+          const b=el("button","",(j===0?"前":"後")+"・"+(i+1)+" "+g.steps[i][0]);b.type="button";b.dataset.emGeologyCompareSide=String(j);
+          b.addEventListener("click",()=>{compareSide=j;updateView();});sideControls.append(b);return b;
+        });
+        function updateView(){
+          panes.classList.toggle("is-single",compareSingle);
+          viewButtons.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===(compareSingle?1:0))));
+          sideControls.hidden=!compareSingle;
+          sideButtons.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===compareSide)));
+          paneList.forEach((pane,j)=>{pane.hidden=compareSingle&&j!==compareSide;});
+        }
         for(const i of [selected.a,selected.b]){
           const [title,body]=g.steps[i],pane=el("article","em-geology-compare-pane");pane.dataset.emGeologyComparePane=String(i);
           pane.append(el("small","em-eyebrow","第 "+(i+1)+" 段階"),el("h4","",title));
@@ -830,14 +848,17 @@
           if(api.photos()&&(local||registered)){
             const image=el("img","");image.alt=local?title+"の端末内試作（未検証）":registered.alt;image.decoding="async";image.hidden=true;
             const label=el("p","em-note",local?(local.matchedDraft?"端末内試作・ファイル照合済み・内容未監修":"端末内試作・未検証"):"登録済み教材イメージ（実測図ではない）");
-            image.onload=()=>{if(!frame.isConnected||!api.photos())return;const expected=local?.manifest||(!local?registered:null);if(expected&&(image.naturalWidth!==expected.width||image.naturalHeight!==expected.height)){image.onerror();return;}image.hidden=false;};
-            image.onerror=()=>{if(frame.isConnected)frame.replaceChildren(el("p","em-note","イラストを表示できません。下の説明でくらべよう。"));};
-            image.src=local?local.url:registered.src;frame.append(image);pane.append(frame,label);if(local?.matchedDraft&&local.manifest?.notes)pane.append(el("p","em-note",local.manifest.notes));
+            const zoom=el("button","","2倍で見る");zoom.type="button";zoom.dataset.emGeologyCompareZoom=String(i);zoom.disabled=true;zoom.setAttribute("aria-pressed","false");zoom.setAttribute("aria-label","第"+(i+1)+"段階の原画を2倍で見る");
+            frame.tabIndex=0;frame.setAttribute("aria-label","第"+(i+1)+"段階の原画の観察領域");
+            image.onload=()=>{if(!frame.isConnected||!api.photos())return;const expected=local?.manifest||(!local?registered:null);if(expected&&(image.naturalWidth!==expected.width||image.naturalHeight!==expected.height)){image.onerror();return;}image.hidden=false;zoom.disabled=false;};
+            image.onerror=()=>{if(frame.isConnected){frame.replaceChildren(el("p","em-note","イラストを表示できません。下の説明でくらべよう。"));zoom.disabled=true;frame.classList.remove("is-zoomed");zoom.setAttribute("aria-pressed","false");zoom.textContent="2倍で見る";zoom.setAttribute("aria-label","第"+(i+1)+"段階の原画を2倍で見る");}};
+            zoom.addEventListener("click",()=>{if(playing)stop();const enlarged=zoom.getAttribute("aria-pressed")!=="true";zoom.setAttribute("aria-pressed",String(enlarged));zoom.textContent=enlarged?"全体に戻す":"2倍で見る";zoom.setAttribute("aria-label","第"+(i+1)+"段階の原画を"+(enlarged?"全体に戻す":"2倍で見る"));frame.classList.toggle("is-zoomed",enlarged);if(!enlarged)frame.scrollLeft=frame.scrollTop=0;});
+            frame.append(image);pane.append(frame,zoom,label);image.src=local?local.url:registered.src;if(local?.matchedDraft&&local.manifest?.notes)pane.append(el("p","em-note",local.manifest.notes));
           }else{frame.append(el("p","em-note",api.photos()?"形成イラストは準備中":"画像OFF"));pane.append(frame);}
-          pane.append(el("p","",body));panes.append(pane);
+          pane.append(el("p","",body),el("p","em-note","観察のヒント："+g.steps[i][2]));panes.append(pane);paneList.push(pane);
         }
         const question=el("p","em-question",selected.question);question.dataset.emGeologyCompareQuestion="";question.setAttribute("role","status");
-        compareContent.append(pairButtons,panes,question,el("p","em-note","資料で確かめられたことと、説明から考えたことを分けて観察メモに書いてみよう。"));
+        compareContent.append(pairButtons,views,sideControls,el("p","em-note","同じ大きさで表示しても、同じ視点・縮尺の復元ではありません。輪郭を重ねたり、長さを測ったりせず、形やしくみの違いを観察しよう。"),panes,question,el("p","em-note","資料で確かめられたことと、説明から考えたことを分けて観察メモに書いてみよう。"));updateView();
       }
       const previous=el("button","","← 前へ"),next=el("button","","次へ →");previous.type=next.type="button";previous.dataset.emGeologyPrev="";next.dataset.emGeologyNext="";
       let current=0,playTimer=null,playing=false,interval=10000;

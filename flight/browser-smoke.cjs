@@ -517,6 +517,17 @@ test("geology stage comparison is optional, displays six pairs and retains text 
  assert.equal(await compare.locator('[data-em-geology-compare-pane="0"] img').getAttribute("src"),first);
  assert.equal(await compare.locator('[data-em-geology-compare-pane="1"] img').getAttribute("src"),second);
  assert((await compare.locator("[data-em-geology-compare-question]").textContent()).includes("積み重なった"));
+ const before=compare.locator('[data-em-geology-compare-pane="0"]'),after=compare.locator('[data-em-geology-compare-pane="1"]');
+ const single=compare.locator('[data-em-geology-compare-view="single"]'),both=compare.locator('[data-em-geology-compare-view="side-by-side"]');
+ assert.equal(await both.getAttribute("aria-pressed"),"true");
+ await single.click();assert.equal(await single.getAttribute("aria-pressed"),"true");assert.equal(await before.isVisible(),true);assert.equal(await after.isVisible(),false);
+ await compare.locator('[data-em-geology-compare-side="1"]').click();assert.equal(await before.isVisible(),false);assert.equal(await after.isVisible(),true);
+ const zoom=after.locator('[data-em-geology-compare-zoom="1"]');await zoom.click();assert.equal(await zoom.getAttribute("aria-pressed"),"true");assert.equal(await after.locator(".em-geology-compare-image.is-zoomed").count(),1);
+ assert.equal(await compare.evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);
+ await zoom.click();assert.equal(await zoom.getAttribute("aria-pressed"),"false");
+ await both.click();assert.equal(await before.isVisible(),true);assert.equal(await after.isVisible(),true);assert.equal(await compare.locator("[data-em-geology-compare-sides]").isVisible(),false);
+ await single.click();await compare.locator('[data-em-geology-pair="0-3"]').click();assert.equal(await compare.locator('[data-em-geology-compare-side="0"]').getAttribute("aria-pressed"),"true");
+ await compare.locator('[data-em-geology-pair="0-1"]').click();await compare.locator('[data-em-geology-compare-view="side-by-side"]').click();
  assert.equal(await compare.evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);
  await p.locator(em+' [data-em="photo"]').click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await compare.locator("img").count(),0);
  assert.equal(await compare.locator('[data-em-geology-pair="0-1"]').getAttribute("aria-pressed"),"true");
