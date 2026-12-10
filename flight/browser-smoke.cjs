@@ -265,6 +265,7 @@ test("visual park map uses twelve credited landmarks with image-off and focused 
  assert.equal(await p.evaluate(()=>document.activeElement.closest("[data-scenic-key]")?.dataset.scenicKey),"w-154");
  assert.equal(await map.locator("img").count(),0);
  await panel.locator('[data-ee="attractions-back"]').click();assert(await map.isVisible());assert.equal(await tiles.locator("img").count(),12);
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.key),"w-154");assert.equal(await p.evaluate(()=>document.activeElement.dataset.ee),"park-site");
  assert.equal(await map.locator('[data-ee="park-site"]').count(),12);
  assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
