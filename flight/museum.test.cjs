@@ -110,9 +110,9 @@ test("geology comparison offers all six chronological pairs at each site",()=>{
 });
 
 test("draft geology catalog is strictly separated from formal art and scoped to a site",()=>{
- assert.equal(m.GEOLOGY_DRAFTS.length,3);
+ assert.equal(m.GEOLOGY_DRAFTS.length,4);
  assert.equal(m.geologyDraftsFor("fuji")[0].stage,0);
- assert.equal(m.geologyDraftsFor("w-75")[0].stage,0);
+ assert.deepEqual(m.geologyDraftsFor("w-75").map(d=>d.stage).sort(),[0,1]);
  assert.equal(m.geologyDraftsFor("w-308")[0].stage,0);
  for(const entry of m.GEOLOGY_DRAFTS){
   assert.equal(m.geologyArtFor(entry.site,entry.stage,[entry]),null);
@@ -138,10 +138,21 @@ test("draft import accepts exact bytes only for the intended site and stage",asy
 test("geology art stage labels distinguish unimported drafts, local previews and image-off",()=>{
  for(const key of m.GEOLOGY_KEYS){
   assert.equal(m.geologyStageArtStatus(key,0),"試作あり・未読込");
-  assert.equal(m.geologyStageArtStatus(key,1),"原画準備中");
+  assert.equal(m.geologyStageArtStatus(key,1),key==="w-75"?"試作あり・未読込":"原画準備中");
   assert.equal(m.geologyStageArtStatus(key,0,{url:"blob:test"}),"端末内試作");
   assert.equal(m.geologyStageArtStatus(key,0,{matchedDraft:true}),"照合済み試作");
   assert.equal(m.geologyStageArtStatus(key,0,{matchedDraft:true},false),"画像OFF");
  }
  assert(m.geologyDraftsFor("w-308")[0].notes.includes("現在のマグマ"));
+});
+
+test("same-site draft packs match two distinct formation stages irrespective of input order",async()=>{
+ const {webcrypto,createHash}=require("node:crypto");
+ const make=(entry,tag)=>{const bytes=Buffer.from(tag),manifest={...entry,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};return {manifest,file:{name:entry.src.split("/").pop(),type:"image/webp",size:bytes.length,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}};};
+ const fixtures=m.geologyDraftsFor("w-75").map((entry,i)=>make(entry,"sample-stage-"+i)),catalog=fixtures.map(f=>f.manifest);
+ const results=await Promise.all([...fixtures].reverse().map(f=>m.verifyGeologyDraft(f.file,"w-75",catalog,webcrypto.subtle)));
+ assert.deepEqual(results.map(r=>r.manifest.stage),[1,0]);
+ assert.equal(await m.verifyGeologyDraft({...fixtures[0].file,name:fixtures[1].file.name},"w-75",catalog,webcrypto.subtle),null);
+ for(const f of fixtures)assert.equal(await m.verifyGeologyDraft(f.file,"fuji",catalog,webcrypto.subtle),null);
+ assert(m.geologyDraftsFor("w-75").find(d=>d.stage===1).notes.includes("同一の地形や縮尺"));
 });
