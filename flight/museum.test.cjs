@@ -213,7 +213,7 @@ test("offline geology review accepts matching original and WebP metadata and rej
 
 test("session-wide geology pack verifies mixed sites, rejects duplicates and incorrect bytes",async()=>{
  const {webcrypto,createHash}=require("node:crypto");
- const fixtures=m.GEOLOGY_DRAFTS.map(entry=>{const bytes=Buffer.from("sample:"+entry.src),manifest={...entry,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};return {manifest,file:{name:entry.src.split("/").pop(),type:"image/webp",size:bytes.length,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}};});
+ const fixtures=m.GEOLOGY_KEYS.map(key=>m.geologyDraftsFor(key)[0]).map(entry=>{const bytes=Buffer.from("sample:"+entry.src),manifest={...entry,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};return {manifest,file:{name:entry.src.split("/").pop(),type:"image/webp",size:bytes.length,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}};});
  const catalog=fixtures.map(f=>f.manifest),files=fixtures.map(f=>f.file).reverse();
  const bad={...files[0],name:"unknown.webp"},changed={...files[0],arrayBuffer:async()=>new ArrayBuffer(files[0].size)};
  const result=await m.verifyGeologyPack([...files,files[0],bad,changed],catalog,webcrypto.subtle);
