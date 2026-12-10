@@ -246,6 +246,35 @@ test("park map reflects existing passport and museum stamps without duplicating 
  assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
 
+
+test("local fictional park panorama is verified before display and released on exit or image OFF",async()=>{const x=await newPage(320,720,{images:true});try{
+ const p=x.page,crypto=require("node:crypto"),draft=require("./entrance.js").PARK_ART_DRAFT;
+ const encoded=await p.evaluate(()=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle="#315e83";ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",.8).split(",")[1];});
+ const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex"),old='bytes:'+draft.bytes+',sha256:"'+draft.sha256+'"';
+ let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');
+ await p.route(/\/flight\/entrance\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const controls=p.locator(ee+" [data-ee-park-art-controls]"),figure=p.locator(ee+" [data-ee-park-panorama]"),input=controls.locator("[data-ee-park-art-file]");
+ await controls.locator("summary").click();
+ assert.equal(await figure.isVisible(),false);assert.equal(await figure.locator("img").count(),0);
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ const file={name:draft.name,mimeType:"image/webp",buffer:bytes};
+ await input.setInputFiles({...file,buffer:Buffer.alloc(bytes.length)});
+ await p.waitForFunction(()=>document.querySelector("[data-ee-park-art-status]")?.textContent.includes("一致しません"));assert.equal(await figure.isVisible(),false);
+ await input.setInputFiles(file);await figure.waitFor({state:"visible"});assert.equal(await figure.locator("img").evaluate(n=>n.naturalWidth),1536);
+ assert((await figure.locator("figcaption").textContent()).includes("架空のパーク景観"));
+ assert(await figure.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ const url=await figure.locator("img").getAttribute("src");assert(url.startsWith("blob:"));
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await controls.isVisible(),false);assert.equal(await figure.locator("img").count(),0);
+ assert(await p.evaluate(async url=>fetch(url).then(()=>false,()=>true),url));
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await figure.isVisible(),false);
+ if(!await controls.evaluate(n=>n.open))await controls.locator("summary").click();
+ await input.setInputFiles(file);await figure.waitFor({state:"visible"});const second=await figure.locator("img").getAttribute("src");
+ await p.locator(ee+' [data-ee="park-area"][data-key="water"]').click();assert.equal(await figure.locator("img").count(),0);
+ assert(await p.evaluate(async url=>fetch(url).then(()=>false,()=>true),second));
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("visual park map uses twelve credited landmarks with image-off and focused direct navigation",async()=>{const x=await newPage(320,720,{images:true});try{
  const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
  const map=p.locator(ee+" .ee-park-map"),tiles=map.locator("[data-park-site]");
