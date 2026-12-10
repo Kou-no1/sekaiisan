@@ -191,3 +191,8 @@
 .em-geology-compare-image img{display:block;width:100%;height:auto;max-width:100%}
 .em-geology-compare-image p{padding:8px;margin:0;text-align:center}
 @media(max-width:620px){.em-geology-compare-panes{grid-template-columns:1fr}.em-geology-compare-pane{padding:10px}}
+
+/* Stage-level availability distinguishes missing art from loaded previews. */
+.em-geology-steps .em-geology-art-state{font-size:11px;font-weight:500;color:#d4e5f0;line-height:1.4;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+.em-geology-steps button[aria-pressed="true"] .em-geology-art-state{color:#fbe3b7}
+.em-geology-art .em-uncertain{margin:8px 0;color:#ffe0a6;line-height:1.6}
