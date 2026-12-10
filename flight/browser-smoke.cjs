@@ -465,3 +465,40 @@ test("session-wide verified geology drafts survive switching sites but are relea
  await p.locator(em+' [data-em="photo"]').click();assert((await pack.locator("[data-em-geology-session-count]").textContent()).includes("0 /"));
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("v2.7 visual geology worksheet prints two A4 pages, accepts verified drafts only and keeps data untouched",async()=>{const x=await newPage(390,844);try{
+ const p=x.page,m=require("./museum.js"),crypto=require("node:crypto");
+ const entries=m.geologyDraftsFor("w-308").filter(e=>[1,3].includes(e.stage));
+ let source=fs.readFileSync(path.join(root,"flight/museum.js"),"utf8");
+ const files=[];
+ for(let i=0;i<entries.length;i++){
+   const e=entries[i],encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle=["#3966ab","#30856c"][i];ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",0.8).split(",")[1];},i);
+   const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex"),old='bytes:'+e.bytes+',sha256:"'+e.sha256+'"';
+   assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');
+   files.push({name:e.src.split("/").pop(),mimeType:"image/webp",buffer:bytes});
+ }
+ await p.route(/\/flight\/museum\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.goto(origin+"/flight/pack/preview.html");assert.equal(await p.locator(".sheet").count(),5);
+ await p.locator('a[href="geology-observation.html"]').click();
+ assert.equal(await p.locator(".sheet").count(),2);
+ assert.equal(await p.locator("svg.model").count(),4);
+ assert.equal(await p.locator("img[data-art]:not([hidden])").count(),0);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+ await p.locator("#assets").setInputFiles([{name:"w-308-2.webp",mimeType:"image/webp",buffer:Buffer.alloc(files[0].buffer.length)}]);
+ await p.waitForFunction(()=>document.querySelector("#asset-status").textContent.includes("照合一致：0枚／不一致：1枚"));
+ await p.locator("#assets").setInputFiles(files);
+ await p.waitForFunction(()=>document.querySelector("#asset-status").textContent.includes("照合一致：2枚／不一致：0枚"));
+ assert.equal(await p.locator("img[data-art]:not([hidden])").count(),2);
+ const urls=await p.locator("img[data-art]").evaluateAll(nodes=>nodes.map(n=>n.src));
+ await p.emulateMedia({media:"print"});
+ const count=pdf=>(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length;
+ assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
+ await p.emulateMedia({media:"screen"});await p.locator("#mono").click();
+ assert.equal(await p.locator("#mono").getAttribute("aria-pressed"),"true");
+ assert(await p.evaluate(()=>document.body.classList.contains("grayscale")));
+ await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
+ await p.emulateMedia({media:"screen"});await p.locator("#clear").click();
+ assert.equal(await p.locator("img[data-art]:not([hidden])").count(),0);
+ assert(await p.evaluate(async us=>(await Promise.all(us.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),urls));
+ assert.equal(await p.evaluate(()=>localStorage.length),0);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
