@@ -168,3 +168,11 @@
 .em-geology-art input{max-width:100%;box-sizing:border-box}
 .em-geology-art [data-em-geology-art-status]{overflow-wrap:anywhere}
 @media(max-width:620px){.em-geology-art-frame{max-height:44vh}}
+
+/* Self-paced geology screening; no animated or automatically started presentation. */
+.em-geology-playback{margin:12px 0;padding:12px;background:#173a51;border:1px solid #b9cfdf80;border-radius:12px}
+.em-geology-playback>strong{font-size:18px;color:#ffe4b1}
+.em-geology-speed{display:flex;flex-wrap:wrap;gap:8px}
+#ef-museum-dialog .em-geology-speed button{min-height:48px;white-space:normal}
+#ef-museum-dialog .em-geology-speed button[aria-pressed="true"],#ef-museum-dialog [data-em-geology-play][aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+.em-geology-playback [data-em-geology-playback-status]{margin-bottom:0}
