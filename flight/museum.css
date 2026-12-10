@@ -156,3 +156,15 @@
 .em-geology .em-actions button{min-height:48px}
 .em-geology .em-credit p{margin:8px 0;overflow-wrap:anywhere}
 @media(max-width:620px){.em-geology-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Formation illustrations are distinct from the present-day documentary photo. */
+.em-geology-art{margin:16px 0;padding:12px;border:1px solid #b9cfdf80;border-radius:12px;background:#0c2235;min-width:0}
+.em-geology-art h4{margin:0 0 8px;font-size:19px;color:#ffe4b1}
+.em-geology-art-frame{display:block;overflow:auto;background:#071826;min-height:90px;max-height:56vh;border-radius:9px;overscroll-behavior:contain}
+.em-geology-art-frame p{padding:12px;margin:0}
+.em-geology-art-frame img{display:block;width:100%;height:auto;max-width:none!important;max-height:none!important}
+.em-geology-art-frame img[hidden]{display:none!important}
+.em-geology-art-frame.is-zoomed img{width:200%}
+.em-geology-art input{max-width:100%;box-sizing:border-box}
+.em-geology-art [data-em-geology-art-status]{overflow-wrap:anywhere}
+@media(max-width:620px){.em-geology-art-frame{max-height:44vh}}
