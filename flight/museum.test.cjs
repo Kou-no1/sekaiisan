@@ -250,3 +250,44 @@ test("complete twelve-image geology draft pack verifies all slots in arbitrary o
  assert.equal(result.accepted.length,12);assert.equal(result.rejected,0);
  for(const key of m.GEOLOGY_KEYS){assert.deepEqual(m.geologyDraftsFor(key).map(e=>e.stage),[0,1,2,3]);for(const [a,b] of m.GEOLOGY_PAIRS){assert(m.geologyComparison(key,a,b).question);assert.equal(m.geologyArtFor(key,a),null);assert.equal(m.geologyArtFor(key,b),null);}}
 });
+
+test("local-only geology installer verifies all twelve before writing, is idempotent and refuses overwrite",()=>{
+ const os=require("node:os"),{createHash}=require("node:crypto"),{install}=require("./install-geology-preview.cjs");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"geology-install-"));
+ try{
+  const root=path.join(dir,"repo"),source=path.join(dir,"source");fs.mkdirSync(root);fs.mkdirSync(source);
+  const destination=path.join(root,".geology-preview");
+  // Synthetic WebP headers exercise size and hash checks; browser tests use actual decoded WebP.
+  const fixtures=m.GEOLOGY_DRAFTS.map((entry,i)=>{const bytes=Buffer.alloc(34);bytes.write("RIFF",0,"ascii");bytes.writeUInt32LE(26,4);bytes.write("WEBPVP8X",8,"ascii");bytes.writeUInt32LE(10,16);bytes.writeUIntLE(entry.width-1,24,3);bytes.writeUIntLE(entry.height-1,27,3);bytes.writeUInt32LE(i,30);return {entry:{...entry,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")},bytes,name:path.basename(entry.src)};});
+  const catalog=fixtures.map(x=>x.entry);
+  for(const f of fixtures)fs.writeFileSync(path.join(source,f.name),f.bytes);
+  fs.writeFileSync(path.join(root,".gitignore"),"# unrelated\n");
+  assert.throws(()=>install(source,root,catalog),/ignore rule/);assert(!fs.existsSync(destination));
+  fs.writeFileSync(path.join(root,".gitignore"),"/.geology-preview/\n/.geology-preview-install-*/\n");
+  const last=fixtures.at(-1);fs.unlinkSync(path.join(source,last.name));
+  assert.throws(()=>install(source,root,catalog));assert(!fs.existsSync(destination));
+  fs.writeFileSync(path.join(source,last.name),Buffer.alloc(last.bytes.length));
+  assert.throws(()=>install(source,root,catalog));assert(!fs.existsSync(destination));
+  fs.writeFileSync(path.join(source,last.name),last.bytes);
+  const result=install(source,root,catalog);assert.equal(result.count,12);assert.equal(result.state,"installed");
+  assert.deepEqual(fs.readdirSync(destination).sort(),fixtures.map(x=>x.name).sort());
+  assert.equal(install(source,root,catalog).state,"already-installed");
+  const bad=Buffer.alloc(last.bytes.length);fs.writeFileSync(path.join(destination,last.name),bad);
+  assert.throws(()=>install(source,root,catalog));assert.deepEqual(fs.readFileSync(path.join(destination,last.name)),bad);
+  assert(!fs.readdirSync(root).some(n=>n.startsWith(".geology-preview-install-")));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test("installed geology loader never requests public hosts and rejects short, oversized or changed responses",async()=>{
+ const {webcrypto,createHash}=require("node:crypto");
+ const fixtures=m.GEOLOGY_DRAFTS.slice(0,4).map(entry=>{const bytes=Buffer.from("fixture:"+entry.src);return {bytes,entry:{...entry,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")}};});
+ const catalog=fixtures.map(x=>x.entry),calls=[];
+ const fetcher=async(url,opts)=>{calls.push(url);assert.equal(opts.cache,"no-store");assert.equal(opts.redirect,"error");const i=fixtures.findIndex(f=>url.endsWith("/"+path.basename(f.entry.src)));const b=fixtures[i].bytes;if(i===0)return new Response(b);if(i===1)return new Response(b.subarray(1));if(i===2)return new Response(Buffer.concat([b,b]));return new Response(Buffer.alloc(b.length));};
+ assert.equal(await m.readInstalledGeologyPack({hostname:"manabitane.jp",protocol:"https:"},fetcher,catalog,webcrypto.subtle),null);assert.equal(calls.length,0);
+ for(const hostname of ["localhost.evil.example","192.168.1.1","0.0.0.0","127.0.0.1.example"])assert.equal(m.localGeologyPreviewAllowed({hostname,protocol:"http:"}),false);
+ assert.equal(m.localGeologyPreviewAllowed({hostname:"localhost",protocol:"file:"}),false);
+ const loc={hostname:"127.0.0.1",protocol:"http:"},result=await m.readInstalledGeologyPack(loc,fetcher,catalog,webcrypto.subtle);
+ assert.equal(calls.length,4);assert.equal(result.accepted.length,1);assert.equal(result.rejected,3);
+ assert.equal(result.accepted[0].manifest.src,catalog[0].src);
+ const controller=new AbortController();controller.abort();assert.equal(await m.readInstalledGeologyPack(loc,fetcher,catalog,webcrypto.subtle,controller.signal),null);assert.equal(calls.length,4);
+});
