@@ -462,6 +462,35 @@ test("district soundscape stays silent until selected, stops on navigation and h
  await scenic.locator('[data-ee="attractions-back"]').click();assert.equal(await p.evaluate(()=>window.__districtAudio[4].closed),1);
  assert.equal(await scenic.isVisible(),false);assert.deepEqual(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("installed park art is explicit, verifies five files, and releases previews on image OFF",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,crypto=require("node:crypto"),slots=require("./entrance.js").PARK_ART_SLOTS,fixtures=new Map(),requests=[];
+ let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");
+ for(const [i,draft] of Object.values(slots).entries()){
+  const encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle=["#254b72","#a9d4f0","#12a5b3","#c56b39","#d1b27d"][i];ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",.8).split(",")[1];},i);
+  const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex"),old='bytes:'+draft.bytes+',sha256:"'+draft.sha256+'"';
+  assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');fixtures.set(draft.name,bytes);
+ }
+ await p.route(/\/flight\/entrance\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ let corrupt=false;
+ await p.route(/\/\.park-art-preview\/[^/?]+\.webp$/,route=>{const name=route.request().url().split("/").pop();requests.push(name);const b=fixtures.get(name);return b?route.fulfill({status:200,contentType:"image/webp",body:corrupt&&name===slots.water.name?Buffer.alloc(b.length):b}):route.fulfill({status:404,body:"missing"});});
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const controls=p.locator(ee+" [data-ee-park-art-controls]"),map=p.locator(ee+" .ee-park-map"),images=map.locator('[data-ee-park-panorama] img,[data-ee-district-art] img');
+ assert.deepEqual(requests,[]);await controls.locator("summary").click();assert.deepEqual(requests,[]);
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ await controls.locator('[data-ee="park-installed-load"]').click();
+ await p.waitForFunction(()=>document.querySelector("[data-ee-park-art-batch-status]")?.textContent.includes("照合済み 5枚／不一致・重複 0枚"));
+ assert.equal(requests.length,5);assert.equal(await images.count(),5);
+ const urls=await images.evaluateAll(ns=>ns.map(n=>n.src));assert.equal(new Set(urls).size,5);
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await images.count(),0);
+ assert(await p.evaluate(async urls=>(await Promise.all(urls.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),urls));
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(requests.length,5);
+ if(!await controls.evaluate(n=>n.open))await controls.locator("summary").click();
+ corrupt=true;await controls.locator('[data-ee="park-installed-load"]').click();
+ await p.waitForFunction(()=>document.querySelector("[data-ee-park-art-batch-status]")?.textContent.includes("照合済み 4枚／不一致・重複 1枚"));
+ assert.equal(await images.count(),4);assert.equal(await map.locator("[data-ee-water-art]").count(),0);
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("batch preview verifies five artworks and transfers only the chosen district into its cinematic gateway",async()=>{const x=await newPage(390,844,{images:true});try{
  const p=x.page,crypto=require("node:crypto"),slots=require("./entrance.js").PARK_ART_SLOTS;
  let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");const files=[];
