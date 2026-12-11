@@ -5,7 +5,7 @@ const {test}=require("node:test"),assert=require("node:assert/strict"),http=requ
 const root=path.resolve(__dirname,".."),types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".png":"image/png",".svg":"image/svg+xml",".ico":"image/x-icon"};
 const vendor=path.join(root,'node_modules','maplibre-gl','dist');
 const maplibreName='maplibre-gl.js';
-const pixel=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xv7sAAAAASUVORK5CYII=","base64");
+const pixel=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMIqFgAAAKEAWkyLad+AAAAAElFTkSuQmCC","base64");
 const cinemaFixture=Buffer.from("GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAMfEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEjTbuMU6uEHFO7a1OsggMJ7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjEuNy4xMDNXQYxMYXZmNjEuNy4xMDNEiYhAn0AAAAAAABZUrmvIrgEAAAAAAAA/14EBc8WIMmni68YE0aCcgQAitZyDdW5kiIEAhoVWX1ZQOYOBASPjg4QJ7yGq4JCwgUC6gSSagQJVsIRVuYEBElTDZ0B/c3OfY8CAZ8iZRaOHRU5DT0RFUkSHjExhdmY2MS43LjEwM3Nz2mPAi2PFiDJp4uvGBNGgZ8ilRaOHRU5DT0RFUkSHmExhdmM2MS4xOS4xMDEgbGlidnB4LXZwOWfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnVBW+eBAKPkgQAAgIJJg0IAA/ACNgA4JBwYQgAAoGgxD0j2TWRgAAB+Qd///3Ng8UYn03Iav//7VELidojkSg6O7O2vWhGwA4H/6lzFetXJT4EDwRAKI+yXHXLK37oyZsXjmyJ9hjHI67t4AKOUgQCnAIYAQJKcAElAAAMgAABUAACjlIEBTQCGAECSnABKwAADIAAAVAAAo5SBAfQAhgBAkpwAScAAAyAAAFQAAKOUgQKbAIYAQJKcAEigAAMgAABUAACjlIEDQQCGAECSnABHgAADIAAAVAAAo5SBA+gAhgBAkpwARuAAAyAAAFQAAKOUgQSPAIYAQJKcAEZAAAMgAABUAACjlIEFNQCGAECSnABFwAADIAAAVAAAo5SBBdwAhgBAkpwARUAAAyAAAFQAAKOUgQaDAIYAwJKcAEEAAAMgAABUAACjlIEHKQCGAECSnABE4AADIAAAVAAAHFO7a5G7j7OBALeK94EB8YIBqPCBAw==","base64");
 let server,browser,origin;
 test.before(async()=>{
@@ -22,6 +22,11 @@ async function newPage(width,height,opts={}){
  return {page,errors,messages,close:()=>context.close()};
 }
 const ee="#ef-entrance-dialog",em="#ef-museum-dialog",ex="#ef-expedition-dialog";
+test("mock photograph PNG is decodable by Chromium",async()=>{const x=await newPage(320,400);try{
+ const data="data:image/png;base64,"+pixel.toString("base64");
+ const size=await x.page.evaluate(async src=>{const img=new Image();img.src=src;await img.decode();return [img.naturalWidth,img.naturalHeight];},data);
+ assert.deepEqual(size,[1,1]);
+ }finally{await x.close();}});
 test("loader adapters work with actual Window timers",async()=>{const x=await newPage(500,400);try{await x.page.goto(origin+"/#himeji");const v=await x.page.evaluate(async()=>{let appended=0;await EarthQuality.libraryLoader(["fixture"],{loaded:()=>appended===1,create:()=>({remove(){}}),append:s=>{appended++;s.onload()},schedule:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),timeout:100});return appended;});assert.equal(v,1);}finally{await x.close();}});
 const visible=async(p,s)=>{await p.locator(s).waitFor({state:"visible",timeout:10000});};
 const wait=async(p,fn)=>p.waitForFunction(fn,null,{timeout:10000});
@@ -1624,7 +1629,7 @@ test("geology park visual entrance prioritizes activities, uses credited photos 
  const entry=p.locator(em+" [data-em-geology-entry]"),cards=entry.locator("[data-em-geology-entry-card]"),tools=p.locator(em+" [data-em-geology-teacher-tools]");
  assert.equal(await cards.count(),3);assert.equal(await cards.locator("img").count(),3);assert.equal(await cards.locator(".em-geology-entry-credit a").count(),6);
  for(const card of await cards.all()){
-  await card.scrollIntoViewIfNeeded();const img=card.locator("img");assert.equal(await img.getAttribute("loading"),"eager");await card.locator(".em-geology-entry-photo[data-photo-ready=true] img").waitFor({state:"visible"});assert.equal(await img.evaluate(n=>getComputedStyle(n).opacity),"1");assert.equal(await card.locator(".em-geology-entry-photo-fallback").isVisible(),false);
+  await card.scrollIntoViewIfNeeded();const img=card.locator("img");assert.equal(await img.getAttribute("loading"),"eager");try{await card.locator(".em-geology-entry-photo[data-photo-ready=true] img").waitFor({state:"visible",timeout:10000});}catch(e){console.log("Geology thumbnail diagnostic:",JSON.stringify(await card.evaluate(n=>({state:n.querySelector(".em-geology-entry-photo")?.dataset.photoReady||null,src:n.querySelector("img")?.currentSrc||null,complete:n.querySelector("img")?.complete??null,naturalWidth:n.querySelector("img")?.naturalWidth??null,fallback:n.querySelector(".em-geology-entry-photo-fallback")?.textContent||null}))),JSON.stringify(x.messages.slice(-15)));throw e;}assert.equal(await img.evaluate(n=>getComputedStyle(n).opacity),"1");assert.equal(await card.locator(".em-geology-entry-photo-fallback").isVisible(),false);
   assert(await img.evaluate(n=>n.naturalWidth>0));assert((await card.locator("button").boundingBox()).height>=48);assert(await card.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
   assert((await card.locator(".em-geology-entry-credit a").last().getAttribute("href")).startsWith("https://commons.wikimedia.org/"));
  }
