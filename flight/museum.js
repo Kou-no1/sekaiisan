@@ -1059,10 +1059,11 @@
     // Formation destinations use the same direct route from the park and between exhibits.
     const geologyDestinations={fuji:{name:"富士山",force:"火山",question:"溶岩が山をつくる"}, "w-75":{name:"グランドキャニオン",force:"流水",question:"川が谷を刻む"}, "w-308":{name:"ヨセミテ",force:"氷河",question:"氷が谷を広げる"}};
     function openGeologyTheater(siteKey){
-      if(!active||!byKey.has(siteKey)||!geologyFor(siteKey))return;
-      choose(siteKey,"geology");const toggle=$("[data-em-geology-theater-toggle]");
-      if(toggle&&toggle.getAttribute("aria-pressed")!=="true")toggle.click();
-      toggle?.scrollIntoView({block:"center",behavior:"instant"});toggle?.focus({preventScroll:true});
+      if(!byKey.has(siteKey)||!geologyFor(siteKey))return false;
+      if(active)choose(siteKey,"geology");else if(!open(siteKey,"geology"))return false;
+      const toggle=$("[data-em-geology-theater-toggle]");if(!toggle)return false;
+      if(toggle.getAttribute("aria-pressed")!=="true")toggle.click();
+      toggle.scrollIntoView({block:"center",behavior:"instant"});toggle.focus({preventScroll:true});return true;
     }
     function geologyNextDestinations(current){
       const nav=el("nav","em-geology-destinations");nav.dataset.emGeologyDestinations="";nav.setAttribute("aria-label","ほかの地形形成シアターへ");
@@ -1670,7 +1671,7 @@
     $('[data-em="filter"][data-key="film"]').hidden=!Object.keys(films).length;
     $('[data-em="park"]').hidden=typeof api.park!=="function";
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
-    return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts,albumRecords};
+    return {open,close,openFormation:openGeologyTheater,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts,albumRecords};
   }
   return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_PARK_DRAFT,GEOLOGY_THEATER_DRAFT,GEOLOGY_CROSS_DRAFT,GEOLOGY_LAB_DRAFT,GEOLOGY_CONCEPT_DRAFTS,planGeologyConceptFiles,readInstalledGeologyConceptPack,verifyGeologyParkDraft,verifyGeologyTheaterDraft,verifyGeologyCrossDraft,verifyGeologyLabDraft,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,GEOLOGY_CROSS,geologyCross,GEOLOGY_MODEL_STEPS,GEOLOGY_MODELS,geologyModel,geologyModelProfile,geologyChapter,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);

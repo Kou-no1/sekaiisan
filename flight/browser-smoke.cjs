@@ -945,6 +945,22 @@ test("park zones organize all attractions and allow returning from museum and mi
  await p.locator(ee+' [data-key="atlas"]').click();await visible(p,em+"[open]");await p.locator(em+' [data-em="park"]').click();await visible(p,ee+"[open]");assert.equal(await p.locator(em).isVisible(),false);
  await p.locator(ee+' [data-ee="zone"][data-zone="explore"]').click();await p.locator(ee+' [data-ee-zone="explore"] [data-key="expedition"]').click();await visible(p,ex+"[open]");await p.locator(ex+' [data-ex="park"]').click();await visible(p,ee+"[open]");assert.equal(await p.locator(ex).isVisible(),false);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+test("completed scenic flight opens matching formation theater and skipped sites earn no suggestions",async()=>{const x=await newPage(1000,820,{map:true,images:true,motion:true});try{
+ const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.clock.install();await p.locator(ee+' [data-key="cinema"]').click();
+ const root=p.locator("#ef-root"),arrive=root.locator('[data-ef="arrive-view"]'),step=root.locator("[data-ef-step]");
+ await arrive.click();assert.equal(await root.getAttribute("data-theater-phase"),"view");
+ await p.clock.fastForward(41000);assert.equal(await step.textContent(),"2 / 3");
+ await root.locator('[data-ef="next"]').click();await root.locator('[data-ef="next"]').click();await visible(p,'#ef-root [data-ef-view="done"]');
+ const choices=root.locator('[data-ef="park-next"][data-ef-key^="geology:"]');
+ assert.deepEqual(await choices.evaluateAll(ns=>ns.map(n=>n.dataset.efKey)),["geology:fuji"]);
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));assert.deepEqual(await p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem("sekaiisan-earth-flight-v1")).visits)),["fuji"]);
+ await choices.click();await visible(p,em+"[open]");
+ const g=p.locator(em+" [data-em-geology]"),toggle=g.locator("[data-em-geology-theater-toggle]");
+ assert.equal(await toggle.getAttribute("aria-pressed"),"true");assert.equal(await g.locator("[data-em-geology-chapter-progress]").evaluate(n=>n.value),1);assert(await toggle.evaluate(n=>n===document.activeElement));
+ await p.locator(em+' [data-em="close"]').click();assert(await root.locator('[data-ef-view="done"]').isVisible());
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
 test("story completion can visit mission board and return; park exit confirmation protects temporary notes",async()=>{const x=await newPage(768,900,{map:true,images:true});try{
  const p=x.page;await p.goto(origin);await mapReady(x,"flight");await p.locator(ee+' [data-key="flight"]').first().click();await p.locator('#ef-root [data-ef="story-route"][data-ef-key="nature-water"]').click();
  for(let i=0;i<3;i++)await p.locator('#ef-root [data-ef="next"]').click();

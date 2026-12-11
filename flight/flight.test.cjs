@@ -69,3 +69,12 @@ test("all twelve documentary scenes have distinct named attractions and bounded 
  assert.equal(flight.cameraProfile(null),null);assert.equal(flight.attractionFor({key:"constructor"}),null);assert.equal(flight.attractionFor({key:"unknown"}),null);
  for(const [key,style] of [["w-120","ridge"],["w-252","axial"],["w-438","ridge"],["w-668","axial"],["w-75","canyon"],["w-154","reef"]])assert.equal(flight.cameraProfile({key}).style,style);
 });
+
+test("completed flight destinations link to matching formation theaters, never to skipped or duplicated sites",()=>{
+ const m=require("./museum.js"),ss=[{key:"fuji",name:"富士山"},{key:"w-303",name:"イグアス"},{key:"w-308",name:"ヨセミテ"},{key:"fuji",name:"富士山"}];
+ const choices=visited=>flight.parkNextChoices(ss,new Set(visited),{}, {}, {},m.GEOLOGY_KEYS);
+ assert.deepEqual(choices([]).map(a=>a.id),["missions"]);
+ assert.deepEqual(choices(["w-303","w-308"]).map(a=>a.id),["geology:w-308","missions"]);
+ assert.deepEqual(choices(["fuji","w-308"]).map(a=>a.id),["geology:fuji","geology:w-308","missions"]);
+ assert(choices(["fuji"])[0].description.includes("富士山"));
+});

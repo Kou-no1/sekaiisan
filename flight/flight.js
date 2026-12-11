@@ -549,8 +549,14 @@
     const stage=phase==="depart"?0:phase==="cross"?1:phase==="approach"?2:3;
     return {stage,label,title:phase==="depart"?(index===0?"世界への旅が始まる":"次の景色へ出発"):phase==="cross"?"地球を横断中":phase==="approach"?name+"に近づいています":name+"に到着",caption:(index+1)+" / "+count+" · "+label};
   }
-  function parkNextChoices(stops,visited,scenes,time,films){
+  function parkNextChoices(stops,visited,scenes,time,films,geologyKeys=[]){
     const observed=stops.filter(s=>visited.has(s.key)),out=[];
+    // Only offer formation theaters for sites actually observed during this trip.
+    const geology=new Set(geologyKeys);
+    for(const s of observed.filter(s=>geology.has(s.key))){
+      if(out.some(a=>a.key===s.key))continue;
+      out.push({id:"geology:"+s.key,kind:"geology",key:s.key,title:"地形形成シアター",description:s.name+"はどうできた？ 4つの場面で大地の変化を探ろう"});
+    }
     const history=observed.find(s=>Object.hasOwn(time||{},s.key)),film=observed.find(s=>Object.hasOwn(films||{},s.key));
     if(history)out.push({id:"history:"+history.key,kind:"history",key:history.key,title:"時代をくらべる",description:history.name+"の現在・昔の記録・建造時代を調べる"});
     if(film)out.push({id:"film:"+film.key,kind:"film",key:film.key,title:"実写をもう一度観察",description:film.name+"の映像を自分のペースで見る"});
@@ -654,7 +660,7 @@
       if((notes||inTrip)&&!window.confirm(notes?"入口へ戻ると、この画面の探検メモは消えます。必要なら先に書き出してください。保存済みの記録は残ります。戻りますか？":"入口へ戻ると、途中の飛行を終了します。保存済みの記録は残ります。戻りますか？"))return false;
       close();return entrance.open();
     }
-    function openExhibit(key=null,tab="now"){if(!museum)return;if(mode==="flying"&&!paused)pause();releasePilot();museum.open(key,tab);}
+    function openExhibit(key=null,tab="now"){if(!museum)return;if(mode==="flying"&&!paused)pause();releasePilot();if(tab==="geology-theater")museum.openFormation(key);else museum.open(key,tab);}
 
     function openExpedition(origin=""){
       if(!expedition)return;
@@ -1212,7 +1218,7 @@
       try{const url=URL.createObjectURL(new Blob([report],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="earth-story-report.txt";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("[data-ef-story-status]").textContent="記録の書き出しを開始しました。";}
       catch(e){$("[data-ef-story-status]").textContent="記録を書き出せませんでした。メモをコピーして保存してね。";}
     }
-    function nextParkChoices(){return parkNextChoices(stops,visitedThisTrip,SCENES,TIME,cinemaLib?.FILMS||{}).filter(a=>a.kind==="missions"?!!expedition:!!museum);}
+    function nextParkChoices(){return parkNextChoices(stops,visitedThisTrip,SCENES,TIME,cinemaLib?.FILMS||{},window.EarthMuseum?.GEOLOGY_KEYS||[]).filter(a=>a.kind==="missions"?!!expedition:!!museum);}
     function renderNextPark(){
       const out=$("[data-ef-next-park]");out.replaceChildren();const choices=nextParkChoices();out.hidden=!choices.length;
       if(!choices.length)return;
@@ -1224,6 +1230,7 @@
       if(mode!=="done")return;
       const a=nextParkChoices().find(x=>x.id===id);if(!a)return;
       if(a.kind==="missions")openExpedition();
+      else if(a.kind==="geology")openExhibit(a.key,"geology-theater");
       else if(a.kind==="atlas")openExhibit(null,"atlas");
       else if(a.kind==="history")openExhibit(a.key,"compare");
       else if(a.kind==="film")openExhibit(a.key,"film");
