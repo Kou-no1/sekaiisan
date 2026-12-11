@@ -1256,3 +1256,21 @@ test("cross exhibition concept art is independent of comparison pairs and remove
  await area.locator("[data-em-geology-cross-art-clear]").click();assert.equal(await cross.locator("img").count(),0);assert(await p.evaluate(u=>fetch(u).then(()=>false,()=>true),url));
  await input.setInputFiles({name:e.src,mimeType:"image/webp",buffer:bytes});await frame.waitFor({state:"visible"});const url2=await frame.locator("img").getAttribute("src");await p.locator(em+' [data-em="photo"]').click();assert.equal(await area.count(),0);assert(await p.evaluate(u=>fetch(u).then(()=>false,()=>true),url2));assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+
+test("all four geology concept previews coexist, lab interaction preserves its art, and exit releases every URL",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,m=require("./museum.js"),crypto=require("node:crypto"),drafts=[m.GEOLOGY_PARK_DRAFT,m.GEOLOGY_THEATER_DRAFT,m.GEOLOGY_CROSS_DRAFT,m.GEOLOGY_LAB_DRAFT],slots=["entry","theater","cross","lab"];let source=fs.readFileSync(path.join(root,"flight/museum.js"),"utf8");const files=[];
+ for(const [i,e] of drafts.entries()){
+   const encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle=["#235d75","#c68b50","#a45d43","#74906b"][i];ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",0.8).split(",")[1];},i);const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex"),old='bytes:'+e.bytes+',sha256:"'+e.sha256+'"';assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');files.push({name:e.src,mimeType:"image/webp",buffer:bytes});
+ }
+ await p.route(/\/flight\/museum\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ const areas=slots.map(slot=>p.locator(em+' [data-em-geology-'+slot+'-art]'));const inputs=areas.map((area,i)=>area.locator('[data-em-geology-'+slots[i]+'-art-file]'));
+ for(const area of areas){assert.equal(await area.locator("img").count(),0);await area.locator("summary").click();assert((await area.locator("button").boundingBox()).height>=48);}
+ await inputs[3].setInputFiles(files[2]);await p.waitForFunction(()=>document.querySelector("[data-em-geology-lab-art-status]")?.textContent.includes("照合不一致"));assert.equal(await areas[3].locator("img").count(),0);
+ for(const [i,area] of areas.entries()){await inputs[i].setInputFiles(files[i]);await area.locator("figure").waitFor({state:"visible"});assert((await area.locator("figcaption").textContent()).includes("架空"));}
+ const urls=await Promise.all(areas.map(area=>area.locator("img").getAttribute("src")));assert.equal(new Set(urls).size,4);assert(urls.every(u=>u.startsWith("blob:")));
+ const lab=p.locator(em+" [data-em-geology-model]");await lab.locator("[data-em-geology-model-toggle]").click();await lab.locator('[data-em-geology-model-mode="glacier"]').click();await lab.locator('[data-em-geology-model-action="advance"]').click();assert.equal(await areas[3].locator("img").getAttribute("src"),urls[3]);assert.equal(await lab.locator("canvas").count(),1);
+ await areas[3].locator("[data-em-geology-lab-art-clear]").click();assert.equal(await areas[3].locator("img").count(),0);assert(await p.evaluate(u=>fetch(u).then(()=>false,()=>true),urls[3]));for(let i=0;i<3;i++)assert.equal(await areas[i].locator("img").getAttribute("src"),urls[i]);
+ await inputs[3].setInputFiles(files[3]);await areas[3].locator("figure").waitFor({state:"visible"});urls[3]=await areas[3].locator("img").getAttribute("src");await p.locator(em+' [data-em="photo"]').click();for(const area of areas)assert.equal(await area.count(),0);assert(await p.evaluate(async us=>(await Promise.all(us.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),urls));assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
