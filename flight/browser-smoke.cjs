@@ -253,6 +253,34 @@ test("park map reflects existing passport and museum stamps without duplicating 
 
 
 
+
+test("travel album shows existing discovery dates, hides private notes and exports only a summary",async()=>{const x=await newPage(320,760,{images:true});try{
+ const p=x.page;
+ await p.addInitScript(()=>{
+   localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:"2026-12-01T00:00:00Z"},"w-303":{date:"2026-12-02T00:00:00Z"}},completed:{}}));
+   localStorage.setItem("sekaiisan-museum-v1",JSON.stringify({fuji:{observed:"2026-12-04T00:00:00Z",note:"PRIVATE_ALBUM_NOTE",favorite:true},himeji:{observed:"2026-12-03T00:00:00Z"},"w-75":{note:"UNVISITED_NOTE"}}));
+ });
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="collection-open"]').click();
+ const panel=p.locator(ee+" [data-ee-collection]"),album=panel.locator("[data-ee-album]"),toggle=panel.locator('[data-ee="album-toggle"]'),notes=album.locator('[data-ee="album-notes"]'),cards=album.locator("[data-album-key]");
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ assert.equal(await album.isVisible(),false);await toggle.click();
+ assert(await album.isVisible());assert.equal(await cards.count(),3);
+ assert.deepEqual(await cards.evaluateAll(ns=>ns.map(n=>n.dataset.albumKey)),["fuji","himeji","w-303"]);
+ assert.equal(await panel.locator("[data-collection-key]").count(),0);
+ assert.equal(await album.locator("img").count(),3);assert(await album.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-album-title");
+ assert(!(await album.textContent()).includes("PRIVATE_ALBUM_NOTE"));assert(!(await album.textContent()).includes("UNVISITED_NOTE"));
+ await notes.click();assert((await album.textContent()).includes("PRIVATE_ALBUM_NOTE"));assert(!(await album.textContent()).includes("UNVISITED_NOTE"));
+ const pending=p.waitForEvent("download");await album.locator('[data-ee="album-export"]').click();const download=await pending;
+ assert.equal(download.suggestedFilename(),"earth-heritage-travel-album.txt");assert.equal(await download.failure(),null);
+ const report=fs.readFileSync(await download.path(),"utf8");assert(report.includes("2026/12/04"));assert(report.includes("3 / 12"));assert(!report.includes("PRIVATE_ALBUM_NOTE"));assert(!report.includes("UNVISITED_NOTE"));
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await album.locator("img").count(),0);assert.equal(await cards.count(),3);
+ await toggle.click();assert.equal(await album.isVisible(),false);assert.equal(await cards.count(),0);assert.equal(await panel.locator("[data-collection-key]").count(),12);
+ await toggle.click();assert(!(await album.textContent()).includes("PRIVATE_ALBUM_NOTE"));
+ assert.equal(await notes.getAttribute("aria-pressed"),"false");
+ await p.keyboard.press("Escape");assert.equal(await panel.isVisible(),false);assert.equal(await cards.count(),0);
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("collection souvenirs grant record-based certificates and save a local PNG",async()=>{const x=await newPage(320,760,{images:true});try{
  const p=x.page;await p.addInitScript(()=>{
    localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:"2026-12-10T00:00:00Z"},"w-303":{date:"2026-12-10T00:00:00Z"}},completed:{}}));
