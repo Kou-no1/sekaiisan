@@ -32,6 +32,10 @@ jobs:
         env:
           PARK_GUIDE_CAPTURE_DIR: ${{ runner.temp }}/guide-capture-review
         run: node --test --test-name-pattern="guide capture real interface review" flight/browser-smoke.cjs
+      - name: Record real browser operations (review only)
+        env:
+          PARK_GUIDE_RECORD_DIR: ${{ runner.temp }}/guide-capture-review
+        run: node --test --test-name-pattern="guide operation recording in an isolated browser" flight/browser-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: guide-capture-review
