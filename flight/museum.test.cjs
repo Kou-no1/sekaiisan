@@ -360,3 +360,29 @@ test("geology concept batch plans exact filenames independently of selection ord
  const wrong={name:"fuji-1.webp",type:"image/webp"},duplicate=m.planGeologyConceptFiles([files[0],files[0],files[1],wrong]);assert.deepEqual(duplicate.accepted.map(x=>x.slot),["theater"]);assert.equal(duplicate.rejected.length,3);
  assert.equal(m.planGeologyConceptFiles([{...files[2],type:"image/png"}]).rejected.length,1);assert.equal(m.planGeologyConceptFiles([null]).rejected.length,1);assert.equal(m.planGeologyConceptFiles([...files,wrong]),null);assert.equal(m.planGeologyConceptFiles(null),null);assert.deepEqual(m.planGeologyConceptFiles([]),{accepted:[],rejected:[]});
 });
+
+
+test("installed concept pack uses only four local filenames, bounded streams and exact hashes",async()=>{
+ const {webcrypto,createHash}=require("node:crypto"),fixtures=Object.entries(m.GEOLOGY_CONCEPT_DRAFTS).map(([slot,entry])=>{const bytes=Buffer.from("fixture:"+entry.src);return {slot,entry:{...entry,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")},bytes};}),catalog=Object.fromEntries(fixtures.map(f=>[f.slot,f.entry])),calls=[];
+ const fetcher=async(url,opts)=>{calls.push(url);assert.equal(opts.cache,"no-store");assert.equal(opts.credentials,"same-origin");assert.equal(opts.redirect,"error");const i=fixtures.findIndex(f=>url==="./.geology-concept-preview/"+f.entry.src);assert(i>=0);const b=fixtures[i].bytes;return new Response(i===0?b:i===1?b.subarray(1):i===2?Buffer.concat([b,b]):Buffer.alloc(b.length));};
+ assert.equal(await m.readInstalledGeologyConceptPack({hostname:"manabitane.jp",protocol:"https:"},fetcher,catalog,webcrypto.subtle),null);assert.equal(calls.length,0);
+ const location={hostname:"127.0.0.1",protocol:"http:"},result=await m.readInstalledGeologyConceptPack(location,fetcher,catalog,webcrypto.subtle);assert.equal(calls.length,4);assert.deepEqual(result.accepted.map(f=>f.slot),["entry"]);assert.equal(result.rejected,3);assert.equal(result.accepted[0].file.name,fixtures[0].entry.src);
+ const c=new AbortController();c.abort();assert.equal(await m.readInstalledGeologyConceptPack(location,fetcher,catalog,webcrypto.subtle,c.signal),null);assert.equal(calls.length,4);
+ const all=await m.readInstalledGeologyConceptPack(location,async url=>new Response(fixtures.find(f=>url.endsWith("/"+f.entry.src)).bytes),catalog,webcrypto.subtle);assert.equal(all.accepted.length,4);assert.equal(all.rejected,0);
+});
+
+test("concept installer checks all four before writing, refuses overwrite and remains separate from formation artwork",()=>{
+ const os=require("node:os"),{createHash}=require("node:crypto"),{install}=require("./install-geology-concept-preview.cjs");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"geology-concept-install-"));
+ try{
+ const root=path.join(dir,"repo"),source=path.join(dir,"source");fs.mkdirSync(root);fs.mkdirSync(source);const dest=path.join(root,".geology-concept-preview"),formation=path.join(root,".geology-preview");fs.mkdirSync(formation);fs.writeFileSync(path.join(formation,"keep.txt"),"keep");
+ const fixtures=Object.entries(m.GEOLOGY_CONCEPT_DRAFTS).map(([slot,e],i)=>{const bytes=Buffer.alloc(34);bytes.write("RIFF",0,"ascii");bytes.writeUInt32LE(26,4);bytes.write("WEBPVP8X",8,"ascii");bytes.writeUInt32LE(10,16);bytes.writeUIntLE(e.width-1,24,3);bytes.writeUIntLE(e.height-1,27,3);bytes.writeUInt32LE(i,30);return {slot,entry:{...e,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")},bytes};});
+ const catalog=Object.fromEntries(fixtures.map(f=>[f.slot,f.entry]));for(const f of fixtures)fs.writeFileSync(path.join(source,f.entry.src),f.bytes);
+ fs.writeFileSync(path.join(root,".gitignore"),"/.geology-preview/\n");assert.throws(()=>install(source,root,catalog),/ignore rule/);assert(!fs.existsSync(dest));
+ fs.appendFileSync(path.join(root,".gitignore"),"/.geology-concept-preview/\n/.geology-concept-preview-install-*/\n");
+ const last=fixtures.at(-1);fs.unlinkSync(path.join(source,last.entry.src));assert.throws(()=>install(source,root,catalog));assert(!fs.existsSync(dest));
+ fs.writeFileSync(path.join(source,last.entry.src),Buffer.alloc(last.bytes.length));assert.throws(()=>install(source,root,catalog));assert(!fs.existsSync(dest));
+ fs.writeFileSync(path.join(source,last.entry.src),last.bytes);assert.equal(install(source,root,catalog).state,"installed");assert.equal(install(source,root,catalog).state,"already-installed");assert.deepEqual(fs.readdirSync(dest).sort(),fixtures.map(f=>f.entry.src).sort());assert.equal(fs.readFileSync(path.join(formation,"keep.txt"),"utf8"),"keep");
+ const bad=Buffer.alloc(last.bytes.length);fs.writeFileSync(path.join(dest,last.entry.src),bad);assert.throws(()=>install(source,root,catalog));assert.deepEqual(fs.readFileSync(path.join(dest,last.entry.src)),bad);assert(!fs.readdirSync(root).some(n=>n.startsWith(".geology-concept-preview-install-")));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

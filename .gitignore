@@ -1,3 +1,7 @@
 # Unreviewed local-only geology artwork; never publish with the application.
 /.geology-preview/
 /.geology-preview-install-*/
+
+# Local-only fictional geology park concept art, separate from formation images.
+/.geology-concept-preview/
+/.geology-concept-preview-install-*/
