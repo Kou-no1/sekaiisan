@@ -224,3 +224,24 @@
 .ee-scenic-gateway figcaption{padding:10px 14px;font-size:12px;line-height:1.6;color:#e8e9e7}
 @media(prefers-reduced-motion:no-preference){.ee-scenic-gateway-content{animation:ee-gateway-reveal .65s ease-out both}@keyframes ee-gateway-reveal{from{opacity:.25;transform:translateY(6px)}to{opacity:1;transform:none}}}
 @media(max-width:480px){.ee-scenic-gateway{border-radius:12px}.ee-scenic-gateway-view{display:block}.ee-scenic-gateway-view img{max-height:none}.ee-scenic-gateway-content{background:#122c40;padding:12px}.ee-scenic-gateway figcaption{padding:8px;font-size:11px}.ee-park-art-batch{padding:8px}}
+
+/* Area soundscape: short, opt-in synthesized sound; steady lighting and readable controls. */
+.ee-district-atmosphere{--area-light:#d6e6f1;--area-glow:#37546b;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin:14px 0 16px;padding:clamp(14px,2.5vw,24px);border:1px solid var(--area-light);border-radius:16px;background:radial-gradient(ellipse at 100% 0%,var(--area-glow),#10283c 70%);overflow-wrap:anywhere}
+.ee-district-atmosphere[data-theme="mountain"]{--area-light:#b9dcf0;--area-glow:#2b526c}
+.ee-district-atmosphere[data-theme="water"]{--area-light:#a7e0d8;--area-glow:#205c65}
+.ee-district-atmosphere[data-theme="canyon"]{--area-light:#f2bc9b;--area-glow:#694336}
+.ee-district-atmosphere[data-theme="stone"]{--area-light:#f0d2a5;--area-glow:#5d4b3c}
+.ee-district-atmosphere-copy h2{margin:5px 0;font-size:clamp(20px,2.7vw,28px);color:var(--area-light)}
+.ee-district-atmosphere-copy p{margin:5px 0;line-height:1.6}
+.ee-district-atmosphere-copy .ee-kicker{color:var(--area-light)}
+.ee-atmosphere-controls{display:grid;gap:5px;min-width:0;max-width:240px}
+#ef-entrance-dialog [data-ee="district-sound"]{width:100%;min-height:48px;background:var(--area-light);color:#122b3d;border:1px solid #fff;font-weight:800;white-space:normal;overflow-wrap:anywhere}
+#ef-entrance-dialog [data-ee="district-sound"][aria-pressed="true"]{background:#253d51;color:#fff}
+.ee-atmosphere-controls .ee-note{margin:0;text-align:center}
+.ee-scenic-gateway[data-theme="mountain"] .ee-scenic-gateway-content{background:linear-gradient(0deg,#102b40f5,#102b40c4 60%,transparent)}
+.ee-scenic-gateway[data-theme="water"] .ee-scenic-gateway-content{background:linear-gradient(0deg,#103b43f5,#103b43c4 60%,transparent)}
+.ee-scenic-gateway[data-theme="canyon"] .ee-scenic-gateway-content{background:linear-gradient(0deg,#482b23f5,#482b23c4 60%,transparent)}
+.ee-scenic-gateway[data-theme="stone"] .ee-scenic-gateway-content{background:linear-gradient(0deg,#3e342af5,#3e342ac4 60%,transparent)}
+@media(max-width:600px){.ee-district-atmosphere{grid-template-columns:1fr;gap:8px}.ee-atmosphere-controls{max-width:none}.ee-atmosphere-controls .ee-note{text-align:left}}
+@media(max-width:480px){.ee-scenic-gateway[data-theme] .ee-scenic-gateway-content{background:#122c40}}
+@media(prefers-reduced-motion:reduce){.ee-scenic-gateway-content,.ee-district-atmosphere{animation:none!important;transition:none!important}}
