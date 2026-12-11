@@ -1640,7 +1640,12 @@ test("geology park visual entrance prioritizes activities, uses credited photos 
   assert((await card.locator(".em-geology-entry-credit a").last().getAttribute("href")).startsWith("https://commons.wikimedia.org/"));
  }
  assert.deepEqual(new Set(requests),expected);assert(responses.every(r=>r.status===200));assert(await entry.evaluate(n=>n.scrollWidth<=n.clientWidth+2));assert(await tools.evaluate(n=>!!(document.querySelector("[data-em-geology-entry]").compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)));
- assert.equal(await entry.locator("button").first().getAttribute("data-em-geology-entry-site"),"fuji");
+ // Local artwork controls can precede the activities in DOM order (inside collapsed details).
+ // Check the first visible activity, and preserve the complete intended activity sequence.
+ assert.equal(await entry.locator("button:visible").first().getAttribute("data-em-geology-entry-site"),"fuji");
+ assert.deepEqual(await entry.locator("[data-em-geology-entry-site],[data-em-geology-entry-route]").evaluateAll(ns=>ns.map(n=>n.dataset.emGeologyEntrySite||n.dataset.emGeologyEntryRoute)),["fuji","w-75","w-308","compare","experiment"]);
+ assert.equal(await entry.locator("[data-em-geology-entry-site]:visible").count(),3);
+ assert.equal(await entry.locator("[data-em-geology-entry-route]:visible").count(),2);
  await p.locator(em+' [data-em="photo"]').click();assert.equal(await cards.locator("img").count(),0);assert.equal(await cards.locator(".em-geology-entry-credit").count(),0);assert.equal(await tools.count(),0);
  await entry.locator('[data-em-geology-entry-route="experiment"]').click();assert.equal(await p.locator(em+" [data-em-geology-model-toggle]").getAttribute("aria-expanded"),"true");assert.equal(await p.locator(em+" [data-em-geology-model-canvas]").count(),0);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}}
