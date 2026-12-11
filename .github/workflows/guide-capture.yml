@@ -7,6 +7,8 @@ on:
       - 'flight/browser-smoke.cjs'
       - 'flight/entrance.js'
       - 'flight/entrance.css'
+      - 'flight/museum.js'
+      - 'flight/museum.css'
       - '.github/workflows/guide-capture.yml'
   workflow_dispatch:
 permissions:
@@ -36,6 +38,10 @@ jobs:
         env:
           PARK_GUIDE_RECORD_DIR: ${{ runner.temp }}/guide-capture-review
         run: node --test --test-name-pattern="guide operation recording in an isolated browser" flight/browser-smoke.cjs
+      - name: Capture actual geology learning screens (external media blocked)
+        env:
+          PARK_GEOLOGY_CAPTURE_DIR: ${{ runner.temp }}/guide-capture-review/geology
+        run: node --test --test-name-pattern="geology capture actual learning screens" flight/browser-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: guide-capture-review

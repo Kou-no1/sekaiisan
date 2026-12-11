@@ -40,3 +40,16 @@ PR #8のCIは151/151・85/85件合格、共有開発へ統合済み。既存の�
 
 ## 12/11 回遊最終調整
 入口写真のhidden/lazyによる読込停止の並行修正を保持（縮小写真3枚のみeager）。各地形から関連実験・比較・入口、比較から関連実験、実験から関連比較・入口への直接導線を実装。現在開いている同じモデルを選び直す場合は操作状態を保持。320px・横向き844px・768pxで画像OFF、フォーカス、保存非変更を検査する回帰を追加。新CI未確認、実際の外部写真取得と実機の評価は別途必要。
+
+## 12/11 実画面レビュー手順
+入口写真の回帰を正常な画像fixtureと既知URLに分離し、既存の並行修正・診断を保持。地形の実画面6場面×3幅をGuide screen reviewに追加。CIは外部写真遮断・原画未読込。実物16枚は公開せず、ローカルで展開して別途撮影する。
+
+Windows PowerShell（リポジトリルート、既存Playwright/MapLibre依存を準備）：
+```powershell
+$env:PARK_GEOLOGY_CAPTURE_DIR = "C:\temp\sekaiisan-geology-ui-review"
+$env:PARK_GEOLOGY_ASSET_DIR = "C:\temp\sekaiisan-geology-16-review-pack-v2"
+node --test --test-name-pattern="geology capture actual learning screens" flight/browser-smoke.cjs
+Remove-Item Env:PARK_GEOLOGY_CAPTURE_DIR
+Remove-Item Env:PARK_GEOLOGY_ASSET_DIR
+```
+展開先に concept-webp/ と formation-webp/ が必要。照合不一致なら撮影前に停止。出力は公開リポジトリ外に置き、manifest.json、review.html、PNGを確認。新規CIと撮影の実行結果は未確認。実物を配置した実機・児童試用・専門監修の代用ではない。
