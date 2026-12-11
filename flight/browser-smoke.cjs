@@ -225,17 +225,41 @@ test("failed museum video restores the credited still photo",async()=>{const x=a
 test("theater starts with departure and preserves stop number when reducing motion midflight",async()=>{const x=await newPage(1000,820,{map:true,images:true,motion:true});try{const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();const root=p.locator("#ef-root");assert.equal(await root.getAttribute("data-theater-phase"),"depart");assert(await p.locator("[data-ef-theater-label]").isVisible());assert((await p.locator("[data-ef-theater-label]").textContent()).includes("離陸"));await root.locator('[data-ef="pause"]').click();assert.equal(await root.locator('[data-ef="pause"]').textContent(),"再開");await root.locator('[data-ef-view="flying"] [data-ef="gentle"]').click();assert.equal(await root.getAttribute("data-theater-phase"),"cross");assert.equal(await p.locator("[data-ef-step]").textContent(),"1 / 3");assert.equal(await root.evaluate(n=>n.classList.contains("ef-theater-active")),false);assert.equal(await p.locator(".ef-theater-sweep").isVisible(),false);await root.locator('[data-ef="pause"]').click();await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.theaterPhase==="view");await root.locator('[data-ef="next"]').click();await root.locator('[data-ef="next"]').click();await root.locator('[data-ef="next"]').click();await visible(p,"[data-ef-theater-result]");assert.equal(await p.locator("[data-ef-theater-progress]").isVisible(),false);assert.deepEqual(x.errors,[]);}finally{await x.close();}});
 
 
+// Arm before launch/resume, then pause at the actual phase mutation in the browser.
+// Do not combine real screenshot/render time with fixed virtual-clock jumps.
+async function pauseAtFlightPhase(p,phase,action){
+ const result=await p.evaluate(({phase,action})=>new Promise((resolve,reject)=>{
+  const root=document.querySelector("#ef-root"),pause=root.querySelector('[data-ef="pause"]');
+  const trigger=action==="launch"?document.querySelector('#ef-entrance-dialog [data-ee="launch"][data-key="cinema"]'):pause;
+  if(!trigger||trigger.disabled||trigger.hidden){reject(Error("Flight action unavailable: "+action));return;}
+  if(action==="resume"&&pause.textContent!=="再開"){reject(Error("Flight was not paused"));return;}
+  let timer;
+  const observer=new MutationObserver(check);
+  function cleanup(){observer.disconnect();clearTimeout(timer);}
+  function check(){
+   if(root.dataset.theaterPhase!==phase)return;
+   try{
+    if(pause.textContent!=="再開")pause.click();
+    if(pause.textContent!=="再開")throw Error("Could not pause at "+phase);
+    cleanup();resolve({phase:root.dataset.theaterPhase,step:root.querySelector("[data-ef-step]").textContent});
+   }catch(e){cleanup();reject(e);}
+  }
+  observer.observe(root,{attributes:true,attributeFilter:["data-theater-phase"]});
+  timer=setTimeout(()=>{cleanup();reject(Error("Phase "+phase+" not reached; current="+root.dataset.theaterPhase));},45000);
+  try{trigger.click();check();}catch(e){cleanup();reject(e);}
+ }),{phase,action});
+ assert.deepEqual(result,{phase,step:"1 / 3"});
+}
 test("flight atmosphere follows four stages, pauses, and disappears with reduced motion or exit",async()=>{const x=await newPage(1000,820,{map:true,motion:true});try{
- const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.clock.install();await p.locator(ee+' [data-key="cinema"]').click();
+ const p=x.page;await p.goto(origin);await mapReady(x,"cinema");
  const root=p.locator("#ef-root"),atmos=root.locator("[data-ef-flight-atmosphere]"),pause=root.locator('[data-ef="pause"]');
  const before=await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1"));
- const phase=async(id,pseudo,name)=>{assert.equal(await root.getAttribute("data-theater-phase"),id);assert(await atmos.isVisible());assert.equal(await atmos.getAttribute("aria-hidden"),"true");assert.equal(await atmos.evaluate((n,pseudo)=>getComputedStyle(n,pseudo).animationName,pseudo),name);};
- await phase("depart","::after","ef-sky-lift");
- await p.clock.fastForward(2500);await phase("cross","::before","ef-near-cloud");
- await pause.click();assert.equal(await atmos.evaluate(n=>getComputedStyle(n,"::before").animationPlayState),"paused");
- await pause.click();await p.clock.fastForward(7100);await phase("approach","::before","ef-cloud-clear");
- await root.locator('[data-ef="arrive-view"]').click();await phase("view","::after","ef-view-glow");
- await pause.click();await root.locator('[data-ef-view="flying"] [data-ef="gentle"]').click();
+ for(const [id,pseudo,name,action] of [["depart","::after","ef-sky-lift","launch"],["cross","::before","ef-near-cloud","resume"],["approach","::before","ef-cloud-clear","resume"],["view","::after","ef-view-glow","resume"]]){
+  await pauseAtFlightPhase(p,id,action);assert.equal(await root.getAttribute("data-theater-phase"),id);assert(await atmos.isVisible());assert.equal(await atmos.getAttribute("aria-hidden"),"true");
+  assert.deepEqual(await atmos.evaluate((n,pseudo)=>{const style=getComputedStyle(n,pseudo);return [style.animationName,style.animationPlayState];},pseudo),[name,"paused"]);
+  assert.equal(await pause.textContent(),"再開");
+ }
+ await root.locator('[data-ef-view="flying"] [data-ef="gentle"]').click();
  assert.equal(await atmos.isVisible(),false);assert.equal(await root.locator("[data-ef-step]").textContent(),"1 / 3");assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1")),before);
  await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.equal(await atmos.isVisible(),false);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
@@ -243,15 +267,26 @@ test("flight atmosphere follows four stages, pauses, and disappears with reduced
 test("flight capture actual theater phases",{skip:!process.env.PARK_FLIGHT_CAPTURE_DIR},async()=>{
  const dir=path.resolve(process.env.PARK_FLIGHT_CAPTURE_DIR),shots=[];fs.mkdirSync(dir,{recursive:true});
  for(const [tag,width,height] of [["phone",390,844],["desktop",1440,900]]){const x=await newPage(width,height,{map:true,motion:true});try{
-  const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.clock.install();await p.locator(ee+' [data-key="cinema"]').click();
+  const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.evaluate(()=>document.fonts.ready);
   const root=p.locator("#ef-root"),step=root.locator("[data-ef-step]");
-  for(const [id,delta] of [["depart",0],["cross",2500],["approach",7000],["view",6700]]){
-   if(delta)await p.clock.fastForward(delta);assert.equal(await root.getAttribute("data-theater-phase"),id);assert.equal(await step.textContent(),"1 / 3");
-   await p.evaluate(()=>document.fonts.ready);const filename=tag+"-"+id+".png";await p.screenshot({path:path.join(dir,filename),animations:"allow",caret:"hide"});shots.push({filename,phase:id,viewport:{width,height}});
+  for(const [id,name,sampleMs,action] of [["depart","ef-sky-lift",500,"launch"],["cross","ef-near-cloud",1650,"resume"],["approach","ef-cloud-clear",650,"resume"],["view","ef-view-glow",450,"resume"]]){
+   await pauseAtFlightPhase(p,id,action);
+   // Sample only the real CSS animation frame. The application stays paused,
+   // so expensive screenshot operations cannot advance to another flight stage.
+   const sampled=await p.evaluate(({name,sampleMs})=>{
+    const layer=document.querySelector("[data-ef-flight-atmosphere]");
+    getComputedStyle(layer,"::before").animationName;getComputedStyle(layer,"::after").animationName;
+    const animation=document.getAnimations().find(a=>a.animationName===name);
+    if(!animation)return false;animation.pause();animation.currentTime=sampleMs;return true;
+   },{name,sampleMs});assert(sampled,"Missing CSS animation "+name);
+   assert.equal(await root.getAttribute("data-theater-phase"),id);assert.equal(await step.textContent(),"1 / 3");
+   const filename=tag+"-"+id+".png";await p.screenshot({path:path.join(dir,filename),animations:"allow",caret:"hide"});
+   assert.equal(await root.getAttribute("data-theater-phase"),id);assert.equal(await step.textContent(),"1 / 3");
+   shots.push({filename,phase:id,viewport:{width,height},atmosphereSampleMs:sampleMs,paused:true});
   }
   assert.deepEqual(x.errors,[]);
  }finally{await x.close();}}
- assert.equal(shots.length,8);fs.writeFileSync(path.join(dir,"manifest.json"),JSON.stringify({kind:"actual development flight UI",media:"local MapLibre; external map tiles, photographs and videos blocked; atmospheric CSS effects only",publicationReady:false,shots},null,2)+"\n");
+ assert.equal(shots.length,8);fs.writeFileSync(path.join(dir,"manifest.json"),JSON.stringify({kind:"actual development flight UI",media:"local MapLibre; external map tiles, photographs and videos blocked; paused at actual phase transitions; CSS animation frames sampled for visual review",publicationReady:false,shots},null,2)+"\n");
 });
 
 test("flight theater arrival jumps only to current scenery and does not award a visit prematurely",async()=>{const x=await newPage(1000,820,{map:true,images:true,motion:true});try{

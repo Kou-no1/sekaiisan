@@ -57,6 +57,7 @@ jobs:
           PARK_FLIGHT_CAPTURE_DIR: ${{ runner.temp }}/guide-capture-review/flight
         run: node --test --test-name-pattern="flight capture actual theater phases" flight/browser-smoke.cjs
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: guide-capture-review
           path: ${{ runner.temp }}/guide-capture-review/
