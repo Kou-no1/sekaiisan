@@ -75,12 +75,13 @@ test("park artwork preview is loopback only and rejects changed or unrelated fil
 });
 
 test("district artwork registry uses distinct filenames and valid draft manifests",()=>{
- assert.deepEqual(Object.keys(e.PARK_DISTRICT_DRAFTS),["mountain","water","canyon"]);
+ assert.deepEqual(Object.keys(e.PARK_DISTRICT_DRAFTS),["mountain","water","canyon","stone"]);
  assert.equal(e.PARK_DISTRICT_DRAFTS.mountain,e.PARK_MOUNTAIN_DRAFT);
  assert.equal(e.PARK_DISTRICT_DRAFTS.water,e.PARK_WATER_DRAFT);
  assert.equal(e.PARK_DISTRICT_DRAFTS.canyon,e.PARK_CANYON_DRAFT);
+ assert.equal(e.PARK_DISTRICT_DRAFTS.stone,e.PARK_STONE_DRAFT);
  const drafts=[e.PARK_ART_DRAFT,...Object.values(e.PARK_DISTRICT_DRAFTS)];
- assert.equal(new Set(drafts.map(d=>d.name)).size,4);
- assert.equal(new Set(drafts.map(d=>d.sha256)).size,4);
+ assert.equal(new Set(drafts.map(d=>d.name)).size,5);
+ assert.equal(new Set(drafts.map(d=>d.sha256)).size,5);
  for(const d of drafts){assert.equal(d.width,1536);assert.equal(d.height,1024);assert.equal(d.status,"draft");assert(d.bytes>0&&d.bytes<=2*1024*1024);assert(/^[a-f0-9]{64}$/.test(d.sha256));}
 });
