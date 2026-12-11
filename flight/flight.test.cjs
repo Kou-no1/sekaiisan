@@ -78,3 +78,36 @@ test("completed flight destinations link to matching formation theaters, never t
  assert.deepEqual(choices(["fuji","w-308"]).map(a=>a.id),["geology:fuji","geology:w-308","missions"]);
  assert(choices(["fuji"])[0].description.includes("富士山"));
 });
+
+// Validate the actual plan consumed by the flight renderer, not a separate demo animation.
+test("all twelve curated theater arrivals use a bounded lead-in and then approach the registered point",()=>{
+ const origin={lat:22,lng:135},styles=new Set();
+ for(const key of Object.keys(flight.ATTRACTIONS)){
+  const site=sites.find(s=>s.key===key);assert(site,key);const profile=flight.cameraProfile(site);styles.add(profile.style);
+  for(const photo of [true,false]){
+   const standard=flight.cameraPlan(site,photo,false,false,1.5,24000),plan=flight.theaterPlan(site,photo,false,false,1.5,24000,origin,true);
+   const [depart,cross,approach,view]=plan;
+   assert.deepEqual(plan.map(p=>p.id),["depart","cross","approach","view"]);
+   assert.equal(plan.reduce((n,p)=>n+p.ms,0),standard.reduce((n,p)=>n+p.ms,0));
+   assert.equal(depart.ms+cross.ms,standard[0].ms);assert.equal(view.ms,24000);
+   assert.deepEqual([approach,view],standard.slice(1));
+   const [x,y]=cross.camera.center,[tx,ty]=standard[0].camera.center,dx=((x-tx+540)%360)-180;
+   assert(Math.hypot(dx,y-ty)>0,key);assert(Math.hypot(dx,y-ty)<=2.4000001,key);
+   assert(Math.abs(x)<=180&&Math.abs(y)<=85&&cross.camera.pitch===0&&cross.camera.bearing===0);
+   assert(cross.camera.zoom<standard[0].camera.zoom&&cross.camera.zoom>=0);
+   assert(dx*profile.dx+(y-ty)*profile.dy<0,"Lead-in must start opposite the observation drift: "+key);
+  }
+ }
+ assert(styles.size>=8);
+});
+test("theater lead-ins respect longitude wrapping, latitude bounds and unchanged fallback modes",()=>{
+ const origin={lat:0,lng:0};
+ for(const site of [{key:"w-303",lat:-89,lng:-179.9,type:"n",zoom:10},{key:"w-274",lat:89,lng:179.9,type:"c",zoom:13}]){
+  const plan=flight.theaterPlan(site,true,false,false,1.5,14000,origin,true);const [x,y]=plan[1].camera.center;
+  assert(Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x)<=180&&Math.abs(y)<=85);
+  for(const [night,gentle] of [[true,false],[false,true]])assert.deepEqual(flight.theaterPlan(site,true,night,gentle,1.5,14000,origin,true),flight.cameraPlan(site,true,night,gentle,1.5,14000));
+  assert.deepEqual(flight.theaterPlan(site,true,false,false,1.5,14000,origin,false),flight.cameraPlan(site,true,false,false,1.5,14000));
+ }
+ const unknown={key:"unknown",lat:35,lng:138,type:"n"};const standard=flight.cameraPlan(unknown,true,false,false,1.5,14000),plan=flight.theaterPlan(unknown,true,false,false,1.5,14000,origin,true);
+ assert.deepEqual(plan[1].camera,standard[0].camera);assert.deepEqual(plan.slice(2),standard.slice(1));
+});

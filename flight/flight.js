@@ -528,13 +528,27 @@
       {id:"view",ms:Math.max(14000,Math.min(40000,Number(viewMs)||14000)),camera:{center:end,zoom:endZoom,pitch,bearing:gentle||night?0:profile?.to??15},method:"easeTo"}
     ];
   }
+  // Curated arrival framing: a short, bounded lead-in around the registered map point.
+  // It is a visual composition, not a surveyed route or a reconstructed aerial view.
+  const THEATER_LEAD_STRENGTH=Object.freeze({rise:.14,sweep:.20,orbit:.12,reveal:.18,ridge:.16,axial:.12,canyon:.20,reef:.18});
+  function theaterLeadIn(site,camera){
+    const profile=cameraProfile(site);
+    if(!profile||!validSite(site))return camera;
+    const strength=THEATER_LEAD_STRENGTH[profile.style]||.14;
+    const span=clamp(360/Math.pow(2,camera.zoom)*strength,.12,2.4);
+    const length=Math.hypot(profile.dx,profile.dy);
+    if(!Number.isFinite(span)||!length)return camera;
+    const [lng,lat]=camera.center;
+    const leadLng=lng-span*profile.dx/length;
+    return {...camera,center:[((leadLng+540)%360+360)%360-180,clamp(lat-span*profile.dy/length,-85,85)],zoom:Math.max(0,camera.zoom-.25)};
+  }
   // Theater stages remain an illustrative map transition, never a real flight path.
   function theaterPlan(site,photo,night,gentle,globeZoom,viewMs,origin,enabled=false){
     const plan=cameraPlan(site,photo,night,gentle,globeZoom,viewMs);
     if(!enabled||gentle||night||!origin||!Number.isFinite(origin.lat)||!Number.isFinite(origin.lng))return plan;
     const c=[((origin.lng+540)%360+360)%360-180,clamp(origin.lat,-85,85)];
     const z=Number.isFinite(globeZoom)?clamp(globeZoom,0,5.1):1.5;
-    return [{id:"depart",ms:2200,camera:{center:c,zoom:z,pitch:0,bearing:0},method:"easeTo"},{...plan[0],ms:plan[0].ms-2200},...plan.slice(1)];
+    return [{id:"depart",ms:2200,camera:{center:c,zoom:z,pitch:0,bearing:0},method:"easeTo"},{...plan[0],ms:plan[0].ms-2200,camera:theaterLeadIn(site,plan[0].camera)},...plan.slice(1)];
   }
   function phaseForMode(plan,oldId){
     const index=plan.findIndex(p=>p.id===oldId);
