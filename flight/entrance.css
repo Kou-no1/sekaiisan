@@ -272,3 +272,42 @@
 #ef-entrance-dialog [data-ee="story-next"]{min-height:48px;background:var(--story-accent);border-color:var(--story-accent);color:#142b3d;font-weight:800;overflow-wrap:anywhere}
 @media(max-width:760px){.ee-story-chapters{grid-template-columns:repeat(2,minmax(0,1fr))}#ef-entrance-dialog .ee-story-chapter{min-height:140px}}
 @media(max-width:360px){.ee-story-chapters{gap:6px}#ef-entrance-dialog .ee-story-chapter{padding:8px}.ee-park-story{padding:9px}}
+
+/* Visual heritage collection — independently readable without the globe. */
+#ef-entrance-dialog .ee-collection-entry{display:grid;width:100%;gap:4px;min-height:76px;margin:14px 0;padding:14px 16px;background:#263e4d;border-color:#e9d3a5;color:#fff;text-align:left;overflow-wrap:anywhere}
+.ee-collection-entry strong{font-size:clamp(17px,2.6vw,24px);color:#f4ddb0}
+.ee-collection-entry>span:last-child{font-size:13px}
+.ee-collection{max-width:1120px;margin:auto;padding:clamp(14px,4vw,36px)}
+.ee-collection>.ee-kicker{margin-top:18px}
+.ee-collection h1{font-size:clamp(29px,5vw,46px);margin:7px 0 12px;line-height:1.3;overflow-wrap:anywhere}
+.ee-collection-summary{display:grid;gap:9px;border:1px solid #e1c58d;border-radius:16px;padding:clamp(12px,2vw,20px);background:#1b3548}
+.ee-collection-summary strong{color:#f1d8a4;font-size:clamp(22px,4vw,32px);font-variant-numeric:tabular-nums}
+.ee-collection-summary progress{width:100%;height:10px;accent-color:#e4c887}
+.ee-collection-summary p{margin:0}
+.ee-collection-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+#ef-entrance-dialog .ee-collection-filter{min-height:48px;padding:8px 4px;overflow-wrap:anywhere}
+#ef-entrance-dialog .ee-collection-filter[aria-pressed="true"]{background:#f2d7a0;color:#12283b;border-color:#fff}
+.ee-collection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0 20px}
+.ee-collection-card{--collection-accent:#e9d3a5;display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid #738fa3;border-radius:15px;background:#122c41}
+.ee-collection-card[data-theme="mountain"]{--collection-accent:#b9dcf0}
+.ee-collection-card[data-theme="water"]{--collection-accent:#a7e0d8}
+.ee-collection-card[data-theme="canyon"]{--collection-accent:#f2bc9b}
+.ee-collection-card[data-theme="stone"]{--collection-accent:#f0d2a5}
+.ee-collection-card[data-discovered="true"]{border:2px solid var(--collection-accent)}
+.ee-collection-photo{aspect-ratio:16/9;display:grid;place-items:center;background:radial-gradient(ellipse at top,#355972,#142d42);color:var(--collection-accent);overflow:hidden;text-align:center}
+.ee-collection-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.ee-collection-photo span{padding:12px;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.ee-collection-card-body{display:flex;flex-direction:column;flex:1;gap:8px;min-width:0;padding:13px;overflow-wrap:anywhere}
+.ee-collection-card-body h2{font-size:clamp(18px,2vw,23px);line-height:1.4;margin:0}
+.ee-collection-card-body p{margin:0}
+.ee-collection-country{font-size:12px;color:#d1e0ec}
+.ee-collection-discovered{color:var(--collection-accent);font-weight:800;font-size:14px}
+.ee-collection-stamps{display:flex;gap:6px;flex-wrap:wrap}
+.ee-collection-stamp{display:inline-block;border:1px solid #8ea6b76b;border-radius:6px;padding:5px 7px;font-size:11px;color:#e2edf5}
+.ee-collection-stamp[data-earned="true"]{border:1px solid var(--collection-accent);background:#223e50;color:var(--collection-accent);font-weight:800}
+.ee-collection-actions{display:grid;gap:6px;margin-top:auto;padding-top:7px}
+#ef-entrance-dialog .ee-collection-actions button{min-height:48px;padding:8px;width:100%;overflow-wrap:anywhere}
+#ef-entrance-dialog [data-ee="collection-ride"]:not(:disabled){background:#e9d3a5;color:#12283b;border-color:#fff0ca}
+.ee-collection-card .ee-card-credit{padding:0;font-size:10px}
+@media(max-width:760px){.ee-collection-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
+@media(max-width:480px){.ee-collection-grid{grid-template-columns:1fr}.ee-collection-card-body{padding:11px}.ee-collection-card-body h2{font-size:22px}.ee-collection-filters{gap:5px}}
