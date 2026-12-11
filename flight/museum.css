@@ -338,7 +338,8 @@
 .em-geology-entry-card{min-width:0;display:flex;flex-direction:column;gap:5px}
 #ef-museum-dialog .em-geology-entry-card .em-geology-entry-site{width:100%;flex:1 0 auto;padding:0;overflow:hidden;gap:0;background:#15374b}
 .em-geology-entry-photo{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:16/10;overflow:hidden;background:#0b2537;border-bottom:1px solid #bdd9e05c;color:#d4e7f1}
-.em-geology-entry-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.em-geology-entry-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.em-geology-entry-photo[data-photo-ready="true"] img{opacity:1}
 .em-geology-entry-photo-fallback{padding:8px;text-align:center;font-size:12px!important}
 .em-geology-entry-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0;padding:13px;flex:1}
 .em-geology-entry-copy strong{line-height:1.35}
