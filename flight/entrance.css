@@ -385,3 +385,7 @@
 .ee-gateway-quality{padding:0 14px 12px;margin:0;color:#e7dfcf;overflow-wrap:anywhere}
 .ee-park-art-batch [data-ee="park-compact-load"]{background:#ecd5a7;color:#17384b;border-color:#fff2ce;min-height:48px}
 .ee-park-art-batch [data-ee="park-installed-load"]{min-height:48px}
+
+/* The help guide opens separately so the current park and its records are not reset. */
+.ee-guide-link{display:inline-flex;align-items:center;min-height:48px;padding:10px 14px;margin:0 0 8px;border:1px solid #b7cddd;border-radius:12px;color:#edf6fc;background:#143045e8;text-decoration:none;font-size:14px;font-weight:700;overflow-wrap:anywhere;max-width:100%}
+.ee-guide-link:hover{border-color:#f2d7a0;background:#23465d}
