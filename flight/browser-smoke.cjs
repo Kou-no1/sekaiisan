@@ -1240,3 +1240,19 @@ test("geology entrance and theater concept previews coexist and release independ
  await theater.locator("[data-em-geology-theater-art-clear]").click();assert.equal(await theater.locator("figure").isVisible(),false);assert.equal(await area.locator("figure").isVisible(),true);assert(await p.evaluate(u=>fetch(u).then(()=>false,()=>true),u2));assert(await p.evaluate(u=>fetch(u).then(r=>r.ok,()=>false),u1));
  await theaterFile.setInputFiles(files[1]);await theater.locator("figure").waitFor({state:"visible"});const u3=await theater.locator("img").getAttribute("src");await p.locator(em+' [data-em="photo"]').click();assert.equal(await area.count(),0);assert.equal(await theater.count(),0);assert(await p.evaluate(async urls=>(await Promise.all(urls.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),[u1,u3]));assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+
+test("cross exhibition concept art is independent of comparison pairs and removed when images are off",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,m=require("./museum.js"),crypto=require("node:crypto"),e=m.GEOLOGY_CROSS_DRAFT;
+ const encoded=await p.evaluate(()=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle="#a45d43";ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",0.8).split(",")[1];});const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex");
+ let source=fs.readFileSync(path.join(root,"flight/museum.js"),"utf8"),old='bytes:'+e.bytes+',sha256:"'+e.sha256+'"';assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');
+ await p.route(/\/flight\/museum\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ const cross=p.locator(em+" [data-em-geology-cross]"),area=cross.locator("[data-em-geology-cross-art]"),input=area.locator("[data-em-geology-cross-art-file]"),frame=area.locator("figure"),toggle=cross.locator("[data-em-geology-cross-toggle]");
+ assert.equal(await cross.locator("img").count(),0);await area.locator("summary").click();assert((await area.locator("button").boundingBox()).height>=48);
+ await input.setInputFiles({name:e.src,mimeType:"image/webp",buffer:Buffer.alloc(bytes.length)});await p.waitForFunction(()=>document.querySelector("[data-em-geology-cross-art-status]")?.textContent.includes("照合不一致"));assert.equal(await frame.isVisible(),false);
+ await input.setInputFiles({name:e.src,mimeType:"image/webp",buffer:bytes});await frame.waitFor({state:"visible"});const url=await frame.locator("img").getAttribute("src");assert(url.startsWith("blob:"));assert((await frame.textContent()).includes("架空"));
+ await toggle.click();await cross.locator('[data-em-geology-cross-pair="water-ice"]').click();assert.equal(await frame.locator("img").getAttribute("src"),url);assert.equal(await cross.locator("[data-em-geology-cross-pane] img").count(),0);
+ await area.locator("[data-em-geology-cross-art-clear]").click();assert.equal(await cross.locator("img").count(),0);assert(await p.evaluate(u=>fetch(u).then(()=>false,()=>true),url));
+ await input.setInputFiles({name:e.src,mimeType:"image/webp",buffer:bytes});await frame.waitFor({state:"visible"});const url2=await frame.locator("img").getAttribute("src");await p.locator(em+' [data-em="photo"]').click();assert.equal(await area.count(),0);assert(await p.evaluate(u=>fetch(u).then(()=>false,()=>true),url2));assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});

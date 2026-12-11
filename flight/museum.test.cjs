@@ -335,3 +335,11 @@ test("theater concept artwork uses its own manifest and rejects the entrance slo
  assert.equal(draft.width,1536);assert.equal(draft.height,1024);assert.notEqual(draft.src,m.GEOLOGY_PARK_DRAFT.src);assert.notEqual(draft.sha256,m.GEOLOGY_PARK_DRAFT.sha256);assert(!m.GEOLOGY_DRAFTS.some(d=>d.src.endsWith(draft.src)));assert(await m.verifyGeologyTheaterDraft(file,local,manifest,webcrypto.subtle));
  assert.equal(await m.verifyGeologyParkDraft(file,local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyTheaterDraft(file,{protocol:"https:",hostname:"manabitane.jp"},manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyTheaterDraft({...file,name:m.GEOLOGY_PARK_DRAFT.src},local,manifest,webcrypto.subtle),null);
 });
+
+
+test("cross exhibition artwork has its own independent draft slot",async()=>{
+ const {createHash,webcrypto}=require("node:crypto"),draft=m.GEOLOGY_CROSS_DRAFT,bytes=Buffer.from("cross fixture"),manifest={...draft,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};
+ const file={name:draft.src,size:bytes.length,type:"image/webp",arrayBuffer:async()=>Uint8Array.from(bytes).buffer},local={protocol:"http:",hostname:"127.0.0.1"};
+ assert.equal(draft.width,1536);assert.equal(draft.height,1024);assert.equal(new Set([m.GEOLOGY_PARK_DRAFT,m.GEOLOGY_THEATER_DRAFT,draft].map(d=>d.src)).size,3);assert(!m.GEOLOGY_DRAFTS.some(d=>d.src.endsWith(draft.src)));assert(await m.verifyGeologyCrossDraft(file,local,manifest,webcrypto.subtle));
+ assert.equal(await m.verifyGeologyParkDraft(file,local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyTheaterDraft(file,local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyCrossDraft(file,{protocol:"https:",hostname:"manabitane.jp"},manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyCrossDraft({...file,name:m.GEOLOGY_THEATER_DRAFT.src},local,manifest,webcrypto.subtle),null);
+});
