@@ -317,3 +317,7 @@
 .em-geology-entry-art-frame img{display:block;width:100%;height:auto;max-height:66vh;object-fit:contain}
 .em-geology-entry-art-frame figcaption{padding:8px 10px;margin:0;color:#e4e8de}
 .em-geology-entry-art .em-local-preview{margin:8px 0 12px}
+
+/* Preview controls and activity navigation are independently touch-accessible. */
+#ef-museum-dialog .em-geology-entry-art button,#ef-museum-dialog .em-geology-entry-art summary{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-entry-art input{min-height:48px;max-width:100%}

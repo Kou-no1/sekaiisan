@@ -327,3 +327,11 @@ test("geology park fictional artwork is independently verified and loopback only
  for(const location of [null,{protocol:"https:",hostname:"manabitane.jp"},{protocol:"file:",hostname:"localhost"}])assert.equal(await m.verifyGeologyParkDraft(file,location,manifest,webcrypto.subtle),null);
  assert.equal(await m.verifyGeologyParkDraft({...file,name:"other.webp"},local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyParkDraft({...file,arrayBuffer:async()=>new Uint8Array(bytes.length).buffer},local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyParkDraft(file,local,{...manifest,status:"reviewed"},webcrypto.subtle),null);
 });
+
+
+test("theater concept artwork uses its own manifest and rejects the entrance slot",async()=>{
+ const {createHash,webcrypto}=require("node:crypto"),draft=m.GEOLOGY_THEATER_DRAFT,bytes=Buffer.from("theater fixture"),manifest={...draft,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};
+ const file={name:draft.src,size:bytes.length,type:"image/webp",arrayBuffer:async()=>Uint8Array.from(bytes).buffer};const local={protocol:"http:",hostname:"127.0.0.1"};
+ assert.equal(draft.width,1536);assert.equal(draft.height,1024);assert.notEqual(draft.src,m.GEOLOGY_PARK_DRAFT.src);assert.notEqual(draft.sha256,m.GEOLOGY_PARK_DRAFT.sha256);assert(!m.GEOLOGY_DRAFTS.some(d=>d.src.endsWith(draft.src)));assert(await m.verifyGeologyTheaterDraft(file,local,manifest,webcrypto.subtle));
+ assert.equal(await m.verifyGeologyParkDraft(file,local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyTheaterDraft(file,{protocol:"https:",hostname:"manabitane.jp"},manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyTheaterDraft({...file,name:m.GEOLOGY_PARK_DRAFT.src},local,manifest,webcrypto.subtle),null);
+});

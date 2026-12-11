@@ -1173,7 +1173,7 @@ test("geology park entry opens theater, comparison and lab directly without forc
  const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
  const entry=p.locator(em+" [data-em-geology-entry]"),cross=p.locator(em+" [data-em-geology-cross-toggle]"),lab=p.locator(em+" [data-em-geology-model-toggle]");
  assert.equal(await entry.locator("[data-em-geology-entry-site]").count(),3);assert.equal(await entry.locator("[data-em-geology-entry-route]").count(),2);assert(await entry.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
- for(const button of await entry.locator("button").all()){assert((await button.boundingBox()).height>=48);}
+ for(const button of await entry.locator("[data-em-geology-entry-site], [data-em-geology-entry-route]").all()){assert((await button.boundingBox()).height>=48);}
  await entry.locator('[data-em-geology-entry-route="experiment"]').click();assert.equal(await lab.getAttribute("aria-expanded"),"true");assert(await lab.evaluate(n=>n===document.activeElement));
  await entry.locator('[data-em-geology-entry-route="experiment"]').click();assert.equal(await lab.getAttribute("aria-expanded"),"true");
  await entry.locator('[data-em-geology-entry-route="compare"]').click();assert.equal(await cross.getAttribute("aria-expanded"),"true");assert(await cross.evaluate(n=>n===document.activeElement));
@@ -1194,4 +1194,21 @@ test("geology entrance fictional artwork is verified locally, separate from geol
  const url=await load();assert(url.startsWith("blob:"));assert((await frame.textContent()).includes("架空"));assert.equal(await p.locator(em+" [data-em-geology-session-count]").textContent().then(t=>t.includes("0 /")),true);
  await p.locator(em+' [data-em="photo"]').click();assert.equal(await area.count(),0);assert(await p.evaluate(u=>fetch(u).then(()=>false,()=>true),url));
  await p.locator(em+' [data-em="photo"]').click();await area.locator("summary").click();const url2=await load();await p.locator(em+' [data-em-geology-entry-site="fuji"]').click();assert.equal(await area.count(),0);assert(await p.evaluate(u=>fetch(u).then(()=>false,()=>true),url2));assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+
+test("geology entrance and theater concept previews coexist and release independently",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,m=require("./museum.js"),crypto=require("node:crypto");let source=fs.readFileSync(path.join(root,"flight/museum.js"),"utf8");const files=[];
+ for(const [i,e] of [m.GEOLOGY_PARK_DRAFT,m.GEOLOGY_THEATER_DRAFT].entries()){
+   const encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle=["#235d75","#c68b50"][i];ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",0.8).split(",")[1];},i);const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex");const old='bytes:'+e.bytes+',sha256:"'+e.sha256+'"';assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');files.push({name:e.src,mimeType:"image/webp",buffer:bytes});
+ }
+ await p.route(/\/flight\/museum\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ const area=p.locator(em+" [data-em-geology-entry-art]"),theater=p.locator(em+" [data-em-geology-theater-art]"),entryFile=area.locator("[data-em-geology-entry-art-file]"),theaterFile=theater.locator("[data-em-geology-theater-art-file]");
+ await area.locator("summary").click();await theater.locator("summary").click();assert((await area.locator("button").boundingBox()).height>=48);assert((await theater.locator("button").boundingBox()).height>=48);
+ await theaterFile.setInputFiles(files[0]);await p.waitForFunction(()=>document.querySelector("[data-em-geology-theater-art-status]")?.textContent.includes("照合不一致"));assert.equal(await theater.locator("figure").isVisible(),false);
+ await entryFile.setInputFiles(files[0]);await area.locator("figure").waitFor({state:"visible"});await theaterFile.setInputFiles(files[1]);await theater.locator("figure").waitFor({state:"visible"});
+ const u1=await area.locator("img").getAttribute("src"),u2=await theater.locator("img").getAttribute("src");assert.notEqual(u1,u2);assert(u1.startsWith("blob:")&&u2.startsWith("blob:"));assert((await theater.locator("figcaption").textContent()).includes("架空"));
+ await theater.locator("[data-em-geology-theater-art-clear]").click();assert.equal(await theater.locator("figure").isVisible(),false);assert.equal(await area.locator("figure").isVisible(),true);assert(await p.evaluate(u=>fetch(u).then(()=>false,()=>true),u2));assert(await p.evaluate(u=>fetch(u).then(r=>r.ok,()=>false),u1));
+ await theaterFile.setInputFiles(files[1]);await theater.locator("figure").waitFor({state:"visible"});const u3=await theater.locator("img").getAttribute("src");await p.locator(em+' [data-em="photo"]').click();assert.equal(await area.count(),0);assert.equal(await theater.count(),0);assert(await p.evaluate(async urls=>(await Promise.all(urls.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),[u1,u3]));assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
