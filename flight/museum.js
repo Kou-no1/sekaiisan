@@ -59,6 +59,22 @@
   // Cross-site comparisons use existing formation descriptions; they are not measurements or historical synchronizations.
   const GEOLOGY_CROSS=Object.freeze([{"id":"build-carve","label":"火山と川","slots":[["fuji",1,"加わる","斜面に沿って重なる溶岩や火山灰などの層。"],["w-75",2,"けずられる","谷底の川と、谷で切れた横方向に続く地層。"]],"question":"土地に物質が加わる場合と、物質が削られて運ばれる場合では、地形はどう変わる？","answer":"噴出物が重なると火山体が成長する。川は岩を削り、砕かれた物質を運んで谷を深くする。どちらの地域にも、堆積や侵食など複数のはたらきが関わるよ。"},{"id":"water-ice","label":"川と氷河","slots":[["w-75",2,"流水の侵食","谷の底を流れる川と、露出した地層。"],["w-308",2,"氷河の侵食","谷を満たす厚い氷と、岩壁や谷底との関係。"]],"question":"川と氷河は、どんなところが似ている？ それぞれはどのように岩を削る？","answer":"どちらも岩を削り、物質を運ぶはたらきがある。流水による下方侵食と、谷氷河が底面・側面を削るはたらきを比べよう。谷の形は岩質や地形などにも左右されるよ。"},{"id":"mountain-valley","label":"火山と氷河","slots":[["fuji",1,"山体の成長","新しい噴出物が加わった火山の形。"],["w-308",3,"氷河が残した谷","広い谷底と切り立つ岩壁。"]],"question":"山が成長するしくみと、広い谷ができるしくみは何が違う？","answer":"火山では噴出物が加わって山体が成長する。ヨセミテでは、川が刻んだ谷を氷河がさらに深く広く削った。今も風化や侵食などで地形は変化しているよ。"}].map(c=>Object.freeze({...c,slots:Object.freeze(c.slots.map(Object.freeze))})));
   function geologyCross(id){return typeof id==="string"?GEOLOGY_CROSS.find(c=>c.id===id)||null:null;}
+
+  // Qualitative dimensionless profiles, not a physical solver or measured geology.
+  const GEOLOGY_MODEL_STEPS=5;
+  const GEOLOGY_MODELS=Object.freeze([{"id":"volcano","label":"火山｜積み重なる","site":"fuji","stage":1,"action":"噴出物を積み重ねる","prediction":"噴火で出た物質が山の上に積み重なると？","options":["山体が成長する","谷底だけが深くなる"],"correct":0,"initial":"もともとの低い火山体。","observation":"噴出物の層が山体に加わり、山が高くなり裾野も広がる。","explanation":"溶岩や火山灰などが重なって山体が成長する。実際の火山では侵食や崩壊なども関わる。"},{"id":"river","label":"川｜谷を深くする","site":"w-75","stage":2,"action":"川が岩を削る","prediction":"川が谷底の岩を削り続けると？","options":["中央に岩が加わる","川の流れる部分が深く刻まれる"],"correct":1,"initial":"地層が重なった台地。","observation":"中央が深く刻まれ、横に続いていた地層が谷の側面に現れる。","explanation":"流水は岩を削り、物質を運ぶ。谷の形成には支流・側方侵食・風化なども関わる。"},{"id":"glacier","label":"氷河｜谷を広げる","site":"w-308","stage":2,"action":"氷河が岩を削る","prediction":"谷氷河が谷底と側面を削ると？","options":["谷底が深く広くなり、U字に近づく","山に噴出物の層が重なる"],"correct":0,"initial":"川が刻んだ比較的狭い谷。","observation":"谷の底面と側面が削られ、谷底が深く広がりU字谷に近づく。","explanation":"谷氷河は底面と側面の岩を削る。実際の谷の形は氷の流れや岩質、もともとの地形にも左右される。"}].map(m=>Object.freeze({...m,options:Object.freeze(m.options)})));
+  function geologyModel(id){return typeof id==="string"?GEOLOGY_MODELS.find(m=>m.id===id)||null:null;}
+  function geologyModelProfile(id,step){
+    if(!geologyModel(id)||!Number.isInteger(step)||step<0||step>GEOLOGY_MODEL_STEPS)return null;
+    const peak=(x,width)=>Math.max(0,1-Math.abs(x)/width);
+    return Array.from({length:81},(_,i)=>{
+      const x=(i-40)/40;
+      if(id==="volcano"){let h=.32+.16*peak(x,.65);for(let k=1;k<=step;k++)h+=.07*peak(x,.55+.07*k);return h;}
+      if(id==="river")return .76-.09*peak(x,1)-.075*step*peak(x,.12+.045*step);
+      const initial=.78-.38*peak(x,.58),target=.78-.51*Math.max(0,Math.min(1,(.80-Math.abs(x))/.30));
+      return initial+(Math.min(initial,target)-initial)*step/GEOLOGY_MODEL_STEPS;
+    });
+  }
   // Chapter labels refer to simplified formation scenes, not equally spaced dates.
   const GEOLOGY_CHAPTERS=Object.freeze({
     fuji:Object.freeze(["古い火山の記録","噴出物が積み重なる","山腹の火口と降灰","火山活動と侵食が残した姿"]),
@@ -461,7 +477,7 @@
       $("[data-em-result]").textContent=rows.length.toLocaleString("ja-JP")+" 件"+(saved?"":" ｜ 記録を保存できない端末です");
       grid.replaceChildren();
       if(filter==="atlas")renderAtlas();
-      if(filter==="geology"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","EARTH GEOLOGY LAB"),el("strong","","絶景はどうやってできた？"),el("p","","3地点の高精細実写と、4段階の地形形成ガイドを見よう。富士山は文化遺産、ほか2地点は自然遺産です。"));let refreshCross=()=>{};if(api.photos())renderGeologySessionPack(lead,()=>refreshCross());refreshCross=renderGeologyCross(lead);grid.append(lead);}
+      if(filter==="geology"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","EARTH GEOLOGY LAB"),el("strong","","絶景はどうやってできた？"),el("p","","3地点の高精細実写と、4段階の地形形成ガイドを見よう。富士山は文化遺産、ほか2地点は自然遺産です。"));let refreshCross=()=>{};if(api.photos())renderGeologySessionPack(lead,()=>refreshCross());refreshCross=renderGeologyCross(lead);renderGeologyModel(lead);grid.append(lead);}
       if(filter==="gallery"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","HERITAGE DEEP GALLERY"),el("strong","","ひとつの遺産を、いろんな角度から。"),el("p","","4つの特別展示。全景・建築・細部の実写写真、歴史資料、登録済み再現画を切り替え、拡大や比較をしよう。"));renderAssetPackControls(lead);grid.append(lead);}
       if(filter==="history"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","TIME TRAVEL THEATER"),el("strong","","時代をこえて、歴史の手がかりを探そう"),el("p","","4つの遺産の現在・昔の記録・建造された時代を比較しよう。地球儀を読み込まなくても楽しめます。"));grid.append(lead);}
       for(const s of rows.slice(0,limit)){
@@ -862,6 +878,72 @@
         card.append(credit,el("p","em-question",secondary.prompt),btn("こちらを大きく見る →","gallery-select",secondary.id));panels.append(card);
       }
       section.append(el("p","em-note","左右の画像は別々に拡大できます。縮尺・角度は一致しません。原画像の解像度は出典の記録、表示サイズは読み込んだ画像の実測値です。"));
+    }
+
+    function renderGeologyModel(host){
+      const lab=el("section","em-geology-model");lab.dataset.emGeologyModel="";
+      const toggle=el("button","em-primary","地形実験室を開く →");toggle.type="button";toggle.dataset.emGeologyModelToggle="";toggle.setAttribute("aria-expanded","false");
+      const content=el("div","em-geology-model-content");content.hidden=true;
+      let opened=false,id="volcano",step=0,prediction=null,outline=true;
+      function paint(canvas){
+        const ctx=canvas.getContext("2d");if(!ctx)return;
+        const w=canvas.width,h=canvas.height,pad=32,base=h-25;
+        const x=i=>pad+(w-2*pad)*i/80,y=v=>base-(base-24)*v;
+        const current=geologyModelProfile(id,step),initial=geologyModelProfile(id,0);
+        const surface=values=>{ctx.moveTo(x(0),y(values[0]));for(let i=1;i<values.length;i++)ctx.lineTo(x(i),y(values[i]));};
+        const ground=values=>{ctx.beginPath();surface(values);ctx.lineTo(x(80),base);ctx.lineTo(x(0),base);ctx.closePath();};
+        ctx.fillStyle="#dcecf1";ctx.fillRect(0,0,w,h);ctx.fillStyle=id==="glacier"?"#918e89":"#8d7158";ground(current);ctx.fill();
+        if(id==="volcano"){
+          const colors=["#d6a76b","#a96443","#e0b88a","#945949","#c58a5b"];
+          for(let k=1;k<=step;k++){const upper=geologyModelProfile(id,k),lower=geologyModelProfile(id,k-1);ctx.beginPath();surface(upper);for(let i=80;i>=0;i--)ctx.lineTo(x(i),y(lower[i]));ctx.closePath();ctx.fillStyle=colors[k-1];ctx.fill();ctx.strokeStyle="#5b3e2d";ctx.lineWidth=1.3;ctx.stroke();}
+        }else if(id==="river"){
+          ctx.save();ground(current);ctx.clip();const colors=["#d3a46c","#a96947","#e1c293","#b5845f","#d9b48b","#98694f"];
+          for(let i=0;i<9;i++){ctx.fillStyle=colors[i%colors.length];ctx.fillRect(pad,24+i*(base-24)/9,w-2*pad,(base-24)/9+1);ctx.strokeStyle="#674c3d";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad,24+i*(base-24)/9);ctx.lineTo(w-pad,24+i*(base-24)/9);ctx.stroke();}ctx.restore();
+        }
+        ctx.beginPath();surface(current);ctx.strokeStyle="#4b382b";ctx.lineWidth=3;ctx.stroke();
+        if(outline&&step>0){ctx.beginPath();surface(initial);ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.stroke();ctx.setLineDash([9,7]);ctx.strokeStyle="#203c4c";ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);}
+        ctx.fillStyle="#344958";ctx.font="15px system-ui,sans-serif";ctx.textAlign="center";ctx.fillText("模式断面・縮尺なし",w/2,h-7);
+      }
+      function draw(){
+        content.replaceChildren();content.hidden=!opened;toggle.setAttribute("aria-expanded",String(opened));toggle.textContent=opened?"地形実験室を閉じる":"地形実験室を開く →";if(!opened)return;
+        const model=geologyModel(id);
+        const modes=el("div","em-geology-model-row");modes.setAttribute("role","group");modes.setAttribute("aria-label","試したい地形のはたらき");
+        for(const m of GEOLOGY_MODELS){const b=el("button","",m.label);b.type="button";b.dataset.emGeologyModelMode=m.id;b.setAttribute("aria-pressed",String(m.id===id));b.addEventListener("click",()=>{id=m.id;step=0;prediction=null;draw();content.querySelector('[data-em-geology-model-mode="'+id+'"]')?.focus({preventScroll:true});});modes.append(b);}
+        const predict=el("section","em-geology-model-predict");predict.append(el("strong","","まず予想しよう"),el("p","",model.prediction));
+        const options=el("div","em-geology-model-row");options.setAttribute("role","group");options.setAttribute("aria-label","地形の変化の予想");
+        const choices=model.options.map((label,i)=>{const b=el("button","",label);b.type="button";b.dataset.emGeologyModelPrediction=String(i);b.addEventListener("click",()=>{prediction=i;update();});options.append(b);return b;});predict.append(options);
+        const count=el("strong","");count.dataset.emGeologyModelStep="";count.setAttribute("role","status");
+        const progress=el("progress","");progress.max=GEOLOGY_MODEL_STEPS;progress.setAttribute("aria-label","模式モデルの操作回数");
+        const frame=el("div","em-geology-model-frame"),canvas=el("canvas","");canvas.width=800;canvas.height=380;canvas.dataset.emGeologyModelCanvas="";canvas.setAttribute("role","img");
+        canvas.append(el("span","","地形の模式断面です。下の説明でも変化を確かめられます。"));
+        if(api.photos())frame.append(canvas);else frame.append(el("p","em-note","画像OFF｜説明から変化を考えよう。"));
+        const legend=el("p","em-note","点線：はじめの地表（表示中のみ）｜実線：現在の地表。水・氷の動きは省略。");legend.hidden=!api.photos();
+        const actions=el("div","em-geology-model-row");
+        const advance=el("button","em-primary",model.action),undo=el("button","","1回戻す"),reset=el("button","","はじめに戻す"),outlineButton=el("button","","はじめの形を表示");
+        for(const [b,key] of [[advance,"advance"],[undo,"undo"],[reset,"reset"],[outlineButton,"outline"]]){b.type="button";b.dataset.emGeologyModelAction=key;actions.append(b);}outlineButton.hidden=!api.photos();
+        const description=el("p","em-geology-model-observation");description.dataset.emGeologyModelObservation="";description.setAttribute("role","status");
+        const feedback=el("p","em-note");feedback.dataset.emGeologyModelFeedback="";feedback.setAttribute("role","status");
+        const summary=el("p","em-question",model.explanation);summary.hidden=true;
+        const visit=el("button","","世界遺産の形成シアターで確かめる →");visit.type="button";visit.dataset.emGeologyModelVisit="";visit.disabled=!byKey.has(model.site);
+        visit.addEventListener("click",()=>{if(!byKey.has(model.site))return;choose(model.site,"geology");$('[data-em-geology-step="'+model.stage+'"]')?.click();const theater=$("[data-em-geology-theater-toggle]");theater?.click();theater?.focus({preventScroll:true});});
+        function update(){
+          count.textContent="操作 "+step+" / "+GEOLOGY_MODEL_STEPS+" 回（時間ではありません）";progress.value=step;
+          undo.disabled=step===0;reset.disabled=step===0&&prediction===null;advance.disabled=step===GEOLOGY_MODEL_STEPS;
+          outlineButton.setAttribute("aria-pressed",String(outline));outlineButton.textContent=outline?"はじめの形を隠す":"はじめの形を表示";
+          choices.forEach((b,i)=>{b.setAttribute("aria-pressed",String(prediction===i));b.disabled=step>0;});
+          description.textContent=step===0?model.initial:model.observation;
+          feedback.textContent=step===0?(prediction===null?"予想は選ばなくても操作できます。":"予想を選んだよ。操作して確かめよう。"):prediction===null?"変化を観察しよう。":prediction===model.correct?"予想と同じ変化だね。":"予想とは違ったね。どこが変わったか比べよう。";
+          summary.hidden=step===0;
+          if(api.photos()){canvas.setAttribute("aria-label",model.label+"、操作"+step+"回。"+description.textContent);paint(canvas);}
+        }
+        advance.addEventListener("click",()=>{if(step<GEOLOGY_MODEL_STEPS){step++;update();if(advance.disabled)undo.focus({preventScroll:true});}});
+        undo.addEventListener("click",()=>{if(step>0){step--;update();if(undo.disabled)advance.focus({preventScroll:true});}});
+        reset.addEventListener("click",()=>{step=0;prediction=null;update();advance.focus({preventScroll:true});});
+        outlineButton.addEventListener("click",()=>{outline=!outline;update();});
+        content.append(modes,predict,count,progress,frame,legend,actions,description,feedback,summary,visit);update();
+      }
+      toggle.addEventListener("click",()=>{opened=!opened;if(!opened){step=0;prediction=null;}draw();});
+      lab.append(el("span","em-eyebrow","GEOLOGY EXPERIMENT LAB"),el("h3","","地形実験室"),el("p","","予想して、はたらかせて、断面の変化を見つけよう。"),el("p","em-note","実測復元や物理計算ではなく、堆積と侵食の違いを見る簡略モデルです。操作回数は年月・速度・物質量に対応しません。"),toggle,content);const worksheet=link("先生・保護者向け｜地形実験室のA4ワークシート（別タブ）","./flight/pack/geology-experiment.html");worksheet.className="em-geology-model-worksheet";worksheet.dataset.emGeologyModelWorksheet="";lab.append(worksheet);host.append(lab);
     }
     function renderGeologyCross(host){
       const exhibit=el("section","em-geology-cross");exhibit.dataset.emGeologyCross="";
@@ -1289,5 +1371,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,GEOLOGY_CROSS,geologyCross,geologyChapter,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,GEOLOGY_CROSS,geologyCross,GEOLOGY_MODEL_STEPS,GEOLOGY_MODELS,geologyModel,geologyModelProfile,geologyChapter,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);

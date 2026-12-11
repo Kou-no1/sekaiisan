@@ -310,3 +310,10 @@ test("geology cross exhibition covers all three different-site combinations and 
  for(const c of m.GEOLOGY_CROSS){assert.equal(m.geologyCross(c.id),c);assert.equal(c.slots.length,2);assert.notEqual(c.slots[0][0],c.slots[1][0]);pairs.add(c.slots.map(s=>s[0]).sort().join(":"));for(const [key,stage,label,clue] of c.slots){assert(m.geologyFor(key));assert(m.geologyChapter(key,stage));assert(label&&clue);assert(m.geologyDraftsFor(key).some(e=>e.stage===stage));}assert(c.question&&c.answer);assert(Object.isFrozen(c.slots));}
  assert.equal(pairs.size,3);for(const invalid of ["constructor","__proto__","",null,0,{}])assert.equal(m.geologyCross(invalid),null);
 });
+
+
+test("qualitative geology profiles are bounded and change monotonically in the intended direction",()=>{
+ assert.equal(m.GEOLOGY_MODEL_STEPS,5);assert.equal(m.GEOLOGY_MODELS.length,3);
+ for(const model of m.GEOLOGY_MODELS){assert.equal(m.geologyModel(model.id),model);assert(m.geologyChapter(model.site,model.stage));assert(model.options[model.correct]);const first=m.geologyModelProfile(model.id,0);assert.equal(first.length,81);for(let step=1;step<=5;step++){const a=m.geologyModelProfile(model.id,step-1),b=m.geologyModelProfile(model.id,step);assert.equal(b.length,81);assert(b.every(h=>Number.isFinite(h)&&h>=0&&h<=1));assert(b.every((h,i)=>Math.abs(h-b[80-i])<1e-9));assert(b.every((h,i)=>model.id==="volcano"?h>=a[i]-1e-9:h<=a[i]+1e-9));assert(model.id==="volcano"?b[40]>a[40]:b[40]<a[40]);assert.equal(b[0],first[0]);assert.equal(b[80],first[80]);}for(const bad of [-1,6,.5,NaN,"2",null])assert.equal(m.geologyModelProfile(model.id,bad),null);}
+ const v=m.geologyModelProfile("volcano",5),river=m.geologyModelProfile("river",5),glacier=m.geologyModelProfile("glacier",5);assert(v[40]>v[20]);assert(river[40]<river[50]);assert(Math.abs(glacier[40]-glacier[50])<1e-9);assert(glacier[60]<glacier[70]);for(const id of ["constructor","__proto__","",null,{}]){assert.equal(m.geologyModel(id),null);assert.equal(m.geologyModelProfile(id,0),null);}
+});

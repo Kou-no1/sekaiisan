@@ -278,3 +278,21 @@
 .em-geology-cross-image p{padding:10px;text-align:center}
 .em-geology-cross-answer{padding:12px;border-left:3px solid #e8cd97;border-radius:8px;background:#243f50;color:#fff1d1}
 @media(max-width:620px){.em-geology-cross-panes{grid-template-columns:minmax(0,1fr)}}
+
+/* Interactive qualitative cross-sections, not a substitute for original art. */
+.em-geology-model{min-width:0;padding:clamp(10px,2vw,20px);background:radial-gradient(ellipse at top,#25475a,#102636 72%);border:1px solid #e1cb9570;border-radius:14px;overflow-wrap:anywhere}
+.em-geology-model h3{font-size:clamp(19px,3vw,28px);margin:4px 0 8px;color:#ffe4b1}
+.em-geology-model-content{min-width:0;display:grid;gap:10px;margin-top:12px}
+.em-geology-model-row{display:flex;flex-wrap:wrap;gap:8px}
+#ef-museum-dialog .em-geology-model button{min-height:48px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-model-row button{flex:1 1 140px}
+.em-geology-model-predict{padding:12px;border-radius:10px;background:#0e293c}
+.em-geology-model-predict p{margin:6px 0 10px}
+.em-geology-model progress{width:100%;height:11px;accent-color:#e8cd97}
+.em-geology-model-frame{min-width:0;background:#071522;border-radius:10px;overflow:hidden}
+.em-geology-model-frame canvas{display:block;width:100%;height:auto;max-width:100%}
+.em-geology-model-frame p{padding:12px}
+.em-geology-model-content>p{margin:0}
+.em-geology-model-observation{padding:12px;background:#16394a;border-radius:8px;color:#f3e7c9;font-weight:700}
+
+#ef-museum-dialog .em-geology-model-worksheet{display:flex;align-items:center;min-height:48px;margin-top:12px;padding:9px 12px;border:1px solid #a9c9df80;border-radius:9px;color:#d3eeff;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
