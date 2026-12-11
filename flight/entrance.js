@@ -271,11 +271,11 @@
      district.querySelector(".ee-park-area")?.after(figure);
    }
    async function loadDistrictArt(theme,file){
-     if(!Object.hasOwn(PARK_DISTRICT_DRAFTS,theme)||!active||!parkPreviewAllowed(window.location)||!api.photos()||scenicOpen||studying||!file)return false;
+     if(!Object.hasOwn(PARK_DISTRICT_DRAFTS,theme)||!active||!parkPreviewAllowed(window.location)||!api.photos()||scenicOpen||studying||collectionOpen||!file)return false;
      const manifest=PARK_DISTRICT_DRAFTS[theme],labels=DISTRICT_ART_TEXT[theme];
      releaseDistrictArt(theme,labels.label+"原画を照合中…");
      const session={url:null,img:null};districtArtSessions.set(theme,session);
-     const valid=()=>active&&districtArtSessions.get(theme)===session&&api.photos()&&!scenicOpen&&!studying;
+     const valid=()=>active&&districtArtSessions.get(theme)===session&&api.photos()&&!scenicOpen&&!studying&&!collectionOpen;
      if(!await parkArtMatches(file,manifest)){if(valid())releaseDistrictArt(theme,"ファイル名・容量・SHA-256が"+labels.label+"原画と一致しません。");return false;}
      if(!valid())return false;
      try{
@@ -290,14 +290,14 @@
      batchToken++;$("[data-ee-park-art-batch]").value="";$("[data-ee-park-art-batch-status]").textContent="一括読込：未実施";
    }
    async function loadParkArtBatch(files){
-     if(!active||!parkPreviewAllowed(window.location)||!api.photos()||scenicOpen||studying)return;
+     if(!active||!parkPreviewAllowed(window.location)||!api.photos()||scenicOpen||studying||collectionOpen)return;
      cancelArtBatch();const token=batchToken,status=$("[data-ee-park-art-batch-status]");
      const {entries,rejected}=planParkArtBatch(files);
      if(!entries.length){status.textContent="一括読込：対象なし／不一致 "+rejected+"枚（選択は10ファイルまで）";return;}
      status.textContent="一括照合中…";
      // At most five independently bounded files; parallel reads cannot overwrite another slot.
      const results=await Promise.all(entries.map(({key,file})=>key==="park"?loadParkArt(file):loadDistrictArt(key,file)));
-     if(token!==batchToken||!active||scenicOpen||studying||!api.photos())return;
+     if(token!==batchToken||!active||scenicOpen||studying||collectionOpen||!api.photos())return;
      const count=results.filter(Boolean).length;
      status.textContent="一括読込：照合済み "+count+"枚／不一致・重複 "+(entries.length-count+rejected)+"枚";
    }
@@ -353,9 +353,9 @@
      if(!allowed){cancelArtBatch();releaseParkArt();releaseAllDistrictArt();}if(!api.photos()||!scenicOpen)releaseGateway();
    }
    async function loadParkArt(file){
-     if(!active||!parkPreviewAllowed(window.location)||!api.photos()||scenicOpen||studying||!file)return false;
+     if(!active||!parkPreviewAllowed(window.location)||!api.photos()||scenicOpen||studying||collectionOpen||!file)return false;
      releaseParkArt("ファイル照合中…");const token=parkArtToken;
-     const valid=()=>active&&parkArtToken===token&&api.photos()&&!scenicOpen&&!studying;
+     const valid=()=>active&&parkArtToken===token&&api.photos()&&!scenicOpen&&!studying&&!collectionOpen;
      if(!await parkArtMatches(file)){if(valid())releaseParkArt("ファイル名・容量・SHA-256が試作原画と一致しません。");return false;}
      if(!valid())return false;
      try{
