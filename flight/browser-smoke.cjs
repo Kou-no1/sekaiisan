@@ -14,7 +14,7 @@ test.before(async()=>{
 });
 test.after(async()=>{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));});
 async function newPage(width,height,opts={}){
- const context=await browser.newContext({viewport:{width,height},reducedMotion:opts.motion?"no-preference":"reduce"});const page=await context.newPage(),errors=[],messages=[];
+ const context=await browser.newContext({viewport:{width,height},reducedMotion:opts.motion?"no-preference":"reduce",...(opts.recordDir?{recordVideo:{dir:opts.recordDir,size:{width,height}}}:{})});const page=await context.newPage(),errors=[],messages=[];
  page.on("pageerror",e=>{errors.push(String(e));messages.push("pageerror: "+e.message);});
  page.on("console",m=>{if(["error","warning"].includes(m.type()))messages.push(m.type()+": "+m.text().slice(0,700));});
  page.on("requestfailed",r=>{if(/maplibre|__vendor|blob:/.test(r.url()))messages.push("failed: "+r.url().slice(0,300)+" "+r.failure()?.errorText);});
@@ -256,6 +256,61 @@ test("park map reflects existing passport and museum stamps without duplicating 
 
 
 
+
+
+test("guide operation recording in an isolated browser", {skip:!process.env.PARK_GUIDE_RECORD_DIR}, async()=>{
+ const dir=path.resolve(process.env.PARK_GUIDE_RECORD_DIR);fs.mkdirSync(dir,{recursive:true});const recordings=[];
+ for(const [tag,width,height] of [["mobile",390,844],["desktop",1440,900]]){
+  const temp=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"park-guide-record-"));
+  const x=await newPage(width,height,{recordDir:temp});
+  const p=x.page,video=p.video(),cueLog=[],begin=Date.now();
+  try{
+   // The overlay exists only in the isolated recording context. Never expose real learner data.
+   await p.addInitScript(()=>{
+    localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:"2026-12-10T00:00:00Z"},"w-303":{date:"2026-12-10T00:00:00Z"}},completed:{}}));
+    localStorage.setItem("sekaiisan-museum-v1",JSON.stringify({himeji:{observed:"2026-12-10T00:00:00Z"}}));
+   });
+   await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="images"]').click();
+   assert.equal(await p.locator(ee+' [data-ee="images"]').getAttribute("aria-pressed"),"false");
+   async function caption(title){
+    cueLog.push({elapsedMs:Date.now()-begin,title});
+    await p.evaluate(text=>{
+     // A real dialog lives in the top layer; insert the caption into the active dialog.
+     for(const node of document.querySelectorAll("[data-guide-record-caption]"))node.remove();
+     const box=document.createElement("div");box.dataset.guideRecordCaption="";box.textContent=text+" ｜ 開発確認・画像OFF・サンプル記録";
+     Object.assign(box.style,{position:"fixed",left:"12px",right:"12px",bottom:"12px",padding:"10px 14px",color:"#fff",background:"rgba(10,24,40,.95)",border:"1px solid #e9d3a5",borderRadius:"8px",font:"bold 15px system-ui,sans-serif",textAlign:"center",zIndex:"2147483647",pointerEvents:"none",boxSizing:"border-box"});
+     (document.querySelector("dialog[open]")||document.body).append(box);
+    },title);
+    await p.waitForTimeout(2200);
+   }
+   await caption("01　冒険のエントランス");
+   await p.locator(ee+' [data-ee="study-open"]').click();await p.locator(ee+' [data-ee="study-grade"][data-key="g5"]').click();
+   await caption("02　学年から探検をえらぶ");
+   await p.locator(ee+' [data-ee="study-back"]').click();await p.locator(ee+' [data-ee="park-map-jump"]').click();
+   const map=p.locator(ee+" .ee-park-map");await caption("03　パークマップ");
+   await map.locator('[data-ee="park-chapter"][data-key="canyon"]').click();
+   const scenic=p.locator(ee+" [data-ee-scenic]");await scenic.locator('[data-ee="attractions-exhibit"][data-key="w-75"]').scrollIntoViewIfNeeded();
+   await caption("04　絶景の展示を選ぶ");
+   await scenic.locator('[data-ee="attractions-exhibit"][data-key="w-75"]').click();await visible(p,em+"[open]");
+   const observe=p.locator(em+' [data-em="observe"]');await observe.scrollIntoViewIfNeeded();
+   await caption("05　観察スタンプを記録する");
+   await observe.click();assert(await observe.isDisabled());
+   await p.locator(em+' [data-em="park"]').click();await visible(p,ee+"[open]");
+   await map.locator('[data-ee="collection-open"]').click();const collection=p.locator(ee+" [data-ee-collection]");
+   assert.equal(await collection.locator("[data-ee-collection-total]").textContent(),"4 / 12 地点を発見");
+   await caption("06　絶景コレクション");
+   await collection.locator("[data-ee-certificates]").scrollIntoViewIfNeeded();await caption("07　探検の記念証");
+   await collection.locator('[data-ee="album-toggle"]').click();assert.equal(await collection.locator("[data-album-key]").count(),4);
+   await caption("08　旅のアルバム");assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+  try{
+   const filename=tag+"-operation.webm";await video.saveAs(path.join(dir,filename));
+   assert(fs.statSync(path.join(dir,filename)).size>0);
+   recordings.push({filename,width,height,cues:cueLog,media:"images off; external requests blocked; synthetic records"});
+  }finally{fs.rmSync(temp,{recursive:true,force:true});}
+ }
+ fs.writeFileSync(path.join(dir,"recording-manifest.json"),JSON.stringify({status:"review only",recordings},null,2)+"\n");
+});
 
 test("guide capture real interface review with synthetic records", {skip:!process.env.PARK_GUIDE_CAPTURE_DIR}, async()=>{
  const dir=path.resolve(process.env.PARK_GUIDE_CAPTURE_DIR),shots=[];
@@ -1569,7 +1624,7 @@ test("geology park visual entrance prioritizes activities, uses credited photos 
  const entry=p.locator(em+" [data-em-geology-entry]"),cards=entry.locator("[data-em-geology-entry-card]"),tools=p.locator(em+" [data-em-geology-teacher-tools]");
  assert.equal(await cards.count(),3);assert.equal(await cards.locator("img").count(),3);assert.equal(await cards.locator(".em-geology-entry-credit a").count(),6);
  for(const card of await cards.all()){
-  await card.scrollIntoViewIfNeeded();const img=card.locator("img");assert.equal(await img.getAttribute("loading"),"eager");await img.waitFor({state:"visible"});
+  await card.scrollIntoViewIfNeeded();const img=card.locator("img");assert.equal(await img.getAttribute("loading"),"eager");await card.locator(".em-geology-entry-photo[data-photo-ready=true] img").waitFor({state:"visible"});assert.equal(await img.evaluate(n=>getComputedStyle(n).opacity),"1");assert.equal(await card.locator(".em-geology-entry-photo-fallback").isVisible(),false);
   assert(await img.evaluate(n=>n.naturalWidth>0));assert((await card.locator("button").boundingBox()).height>=48);assert(await card.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
   assert((await card.locator(".em-geology-entry-credit a").last().getAttribute("href")).startsWith("https://commons.wikimedia.org/"));
  }
