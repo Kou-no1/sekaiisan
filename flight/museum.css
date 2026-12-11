@@ -321,3 +321,7 @@
 /* Preview controls and activity navigation are independently touch-accessible. */
 #ef-museum-dialog .em-geology-entry-art button,#ef-museum-dialog .em-geology-entry-art summary{min-height:48px;white-space:normal;overflow-wrap:anywhere}
 #ef-museum-dialog .em-geology-entry-art input{min-height:48px;max-width:100%}
+
+/* Keep the geology park's explicit entry actions comfortably tappable on narrow screens. */
+#ef-museum-dialog [data-em-geology-entry] [data-em-geology-entry-site],
+#ef-museum-dialog [data-em-geology-entry] [data-em-geology-entry-route]{min-height:76px!important;min-block-size:76px!important;flex-shrink:0}
