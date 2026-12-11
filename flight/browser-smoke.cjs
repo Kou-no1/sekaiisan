@@ -252,6 +252,48 @@ test("park map reflects existing passport and museum stamps without duplicating 
 
 
 
+
+test("collection souvenirs grant record-based certificates and save a local PNG",async()=>{const x=await newPage(320,760,{images:true});try{
+ const p=x.page;await p.addInitScript(()=>{
+   localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:"2026-12-10T00:00:00Z"},"w-303":{date:"2026-12-10T00:00:00Z"}},completed:{}}));
+   localStorage.setItem("sekaiisan-museum-v1",JSON.stringify({fuji:{observed:"2026-12-10T00:00:00Z"},himeji:{observed:"2026-12-10T00:00:00Z"}}));
+ });
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const entry=p.locator(ee+' [data-ee="collection-open"]'),panel=p.locator(ee+" [data-ee-collection]"),awards=panel.locator(".ee-collection-awards");
+ await entry.click();await awards.waitFor({state:"visible"});
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ assert.equal(await awards.locator(".ee-award-stamp").count(),4);assert.equal(await awards.locator('[data-awarded="true"]').count(),3);
+ assert.equal(await awards.locator('[data-ee="certificate-save"]:disabled').count(),2);
+ assert(await awards.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await awards.locator('[data-awarded="true"]').count(),3);
+ await p.locator(ee+' [data-ee="images"]').click();
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
+ await panel.locator('[data-ee="collection-exhibit"][data-key="w-75"]').click();await visible(p,em+"[open]");
+ await p.locator(em+' [data-em="observe"]').click();await p.locator(em+' [data-em="park"]').click();await visible(p,ee+"[open]");await entry.click();
+ assert.equal(await awards.locator('[data-awarded="true"]').count(),4);
+ const four=awards.locator('[data-ee="certificate-save"][data-key="four-areas"]'),twelve=awards.locator('[data-ee="certificate-save"][data-key="twelve-sites"]');
+ assert(await four.isEnabled());assert(await twelve.isDisabled());const stored=await p.evaluate(()=>JSON.stringify(localStorage));
+ const pending=p.waitForEvent("download");await four.click();const download=await pending;
+ assert.equal(download.suggestedFilename(),"earth-heritage-four-areas.png");
+ assert.equal(await download.failure(),null);const png=fs.readFileSync(await download.path());
+ assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");assert.equal(png.readUInt32BE(16),1600);assert.equal(png.readUInt32BE(20),1100);
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),stored);
+ assert((await panel.locator('[data-ee-certificate-status]').textContent()).includes("保存を開始"));
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+test("all twelve collection discoveries unlock both certificates without adding a record",async()=>{const x=await newPage(768,900,{images:true});try{
+ const p=x.page,keys=Object.keys(require("./flight.js").ATTRACTIONS);
+ await p.addInitScript(keys=>{localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:Object.fromEntries(keys.map(k=>[k,{date:"2026-12-10T00:00:00Z"}])),completed:{}}));},keys);
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="collection-open"]').click();
+ const panel=p.locator(ee+" [data-ee-collection]"),before=await p.evaluate(()=>JSON.stringify(localStorage));
+ assert.equal(await panel.locator('[data-ee="certificate-save"]:enabled').count(),2);
+ assert.equal(await panel.locator('[data-awarded="true"]').count(),4);
+ const pending=p.waitForEvent("download");await panel.locator('[data-ee="certificate-save"][data-key="twelve-sites"]').click();const download=await pending;
+ assert.equal(download.suggestedFilename(),"earth-heritage-twelve-sites.png");assert.equal(await download.failure(),null);const png=fs.readFileSync(await download.path());
+ assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");assert.equal(png.readUInt32BE(16),1600);assert.equal(png.readUInt32BE(20),1100);
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("visual passport works without WebGL and updates a discovered card after a real museum stamp",async()=>{const x=await newPage(320,760,{images:true});try{
  const p=x.page;await p.addInitScript(()=>{
    localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:"2026-12-10T00:00:00Z"},"w-303":{date:"2026-12-10T00:00:00Z"}},completed:{}}));
