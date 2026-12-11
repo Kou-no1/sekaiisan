@@ -103,7 +103,7 @@ test("district soundscapes are original bounded deterministic eight-second sampl
  assert.deepEqual(keys,["mountain","water","canyon","stone"]);
  for(const key of keys){
   const data=e.districtSoundSamples(key,8000);
-  assert(data instanceof Float32Array);assert.equal(data.length,64000);assert.equal(data[0],0);
+  assert(data instanceof Float32Array);assert.equal(data.length,64000);assert.equal(data[0],0);assert.equal(data[data.length-1],0);
   let peak=0;for(const n of data){assert(Number.isFinite(n));peak=Math.max(peak,Math.abs(n));}
   assert(peak>.01&&peak<=.221);assert(Math.abs(data[data.length-1])<.001);
   hashes.add(require("node:crypto").createHash("sha256").update(Buffer.from(data.buffer)).digest("hex"));
@@ -125,4 +125,19 @@ test("district sound context starts only on explicit play, ends and closes, and 
  assert.equal(contexts[0].started,1);contexts[0].source.onended();assert.equal(ended,1);assert.equal(contexts[0].closed,1);
  const second=engine.play("water",()=>ended++);const finish=finishResume;engine.stop();finish();assert.equal(await second,false);assert.equal(contexts[1].started,0);assert.equal(contexts[1].closed,1);assert.equal(ended,1);
  assert.equal(await engine.play("unknown"),false);assert.equal(await e.makeDistrictSound({}).play("stone"),false);
+});
+
+test("four chapter discovery story reads existing records and never double-counts or locks chapters",()=>{
+ const rows=[{key:"fuji",theme:"mountain"},{key:"w-308",theme:"mountain"},{key:"w-303",theme:"water"},{key:"w-75",theme:"canyon"},{key:"himeji",theme:"stone"}];
+ const empty=e.parkStoryProgress(rows);
+ assert.equal(empty.completed,0);assert.equal(empty.total,4);assert.equal(empty.next,"mountain");assert(empty.chapters.every(c=>c.available&&!c.complete));
+ assert.deepEqual(empty.chapters.map(c=>c.number),[1,2,3,4]);assert(empty.chapters.every(c=>c.question.length>0));
+ const progress={visitKeys:["fuji","fuji","himeji","missing"],observedKeys:["fuji","w-308"]};
+ const before=JSON.stringify(progress),partial=e.parkStoryProgress(rows,progress);
+ assert.equal(partial.completed,2);assert.equal(partial.next,"water");assert.equal(partial.chapters[0].discovered,2);
+ assert.equal(partial.chapters[3].complete,true);assert.equal(partial.chapters[2].available,true);assert.equal(JSON.stringify(progress),before);
+ const all=e.parkStoryProgress(rows,{visitKeys:["fuji","w-75"],observedKeys:["w-303","himeji"]});
+ assert.equal(all.completed,4);assert.equal(all.complete,true);assert.equal(all.next,null);
+ const unavailable=e.parkStoryProgress(rows.filter(r=>r.theme!=="water"),{visitKeys:["fuji","w-75","himeji"]});
+ assert.equal(unavailable.completed,3);assert.equal(unavailable.complete,false);assert.equal(unavailable.next,null);assert.equal(unavailable.chapters[1].available,false);
 });
