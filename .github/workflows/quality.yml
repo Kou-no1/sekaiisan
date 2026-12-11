@@ -38,3 +38,12 @@ jobs:
         run: node --test --test-name-pattern="mock photograph PNG|geology park visual entrance" flight/browser-smoke.cjs
       - name: Chromium smoke tests (network blocked + local MapLibre WebGL)
         run: node --test flight/browser-smoke.cjs
+      - name: Assemble local-only preview from verified committed runtime files
+        run: node flight/package-release-preview.cjs "${{ runner.temp }}/sekaiisan-local-preview"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sekaiisan-local-preview
+          path: ${{ runner.temp }}/sekaiisan-local-preview/
+          if-no-files-found: error
+          retention-days: 14
+
