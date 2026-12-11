@@ -178,3 +178,18 @@ test("commemorative collection awards distinguish four areas and all twelve site
  assert(calls.some(c=>c[0]==="fillText"&&c[1].includes("公式な認定")));
  assert.equal(e.drawCollectionCertificate(canvas,full,"unknown"),false);
 });
+
+test("travel album sorts existing discoveries by recorded dates and never exports private notes",()=>{
+ const rows=Object.values(f.ATTRACTIONS).map(r=>({...r,name:r.key,country:"test",scene:f.SCENES[r.key]}));
+ const progress={visitKeys:["fuji","w-303","fuji","unknown"],observedKeys:["fuji","himeji"]};
+ const records={fuji:{visited:"2026-12-01T00:00:00Z",observed:"2026-12-04T00:00:00Z",note:"PRIVATE_ALBUM_NOTE",favorite:true},"w-303":{visited:"2026-12-02T00:00:00Z",observed:"2026-12-09T00:00:00Z"},himeji:{observed:"invalid"}, "w-75":{note:"UNVISITED_NOTE",favorite:true}};
+ const before=JSON.stringify({progress,records}),album=e.travelAlbum(rows,progress,records);
+ assert.equal(album.total,12);assert.equal(album.discovered,3);assert.deepEqual(album.entries.map(r=>r.key),["fuji","w-303","himeji"]);
+ assert.equal(album.entries[0].note,"PRIVATE_ALBUM_NOTE");assert.equal(album.entries[0].favorite,true);
+ assert.equal(album.entries[1].observedAt,null);assert.equal(album.entries[2].observedAt,null);
+ assert.equal(e.albumDate(album.entries[0].visitedAt),"2026/12/01");assert.equal(e.albumDate(null),"日付なし");
+ const report=e.albumSummary(album);assert(report.includes("3 / 12"));assert(report.includes("2026/12/04"));assert(report.includes(f.SCENES.fuji.source));
+ assert(!report.includes("PRIVATE_ALBUM_NOTE"));assert(!report.includes("UNVISITED_NOTE"));assert(!report.includes("invalid"));
+ assert.equal(JSON.stringify({progress,records}),before);
+ assert.equal(e.travelAlbum(rows,{}).entries.length,0);
+});
