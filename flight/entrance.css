@@ -205,3 +205,22 @@
 .ee-park-district .ee-park-area-art img{width:100%;height:auto;max-height:none;aspect-ratio:3/2;object-fit:contain}
 .ee-park-district .ee-park-area-art figcaption{font-size:11px;padding:8px 10px;line-height:1.55;color:#e3eef6}
 @media(max-width:480px){.ee-park-district .ee-park-area-art figcaption{padding:7px;font-size:10px}}
+
+/* Optional cinematic gateway uses a verified local illustration, not an actual landscape. */
+.ee-park-art-batch{padding:12px;border:1px solid #d6bc88;border-radius:12px;background:#1b3547;margin:10px 0 18px}
+.ee-park-art-batch label{font-weight:700;color:#ffe2ac}
+#ef-entrance-dialog .ee-art-enter{display:block;width:calc(100% - 16px);margin:0 8px 8px;min-height:48px;background:#ead0a0;color:#142b3d;border-color:#fff0ca;font-weight:800}
+.ee-scenic-gateway{margin:16px 0 20px;border:1px solid var(--gateway-accent,#d8c19b);border-radius:20px;overflow:hidden;background:#102437}
+.ee-scenic-gateway[data-theme="mountain"]{--gateway-accent:#b9dcf0}
+.ee-scenic-gateway[data-theme="water"]{--gateway-accent:#a7e0d8}
+.ee-scenic-gateway[data-theme="canyon"]{--gateway-accent:#f2bc9b}
+.ee-scenic-gateway[data-theme="stone"]{--gateway-accent:#f0d2a5}
+.ee-scenic-gateway-view{position:relative;display:grid;isolation:isolate;align-items:end;background:#091a29;min-width:0}
+.ee-scenic-gateway-view img{grid-area:1/1;width:100%;height:auto;max-height:64vh;object-fit:contain;display:block}
+.ee-scenic-gateway-content{grid-area:1/1;z-index:1;display:grid;gap:5px;padding:clamp(14px,3vw,30px);background:linear-gradient(0deg,#071625f5,#071625c4 60%,transparent);color:#fff;pointer-events:none;overflow-wrap:anywhere}
+.ee-scenic-gateway-content .ee-kicker{color:var(--gateway-accent,#e8d2a9)}
+.ee-scenic-gateway-content strong{font-size:clamp(26px,4.6vw,52px);line-height:1.2;font-weight:800;text-shadow:0 2px 12px #081a2b}
+.ee-scenic-gateway-content>span:last-child{font-size:clamp(12px,2vw,17px)}
+.ee-scenic-gateway figcaption{padding:10px 14px;font-size:12px;line-height:1.6;color:#e8e9e7}
+@media(prefers-reduced-motion:no-preference){.ee-scenic-gateway-content{animation:ee-gateway-reveal .65s ease-out both}@keyframes ee-gateway-reveal{from{opacity:.25;transform:translateY(6px)}to{opacity:1;transform:none}}}
+@media(max-width:480px){.ee-scenic-gateway{border-radius:12px}.ee-scenic-gateway-view{display:block}.ee-scenic-gateway-view img{max-height:none}.ee-scenic-gateway-content{background:#122c40;padding:12px}.ee-scenic-gateway figcaption{padding:8px;font-size:11px}.ee-park-art-batch{padding:8px}}
