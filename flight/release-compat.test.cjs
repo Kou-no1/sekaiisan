@@ -7,7 +7,7 @@ const sites=[...html.matchAll(/^\{id:'([^']+)'[^\n]*?lat:([-\d.]+),lng:([-\d.]+)
 const date="2026-12-07T09:00:00.000Z";
 // Shapes and keys from the current public-base source (9e48c0b); synthetic values only.
 const values={
- "sekaiisan-jp-v1":JSON.stringify({base:"tokyo",ruby:true,mode:"w"}),
+ "sekaiisan-jp-v1":JSON.stringify({base:"東京都",ruby:false,mode:"w"}),
  "sekaiisan-earth-flight-v1":JSON.stringify({visits:{fuji:{date},"w-303":{date}},completed:{world:2,japan:1}}),
  "sekaiisan-pilot-stamps-v1":JSON.stringify({fuji:date}),
  "sekaiisan-time-stamps-v1":JSON.stringify({"w-86":date}),
@@ -17,6 +17,17 @@ const values={
  "sekaiisan-entrance-pref-v1":"entrance"
 };
 const storage={getItem:key=>values[key]??null,setItem:()=>{throw Error("Unexpected write");},removeItem:()=>{throw Error("Unexpected removal");}};
+test("public-base preference fixture uses a supported non-default prefecture and real field types",()=>{
+ const section=html.match(/const PREFS = \[[\s\S]*?\];/);
+ assert(section,"PREFS declaration missing");
+ const names=[...section[0].matchAll(/\['([^']+)',/g)].map(m=>m[1]);
+ const fixture=JSON.parse(values["sekaiisan-jp-v1"]);
+ assert.equal(new Set(names).size,47);
+ assert(names.includes(fixture.base),"Fixture must use a stored prefecture name");
+ assert.notEqual(fixture.base,"埼玉県");
+ assert.equal(fixture.ruby,false);
+ assert.equal(fixture.mode,"w");
+});
 test("public-base flight, museum and quiz records remain readable without migration or writes",()=>{
  const before=JSON.stringify(values);
  assert.equal(sites.length,1300);assert.equal(world.s.length,1273);

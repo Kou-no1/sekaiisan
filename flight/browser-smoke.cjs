@@ -504,7 +504,8 @@ test("all twelve collection discoveries unlock both certificates without adding 
 test("public-base records survive candidate startup, collection navigation, grade selection and reload",async()=>{const x=await newPage(390,844,{images:true});try{
  const p=x.page,date="2026-12-07T09:00:00.000Z";
  const old={
-  "sekaiisan-jp-v1":JSON.stringify({base:"tokyo",ruby:true,mode:"w"}),
+  // The public app stores the Japanese prefecture name, not an English slug.
+  "sekaiisan-jp-v1":JSON.stringify({base:"東京都",ruby:false,mode:"w"}),
   "sekaiisan-earth-flight-v1":JSON.stringify({visits:{fuji:{date},"w-303":{date}},completed:{world:2,japan:1}}),
   "sekaiisan-pilot-stamps-v1":JSON.stringify({fuji:date}),
   "sekaiisan-time-stamps-v1":JSON.stringify({"w-86":date}),
@@ -517,6 +518,8 @@ test("public-base records survive candidate startup, collection navigation, grad
  await p.addInitScript(values=>{if(!sessionStorage.getItem("compat-fixture-seeded")){for(const [key,value] of Object.entries(values))localStorage.setItem(key,value);sessionStorage.setItem("compat-fixture-seeded","1");}},old);
  const check=async()=>assert.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(old)),old);
  await p.goto(origin);await visible(p,ee+"[open]");await check();
+ assert.equal(await p.locator("#baseSel").inputValue(),"東京都");
+ assert.equal(await p.locator("#rubySw").isChecked(),false);
  await p.locator(ee+' [data-ee="park-map-jump"]').click();
  await p.locator(ee+' [data-ee="collection-open"]').click();
  const panel=p.locator(ee+" [data-ee-collection]");
@@ -529,6 +532,8 @@ test("public-base records survive candidate startup, collection navigation, grad
  await check();await p.reload();await visible(p,"#ef-entrance-entry");
  if(!await p.locator(ee).isVisible())await p.locator("#ef-entrance-entry").click();
  await visible(p,ee+"[open]");await check();
+ assert.equal(await p.locator("#baseSel").inputValue(),"東京都");
+ assert.equal(await p.locator("#rubySw").isChecked(),false);
  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-study-nav-v1"))),{version:1,grade:"g5",last:null});
  assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
