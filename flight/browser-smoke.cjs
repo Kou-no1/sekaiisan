@@ -1180,3 +1180,18 @@ test("geology park entry opens theater, comparison and lab directly without forc
  await entry.locator('[data-em-geology-entry-site="w-308"]').click();const theater=p.locator(em+" [data-em-geology-theater-toggle]");assert.equal(await theater.getAttribute("aria-pressed"),"true");assert.equal(await p.locator(em+' [data-em-geology-step="0"]').getAttribute("aria-pressed"),"true");assert(await theater.evaluate(n=>n===document.activeElement));
  await p.locator(em+' [data-em="list"]').click();await p.locator(em+' [data-em="photo"]').click();assert.equal(await entry.isVisible(),true);await entry.locator('[data-em-geology-entry-route="experiment"]').click();assert.equal(await lab.getAttribute("aria-expanded"),"true");assert.equal(await p.locator(em+" [data-em-geology-model-canvas]").count(),0);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+
+test("geology entrance fictional artwork is verified locally, separate from geology drafts, and released on exit or photo off",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,m=require("./museum.js"),crypto=require("node:crypto"),e=m.GEOLOGY_PARK_DRAFT;
+ const encoded=await p.evaluate(()=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle="#235d75";ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",0.8).split(",")[1];});const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex");
+ let source=fs.readFileSync(path.join(root,"flight/museum.js"),"utf8"),old='bytes:'+e.bytes+',sha256:"'+e.sha256+'"';assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');
+ await p.route(/\/flight\/museum\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ const area=p.locator(em+" [data-em-geology-entry-art]"),input=area.locator("[data-em-geology-entry-art-file]"),frame=area.locator("figure"),status=area.locator("[data-em-geology-entry-art-status]");assert.equal(await frame.isVisible(),false);
+ await area.locator("summary").click();await input.setInputFiles({name:e.src,mimeType:"image/webp",buffer:Buffer.alloc(bytes.length)});await p.waitForFunction(()=>document.querySelector("[data-em-geology-entry-art-status]")?.textContent.includes("照合不一致"));assert.equal(await frame.isVisible(),false);
+ const load=async()=>{await input.setInputFiles({name:e.src,mimeType:"image/webp",buffer:bytes});await frame.waitFor({state:"visible"});assert((await status.textContent()).includes("照合一致"));return frame.locator("img").getAttribute("src");};
+ const url=await load();assert(url.startsWith("blob:"));assert((await frame.textContent()).includes("架空"));assert.equal(await p.locator(em+" [data-em-geology-session-count]").textContent().then(t=>t.includes("0 /")),true);
+ await p.locator(em+' [data-em="photo"]').click();assert.equal(await area.count(),0);assert(await p.evaluate(u=>fetch(u).then(()=>false,()=>true),url));
+ await p.locator(em+' [data-em="photo"]').click();await area.locator("summary").click();const url2=await load();await p.locator(em+' [data-em-geology-entry-site="fuji"]').click();assert.equal(await area.count(),0);assert(await p.evaluate(u=>fetch(u).then(()=>false,()=>true),url2));assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});

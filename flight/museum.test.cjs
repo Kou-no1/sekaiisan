@@ -317,3 +317,13 @@ test("qualitative geology profiles are bounded and change monotonically in the i
  for(const model of m.GEOLOGY_MODELS){assert.equal(m.geologyModel(model.id),model);assert(m.geologyChapter(model.site,model.stage));assert(model.options[model.correct]);const first=m.geologyModelProfile(model.id,0);assert.equal(first.length,81);for(let step=1;step<=5;step++){const a=m.geologyModelProfile(model.id,step-1),b=m.geologyModelProfile(model.id,step);assert.equal(b.length,81);assert(b.every(h=>Number.isFinite(h)&&h>=0&&h<=1));assert(b.every((h,i)=>Math.abs(h-b[80-i])<1e-9));assert(b.every((h,i)=>model.id==="volcano"?h>=a[i]-1e-9:h<=a[i]+1e-9));assert(model.id==="volcano"?b[40]>a[40]:b[40]<a[40]);assert.equal(b[0],first[0]);assert.equal(b[80],first[80]);}for(const bad of [-1,6,.5,NaN,"2",null])assert.equal(m.geologyModelProfile(model.id,bad),null);}
  const v=m.geologyModelProfile("volcano",5),river=m.geologyModelProfile("river",5),glacier=m.geologyModelProfile("glacier",5);assert(v[40]>v[20]);assert(river[40]<river[50]);assert(Math.abs(glacier[40]-glacier[50])<1e-9);assert(glacier[60]<glacier[70]);for(const id of ["constructor","__proto__","",null,{}]){assert.equal(m.geologyModel(id),null);assert.equal(m.geologyModelProfile(id,0),null);}
 });
+
+
+test("geology park fictional artwork is independently verified and loopback only",async()=>{
+ const {createHash,webcrypto}=require("node:crypto"),draft=m.GEOLOGY_PARK_DRAFT,bytes=Buffer.from("fictional artwork test fixture"),manifest={...draft,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};
+ const file={name:draft.src,size:bytes.length,type:"image/webp",arrayBuffer:async()=>Uint8Array.from(bytes).buffer};
+ assert.equal(draft.width,1536);assert.equal(draft.height,1024);assert(/^[a-f0-9]{64}$/.test(draft.sha256));assert(!m.GEOLOGY_DRAFTS.some(d=>d.src.endsWith(draft.src)));assert(!m.GEOLOGY_ART.some(d=>d.src.endsWith(draft.src)));
+ const local={protocol:"http:",hostname:"127.0.0.1"};assert(await m.verifyGeologyParkDraft(file,local,manifest,webcrypto.subtle));
+ for(const location of [null,{protocol:"https:",hostname:"manabitane.jp"},{protocol:"file:",hostname:"localhost"}])assert.equal(await m.verifyGeologyParkDraft(file,location,manifest,webcrypto.subtle),null);
+ assert.equal(await m.verifyGeologyParkDraft({...file,name:"other.webp"},local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyParkDraft({...file,arrayBuffer:async()=>new Uint8Array(bytes.length).buffer},local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyParkDraft(file,local,{...manifest,status:"reviewed"},webcrypto.subtle),null);
+});

@@ -221,6 +221,12 @@
   }
   // Register only reviewed, independently produced art; missing images do not trigger requests.
   const GEOLOGY_ART=Object.freeze([]);
+  // Fictional park entrance artwork is independent of geological teaching art.
+  const GEOLOGY_PARK_DRAFT=Object.freeze({src:"geology-park-panorama-draft.webp",width:1536,height:1024,bytes:621354,sha256:"9e3fdd255912259dc69a69295ce6caaa995278f4eb17d51ae746d9ef5e1c3d54",status:"draft"});
+  async function verifyGeologyParkDraft(file,location,manifest=GEOLOGY_PARK_DRAFT,subtle=globalThis.crypto?.subtle){
+    if(!localGeologyPreviewAllowed(location)||!manifest||manifest.status!=="draft"||manifest.src!=="geology-park-panorama-draft.webp"||manifest.width!==1536||manifest.height!==1024||!Number.isInteger(manifest.bytes)||manifest.bytes<1||manifest.bytes>12*1024*1024||!(/^[a-f0-9]{64}$/).test(manifest.sha256)||file?.type!=="image/webp")return null;
+    return verifyGalleryAsset(file,[manifest],subtle);
+  }
   // Separate, unreviewed teaching drafts. Never load these as formal artwork or fetch their files automatically.
   const GEOLOGY_DRAFTS=Object.freeze([
     {site:"fuji",stage:0,src:"flight/assets/geology/fuji-1.webp",status:"draft",generated:true,width:1536,height:1024,bytes:732588,sha256:"22c8e87cfb1b5c58a0437ca28ea46c6812db1d2f161aa1d79559589814e2b7b1",alt:"旧火山体を題材とした概念イラスト",credit:"まなびたね / GPT Images",notes:"噴気、地形、地層、岩脈の配置は想像を含み、実際の過去の火山群の復元ではありません。"},
@@ -429,7 +435,9 @@
     function cancelGeologyPreview(){geologyPreviewAbort?.abort();geologyPreviewAbort=null;}
     const geologyArtKey=(site,stage)=>site+":"+stage;
     function releaseGeologySessionArt(){cancelGeologyPreview();geologyArtRequest++;for(const item of geologySessionArt.values())URL.revokeObjectURL(item.url);geologySessionArt.clear();}
+    let disposeGeologyEntryArt=null;
     function releaseGeologyArt(){
+      if(disposeGeologyEntryArt){disposeGeologyEntryArt();disposeGeologyEntryArt=null;}
       cancelGeologyPreview();geologyArtRequest++;
       for(const item of geologyLocalArt.values())URL.revokeObjectURL(item.url);
       for(const url of pendingGeologyArt)URL.revokeObjectURL(url);
@@ -881,6 +889,40 @@
     }
 
 
+
+    function renderGeologyEntryArtwork(host){
+      // No automatic image request, no upload, no persistent state, and no public-host preview.
+      if(!api.photos()||!localGeologyPreviewAllowed(window.location))return;
+      const section=el("section","em-geology-entry-art");section.dataset.emGeologyEntryArt="";
+      const frame=el("figure","em-geology-entry-art-frame");frame.hidden=true;
+      const image=el("img","");image.alt="火山・峡谷・氷河の谷を一つの架空の景観にまとめた入口コンセプトアート";
+      const caption=el("figcaption","em-note","架空のテーマパーク景観｜AI生成イラスト・未公開試作。実在の地点の位置関係や実際の地形を表すものではありません。");
+      frame.append(image,caption);
+      const details=el("details","em-local-preview");details.append(el("summary","","先生用｜入口原画を試す"),el("p","em-note","ローカル開発環境専用。指定のWebPの名前・容量・SHA-256・寸法を照合して端末内だけで表示します。"));
+      const label=el("label","em-search","geology-park-panorama-draft.webp を選ぶ"),input=el("input","");input.type="file";input.accept="image/webp,.webp";input.dataset.emGeologyEntryArtFile="";label.append(input);
+      const status=el("p","em-note","入口原画は未読込。");status.dataset.emGeologyEntryArtStatus="";status.setAttribute("role","status");
+      const clear=el("button","","入口原画を外す");clear.type="button";clear.disabled=true;clear.dataset.emGeologyEntryArtClear="";
+      let serial=0,url=null,pending=null;
+      function release(message="入口原画は未読込。"){
+        serial++;image.removeAttribute("src");frame.hidden=true;if(url)URL.revokeObjectURL(url);if(pending)URL.revokeObjectURL(pending);url=pending=null;clear.disabled=true;status.textContent=message;
+      }
+      const valid=id=>id===serial&&active&&!key&&filter==="geology"&&api.photos()&&localGeologyPreviewAllowed(window.location)&&section.isConnected;
+      disposeGeologyEntryArt=()=>release();
+      clear.addEventListener("click",()=>release("入口原画を解放しました。"));
+      input.addEventListener("change",async()=>{
+        const file=input.files?.[0];input.value="";if(!file)return;
+        release("原画を照合中…");const id=serial;clear.disabled=false;
+        let result=null;try{result=await verifyGeologyParkDraft(file,window.location);}catch{}
+        if(!valid(id))return;
+        if(!result){release("照合不一致。指定の試作WebPを選んでください。");return;}
+        const candidate=new Image();const next=URL.createObjectURL(new Blob([result.bytes],{type:"image/webp"}));pending=next;candidate.src=next;
+        try{await candidate.decode();}catch{if(valid(id))release("画像を開けませんでした。");return;}
+        if(!valid(id))return;
+        if(candidate.naturalWidth!==result.manifest.width||candidate.naturalHeight!==result.manifest.height){release("寸法不一致。画像は表示しません。");return;}
+        pending=null;url=next;image.src=url;frame.hidden=false;clear.disabled=false;status.textContent="入口原画：照合一致・未公開試作。";
+      });
+      details.append(label,status,clear);section.append(frame,details);host.append(section);
+    }
     function renderGeologyEntry(host){
       const entry=el("nav","em-geology-entry");entry.dataset.emGeologyEntry="";entry.setAttribute("aria-label","地形探究パークの体験を選ぶ");
       const hero=el("div","em-geology-entry-feature");hero.append(el("span","em-eyebrow","01 · FORMATION THEATER"),el("h3","","地形形成シアター"),el("p","","3つの遺産へ。4つの場面をたどって、今の形ができた理由を探そう。"));
@@ -896,7 +938,7 @@
         const button=el("button","em-geology-entry-site");button.type="button";button.dataset.emGeologyEntrySite=k;button.disabled=!byKey.has(k);
         button.append(el("strong","",labels[k]),el("span","",geologyFor(k).theme),el("small","","4章のシアターへ →"));button.addEventListener("click",()=>enter(k));sitesGrid.append(button);
       }
-      hero.append(sitesGrid);entry.append(hero);
+      renderGeologyEntryArtwork(hero);hero.append(sitesGrid);entry.append(hero);
       const routes=el("div","em-geology-entry-routes");
       for(const [id,number,title,body,selector] of [
         ["compare","02 · SPECIAL EXHIBITION","3つの力をくらべる","火山・流水・氷河の共通点と違いを見つける。","[data-em-geology-cross-toggle]"],
@@ -1399,5 +1441,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,GEOLOGY_CROSS,geologyCross,GEOLOGY_MODEL_STEPS,GEOLOGY_MODELS,geologyModel,geologyModelProfile,geologyChapter,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_PARK_DRAFT,verifyGeologyParkDraft,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,GEOLOGY_CROSS,geologyCross,GEOLOGY_MODEL_STEPS,GEOLOGY_MODELS,geologyModel,geologyModelProfile,geologyChapter,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);

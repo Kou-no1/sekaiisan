@@ -310,3 +310,10 @@
 .em-geology-entry-site span,.em-geology-entry-route span{font-size:13px;font-weight:400}
 .em-geology-entry-site small,.em-geology-entry-route small{font-size:11px}
 @media(max-width:620px){.em-geology-entry-sites,.em-geology-entry-routes{grid-template-columns:minmax(0,1fr)}#ef-museum-dialog .em-geology-entry-site{min-height:76px}}
+
+/* Fictional geology entrance concept art, not a documentary or a formation-stage illustration. */
+.em-geology-entry-art{min-width:0;margin:10px 0 12px}
+.em-geology-entry-art-frame{margin:0 0 8px;border-radius:12px;overflow:hidden;border:1px solid #e1cb956b;background:#071522}
+.em-geology-entry-art-frame img{display:block;width:100%;height:auto;max-height:66vh;object-fit:contain}
+.em-geology-entry-art-frame figcaption{padding:8px 10px;margin:0;color:#e4e8de}
+.em-geology-entry-art .em-local-preview{margin:8px 0 12px}
