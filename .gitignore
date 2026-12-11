@@ -9,3 +9,7 @@
 # Compact local-only review candidates.
 /.park-art-compact-preview/
 /.park-art-compact-preview-install-*/
+# Local-only fictional geology park concept art, separate from formation images.
+/.geology-concept-preview/
+/.geology-concept-preview-install-*/
+
