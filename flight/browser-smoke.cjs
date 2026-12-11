@@ -254,6 +254,33 @@ test("park map reflects existing passport and museum stamps without duplicating 
 
 
 
+
+test("entrance round trips release inactive images and preserve navigation focus at three viewport sizes",async()=>{
+ for(const [width,height] of [[320,760],[768,900],[1440,900]]){
+  const x=await newPage(width,height,{images:true});try{
+   const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+   const home=p.locator(ee+" .ee-hero"),map=p.locator(ee+" .ee-park-map"),photo=home.locator("[data-ee-photo] img"),grid=p.locator(ee+" [data-ee-grid]"),study=p.locator(ee+" [data-ee-study]"),scenic=p.locator(ee+" [data-ee-scenic]"),collection=p.locator(ee+" [data-ee-collection]");
+   const before=await p.evaluate(()=>JSON.stringify(localStorage));
+   assert.equal(await photo.count(),1);assert.equal(await grid.locator(".ee-card-action").count(),13);assert(await grid.locator("img").count()>0);
+   const overflow=async()=>{assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));};
+   const checkHomeReleased=async()=>{assert.equal(await photo.count(),0);assert.equal(await grid.locator("img").count(),0);assert.equal(await map.locator(".ee-park-scene-photo img").count(),0);};
+   for(const b of await p.locator(ee+" .ee-head-actions button").all())assert((await b.boundingBox()).height>=48);
+   await home.locator('[data-ee="study-open"]').click();await study.waitFor({state:"visible"});await checkHomeReleased();
+   await p.locator(ee+' [data-ee="images"]').click();await checkHomeReleased();
+   await p.locator(ee+' [data-ee="images"]').click();await checkHomeReleased();await overflow();
+   await p.keyboard.press("Escape");assert.equal(await study.isVisible(),false);assert.equal(await study.locator("img").count(),0);
+   assert.equal(await p.evaluate(()=>document.activeElement.dataset.ee),"study-open");assert.equal(await photo.count(),1);
+   await home.locator('[data-ee="attractions-open"]').click();await scenic.waitFor({state:"visible"});await checkHomeReleased();await overflow();
+   await scenic.locator('[data-ee="attractions-back"]').click();assert.equal(await scenic.locator("img").count(),0);
+   assert.equal(await p.evaluate(()=>document.activeElement.dataset.ee),"attractions-open");assert.equal(await photo.count(),1);
+   await map.locator('[data-ee="collection-open"]').click();await collection.waitFor({state:"visible"});await checkHomeReleased();await overflow();
+   await collection.locator('[data-ee="album-toggle"]').click();assert.equal(await collection.locator("[data-collection-key]").count(),0);await checkHomeReleased();
+   await collection.locator('[data-ee="collection-back"]').click();assert.equal(await collection.locator("img").count(),0);
+   assert.equal(await p.evaluate(()=>document.activeElement.dataset.ee),"collection-open");assert.equal(await photo.count(),1);assert.equal(await grid.locator(".ee-card-action").count(),13);await overflow();
+   assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+ }
+});
 test("travel album shows existing discovery dates, hides private notes and exports only a summary",async()=>{const x=await newPage(320,760,{images:true});try{
  const p=x.page;
  await p.addInitScript(()=>{
@@ -274,6 +301,9 @@ test("travel album shows existing discovery dates, hides private notes and expor
  const pending=p.waitForEvent("download");await album.locator('[data-ee="album-export"]').click();const download=await pending;
  assert.equal(download.suggestedFilename(),"earth-heritage-travel-album.txt");assert.equal(await download.failure(),null);
  const report=fs.readFileSync(await download.path(),"utf8");assert(report.includes("2026/12/04"));assert(report.includes("3 / 12"));assert(!report.includes("PRIVATE_ALBUM_NOTE"));assert(!report.includes("UNVISITED_NOTE"));
+ await p.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
+ assert.equal(await notes.getAttribute("aria-pressed"),"false");assert(!(await album.textContent()).includes("PRIVATE_ALBUM_NOTE"));
+ await notes.click();assert((await album.textContent()).includes("PRIVATE_ALBUM_NOTE"));
  await p.locator(ee+' [data-ee="images"]').click();assert.equal(await album.locator("img").count(),0);assert.equal(await cards.count(),3);
  await toggle.click();assert.equal(await album.isVisible(),false);assert.equal(await cards.count(),0);assert.equal(await panel.locator("[data-collection-key]").count(),12);
  await toggle.click();assert(!(await album.textContent()).includes("PRIVATE_ALBUM_NOTE"));
