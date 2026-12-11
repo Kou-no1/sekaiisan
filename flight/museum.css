@@ -350,3 +350,11 @@
 .em-geology-teacher-tools{min-width:0;margin-top:10px;padding-top:10px;border-top:1px solid #a9c9df66}
 .em-geology-teacher-tools h3{margin:0 0 8px;font-size:16px;color:#ffe4b1}
 @media(max-width:620px){.em-geology-park-intro{padding:12px}.em-geology-entry-feature{padding:10px}.em-geology-entry-sites{gap:10px}#ef-museum-dialog .em-geology-entry-card .em-geology-entry-site{flex-direction:row;align-items:stretch;min-height:88px!important;min-block-size:88px!important}.em-geology-entry-photo{flex:0 0 36%;max-width:112px;aspect-ratio:auto;min-height:88px;border-bottom:none;border-right:1px solid #bdd9e05c}.em-geology-entry-copy{padding:9px 10px}.em-geology-entry-copy strong{font-size:16px}.em-geology-entry-copy .em-geology-entry-question{font-size:13px}.em-geology-entry-route{padding:10px!important;min-height:88px!important}}
+
+/* Contextual links between geology activities; accessible without images. */
+.em-geology-journey{display:grid;gap:8px;min-width:0;margin:12px 0;padding:12px;border:1px solid #b8d5e266;border-radius:12px;background:#102e41;overflow-wrap:anywhere}
+.em-geology-journey>strong{font-size:16px;color:#ffe7b7}
+.em-geology-journey-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+#ef-museum-dialog .em-geology-journey-actions button,#ef-museum-dialog [data-em-geology-cross-experiment]{min-height:48px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-journey-actions button:focus-visible,#ef-museum-dialog [data-em-geology-cross-experiment]:focus-visible{outline:3px solid #ffe7b7;outline-offset:2px}
+@media(max-width:620px){.em-geology-journey-actions{grid-template-columns:minmax(0,1fr)}}

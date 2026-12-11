@@ -1581,7 +1581,30 @@ test("geology park visual entrance prioritizes activities, uses credited photos 
  const x=await newPage(320,740);try{
  const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
  const entry=p.locator(em+" [data-em-geology-entry]");
- for(const card of await entry.locator("[data-em-geology-entry-card]").all()){await card.scrollIntoViewIfNeeded();await card.locator(".em-geology-entry-photo-fallback").waitFor({state:"visible"});assert((await card.locator("button").textContent()).includes("シアターへ"));}
+ for(const card of await entry.locator("[data-em-geology-entry-card]").all()){await card.scrollIntoViewIfNeeded();await card.locator(".em-geology-entry-photo-fallback").filter({hasText:"写真を取得できません"}).waitFor({state:"visible"});assert((await card.locator("button").textContent()).includes("シアターへ"));}
  await entry.locator('[data-em-geology-entry-site="fuji"]').click();assert.equal(await p.locator(em+" [data-em-geology-theater-toggle]").getAttribute("aria-pressed"),"true");assert.deepEqual(x.errors,[]);
  }finally{await x.close();}
 });
+
+
+test("geology journey links open matching experiments and comparisons with image-off, focus and read-only navigation",async()=>{for(const [width,height] of [[320,740],[844,390],[768,1024]]){const x=await newPage(width,height,{images:true});try{
+ const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ await p.locator(em+' [data-em="photo"]').click();
+ const entry=p.locator(em+" [data-em-geology-entry]"),lab=p.locator(em+" [data-em-geology-model]"),cross=p.locator(em+" [data-em-geology-cross]"),g=p.locator(em+" [data-em-geology]");
+ const snapshot=()=>p.evaluate(()=>[localStorage,sessionStorage].map(s=>Object.fromEntries(Array.from({length:s.length},(_,i)=>s.key(i)).sort().map(k=>[k,s.getItem(k)]))));
+ const before=await snapshot();
+ for(const [site,mode,pair] of [["fuji","volcano","build-carve"],["w-75","river","build-carve"],["w-308","glacier","water-ice"]]){
+  await entry.locator('[data-em-geology-entry-site="'+site+'"]').click();
+  const journey=g.locator(".em-geology-journey");assert.equal(await journey.locator("button").count(),3);assert(await journey.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+  for(const button of await journey.locator("button").all())assert((await button.boundingBox()).height>=48);
+  await g.locator("[data-em-geology-play]").click();assert.equal(await g.locator("[data-em-geology-play]").getAttribute("aria-pressed"),"true");
+  await journey.locator('[data-em-geology-journey="experiment"]').click();assert.equal(await g.count(),0);
+  const modeButton=lab.locator('[data-em-geology-model-mode="'+mode+'"]');assert.equal(await modeButton.getAttribute("aria-pressed"),"true");assert(await modeButton.evaluate(n=>n===document.activeElement));
+  assert.equal(await lab.locator("canvas").count(),0);await lab.locator('[data-em-geology-model-action="advance"]').click();assert((await lab.locator("[data-em-geology-model-step]").textContent()).includes("1 / 5"));
+  await lab.locator('[data-em-geology-journey="compare"]').click();
+  const pairButton=cross.locator('[data-em-geology-cross-pair="'+pair+'"]');assert.equal(await pairButton.getAttribute("aria-pressed"),"true");assert(await pairButton.evaluate(n=>n===document.activeElement));
+  await cross.locator('[data-em-geology-cross-experiment="'+mode+'"]').click();assert.equal(await modeButton.getAttribute("aria-pressed"),"true");assert((await lab.locator("[data-em-geology-model-step]").textContent()).includes("1 / 5"));
+  await lab.locator('[data-em-geology-journey="entry"]').click();assert(await entry.locator("[data-em-geology-entry-site]").first().evaluate(n=>n===document.activeElement));
+ }
+ assert.deepEqual(await snapshot(),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}}});
