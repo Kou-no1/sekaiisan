@@ -298,7 +298,7 @@ test("guide capture real interface review with synthetic records", {skip:!proces
    const collection=p.locator(ee+" [data-ee-collection]");
    assert.equal(await collection.locator("[data-ee-collection-total]").textContent(),"4 / 12 地点を発見");
    await capture(p,"07-collection","発見を集めた絶景コレクション",collection.locator("#ee-collection-title"));
-   await capture(p,"08-stamps","記念スタンプと記念証",collection.locator("#ee-collection-awards-title"));
+   await capture(p,"08-stamps","記念スタンプと記念証",collection.locator("[data-ee-certificates]"));
    await collection.locator('[data-ee="album-toggle"]').click();
    assert.equal(await collection.locator("[data-album-key]").count(),4);
    await capture(p,"09-album","旅のアルバム",collection.locator("#ee-album-title"));
@@ -1569,7 +1569,7 @@ test("geology park visual entrance prioritizes activities, uses credited photos 
  const entry=p.locator(em+" [data-em-geology-entry]"),cards=entry.locator("[data-em-geology-entry-card]"),tools=p.locator(em+" [data-em-geology-teacher-tools]");
  assert.equal(await cards.count(),3);assert.equal(await cards.locator("img").count(),3);assert.equal(await cards.locator(".em-geology-entry-credit a").count(),6);
  for(const card of await cards.all()){
-  await card.scrollIntoViewIfNeeded();const img=card.locator("img");await img.waitFor({state:"visible"});
+  await card.scrollIntoViewIfNeeded();const img=card.locator("img");assert.equal(await img.getAttribute("loading"),"eager");await img.waitFor({state:"visible"});
   assert(await img.evaluate(n=>n.naturalWidth>0));assert((await card.locator("button").boundingBox()).height>=48);assert(await card.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
   assert((await card.locator(".em-geology-entry-credit a").last().getAttribute("href")).startsWith("https://commons.wikimedia.org/"));
  }
