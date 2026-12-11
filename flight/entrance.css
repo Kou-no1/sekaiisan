@@ -366,3 +366,17 @@
 #ef-entrance-dialog .ee-album-body button{min-height:48px;width:100%;margin-top:auto;white-space:normal;overflow-wrap:anywhere}
 .ee-album-body .ee-card-credit{padding:0;font-size:10px}
 @media(max-width:650px){.ee-album-grid{grid-template-columns:1fr;gap:12px}.ee-album-body{padding:11px}}
+
+/* Navigation touch targets and keyboard focus: keep common actions large across views. */
+#ef-entrance-dialog .ee-head-actions button,
+#ef-entrance-dialog .ee-hero-nav button,
+#ef-entrance-dialog [data-ee="study-back"],
+#ef-entrance-dialog [data-ee="attractions-back"],
+#ef-entrance-dialog [data-ee="collection-back"],
+#ef-entrance-dialog [data-ee="collection-legacy"],
+#ef-entrance-dialog [data-ee="study-clear"]{min-height:48px;min-block-size:48px}
+#ef-entrance-dialog .ee-hero-nav button{min-width:48px}
+#ef-entrance-dialog .ee-head-actions button{white-space:normal;overflow-wrap:anywhere}
+#ef-entrance-dialog .ee-brand{min-width:0;overflow-wrap:anywhere}
+#ef-entrance-dialog [tabindex="-1"]{scroll-margin-block:12px}
+@media(max-width:380px){.ee-head-actions{max-width:100%;flex-wrap:wrap}}
