@@ -5,3 +5,7 @@
 # Unreviewed local-only park artwork.
 /.park-art-preview/
 /.park-art-preview-install-*/
+
+# Compact local-only review candidates.
+/.park-art-compact-preview/
+/.park-art-compact-preview-install-*/
