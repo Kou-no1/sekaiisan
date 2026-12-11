@@ -1056,6 +1056,28 @@
       input.addEventListener("change",()=>{const file=input.files?.[0];input.value="";if(file)load(file);});
       details.append(label,status,clear);section.append(frame,details);host.append(section);refreshGeologyConceptPack?.();
     }
+    // Formation destinations use the same direct route from the park and between exhibits.
+    const geologyDestinations={fuji:{name:"富士山",force:"火山",question:"溶岩が山をつくる"}, "w-75":{name:"グランドキャニオン",force:"流水",question:"川が谷を刻む"}, "w-308":{name:"ヨセミテ",force:"氷河",question:"氷が谷を広げる"}};
+    function openGeologyTheater(siteKey){
+      if(!active||!byKey.has(siteKey)||!geologyFor(siteKey))return;
+      choose(siteKey,"geology");const toggle=$("[data-em-geology-theater-toggle]");
+      if(toggle&&toggle.getAttribute("aria-pressed")!=="true")toggle.click();
+      toggle?.scrollIntoView({block:"center",behavior:"instant"});toggle?.focus({preventScroll:true});
+    }
+    function geologyNextDestinations(current){
+      const nav=el("nav","em-geology-destinations");nav.dataset.emGeologyDestinations="";nav.setAttribute("aria-label","ほかの地形形成シアターへ");
+      nav.append(el("h4","","次はどの地形へ？"));
+      const grid=el("div","em-geology-destination-grid");
+      for(const siteKey of GEOLOGY_KEYS){
+        if(siteKey===current||!byKey.has(siteKey)||!geologyFor(siteKey))continue;
+        const destination=geologyDestinations[siteKey];if(!destination)continue;
+        const button=el("button","em-geology-destination");button.type="button";button.dataset.emGeologyNextSite=siteKey;button.dataset.emGeologyForce=destination.force;
+        button.append(el("small","em-geology-destination-force",destination.force),el("strong","",destination.name),el("span","",destination.question),el("small","em-geology-destination-cta","シアターへ →"));
+        button.addEventListener("click",()=>openGeologyTheater(siteKey));grid.append(button);
+      }
+      if(!grid.childElementCount)return null;
+      nav.append(grid);return nav;
+    }
     // Navigate without persisting a new progress record or reopening an already active exhibit.
     function goGeologyActivity(route,selection=null){
       if(!active||!["entry","compare","experiment"].includes(route))return;
@@ -1093,20 +1115,14 @@
       const entry=el("nav","em-geology-entry");entry.dataset.emGeologyEntry="";entry.setAttribute("aria-label","地形探究パークの体験を選ぶ");
       const hero=el("div","em-geology-entry-feature");hero.append(el("span","em-eyebrow","01 · FORMATION THEATER"),el("h3","","地形形成シアター"),el("p","","3つの遺産へ。4つの場面をたどって、今の形ができた理由を探そう。"));
       const sitesGrid=el("div","em-geology-entry-sites");
-      const labels={fuji:"富士山","w-75":"グランドキャニオン","w-308":"ヨセミテ"};
-      function enter(siteKey){
-        if(!byKey.has(siteKey)||!geologyFor(siteKey))return;
-        choose(siteKey,"geology");const toggle=$("[data-em-geology-theater-toggle]");
-        if(toggle&&toggle.getAttribute("aria-pressed")!=="true")toggle.click();
-        toggle?.scrollIntoView({block:"center",behavior:"instant"});toggle?.focus({preventScroll:true});
-      }
+
       for(const k of GEOLOGY_KEYS){
         const button=el("button","em-geology-entry-site");button.type="button";button.dataset.emGeologyEntrySite=k;button.disabled=!byKey.has(k);
         const card=el("article","em-geology-entry-card");card.dataset.emGeologyEntryCard=k;
         const photo=mediaFor(scenes,time,art,k,"now",api.photos()),src=imageUrl(photo);
         const copy=el("div","em-geology-entry-copy");
         const discovery={fuji:"火山はどう成長する？","w-75":"川はどう谷を刻む？","w-308":"氷河はどう谷を広げる？"};
-        copy.append(el("strong","",labels[k]),el("span","em-geology-entry-question",discovery[k]),el("small","em-geology-entry-cta","4章のシアターへ →"));
+        copy.append(el("strong","",geologyDestinations[k].name),el("span","em-geology-entry-question",discovery[k]),el("small","em-geology-entry-cta","4章のシアターへ →"));
         if(photo&&src){
           const visual=el("span","em-geology-entry-photo");visual.setAttribute("aria-hidden","true");
           const fallback=el("span","em-geology-entry-photo-fallback","現在の写真");
@@ -1135,7 +1151,7 @@
           const credit=el("p","em-geology-entry-credit");credit.append(document.createTextNode("写真（一部表示）："+photo.author+" · "),link(photo.license,photo.licenseUrl),document.createTextNode(" · "),link("出典",photo.source));
           card.append(button,credit);
         }else card.append(button);
-        button.append(copy);button.addEventListener("click",()=>enter(k));sitesGrid.append(card);
+        button.append(copy);button.addEventListener("click",()=>openGeologyTheater(k));sitesGrid.append(card);
       }
       hero.append(sitesGrid);renderGeologyEntryArtwork(hero,"theater");entry.append(hero);
       const routes=el("div","em-geology-entry-routes");
@@ -1498,6 +1514,7 @@
       function show(i){current=i;geologyStage=i;const [title,body,prompt]=g.steps[i];buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));panel.replaceChildren(el("span","em-eyebrow",(i+1)+" / "+g.steps.length),el("h4","",title),el("p","",body),el("p","em-question",prompt));previous.disabled=i===0;next.disabled=i===g.steps.length-1;renderFormationArt(i);updateTheaterChapter();}
       previous.addEventListener("click",()=>{stop();if(current>0)show(current-1);});next.addEventListener("click",()=>{stop();if(current<g.steps.length-1)show(current+1);});
       const actions=el("div","em-actions em-geology-stage-actions");actions.append(previous,next);screen.append(theaterHeader,chapterPanel,nav,panel,actions,artHost,theaterContinue,playback);section.append(screen);
+      const destinations=geologyNextDestinations(site.key);if(destinations)section.append(destinations);
       const relatedModel=GEOLOGY_MODELS.find(m=>m.site===site.key);
       if(relatedModel)section.append(geologyJourneyNav([["experiment",relatedModel.id==="volcano"?"火山の成長を実験する →":relatedModel.id==="river"?"川の侵食を実験する →":"氷河の侵食を実験する →",relatedModel.id],["compare","ほかの地形とくらべる →",geologyPairForSite(site.key)],["entry","地形探究パークの入口へ",null]]));
       section.append(compareHost);show(Math.min(geologyStage,g.steps.length-1));renderDraftPack();renderComparison();

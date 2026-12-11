@@ -1727,6 +1727,29 @@ test("geology journey links open matching experiments and comparisons with image
  }finally{await x.close();}}});
 
 
+test("formation theaters connect directly with readable destination buttons, reset chapter and preserve records",async()=>{for(const [width,height] of [[320,740],[768,1024],[1440,900]]){const x=await newPage(width,height,{images:true});try{
+ const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ await p.locator(em+' [data-em="photo"]').click();
+ const snapshot=()=>p.evaluate(()=>[localStorage,sessionStorage].map(s=>Object.fromEntries(Array.from({length:s.length},(_,i)=>s.key(i)).sort().map(k=>[k,s.getItem(k)]))));
+ const before=await snapshot();await p.locator(em+' [data-em-geology-entry-site="fuji"]').click();
+ const g=p.locator(em+" [data-em-geology]"),dest=g.locator("[data-em-geology-destinations]"),toggle=g.locator("[data-em-geology-theater-toggle]"),progress=g.locator("[data-em-geology-chapter-progress]");
+ const targets=["fuji","w-75","w-308","fuji"];
+ for(let i=0;i<targets.length;i++){
+  const current=targets[i],expected=["fuji","w-75","w-308"].filter(k=>k!==current);
+  assert.equal(await toggle.getAttribute("aria-pressed"),"true");assert.equal(await progress.evaluate(n=>n.value),1);
+  assert(await toggle.evaluate(n=>n===document.activeElement));assert.deepEqual(await dest.locator("button").evaluateAll(ns=>ns.map(n=>n.dataset.emGeologyNextSite)),expected);
+  assert(await dest.evaluate(n=>n.scrollWidth<=n.clientWidth+2));assert(await g.evaluate(n=>!!(n.querySelector("[data-em-geology-screen]").compareDocumentPosition(n.querySelector("[data-em-geology-destinations]"))&Node.DOCUMENT_POSITION_FOLLOWING)));
+  for(const button of await dest.locator("button").all()){const b=await button.boundingBox();assert(b.height>=48);assert((await button.textContent()).includes("シアターへ"));assert(await button.evaluate(n=>n.scrollWidth<=n.clientWidth+2));}
+  if(i===targets.length-1)break;
+  await g.locator('[data-em-geology-step="2"]').click();assert.equal(await progress.evaluate(n=>n.value),3);
+  await g.locator("[data-em-geology-play]").click();assert.equal(await g.locator("[data-em-geology-play]").getAttribute("aria-pressed"),"true");
+  await dest.locator('[data-em-geology-next-site="'+targets[i+1]+'"]').click();assert.equal(await g.locator("[data-em-geology-play]").getAttribute("aria-pressed"),"false");
+  assert.equal(await p.locator(em+" [data-em-geology-entry]").count(),0);assert.deepEqual(await snapshot(),before);
+ }
+ assert.deepEqual(await snapshot(),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}}});
+
+
 test("geology capture actual learning screens for visual review",{skip:!process.env.PARK_GEOLOGY_CAPTURE_DIR},async()=>{
  const dir=path.resolve(process.env.PARK_GEOLOGY_CAPTURE_DIR),assetRoot=process.env.PARK_GEOLOGY_ASSET_DIR?path.resolve(process.env.PARK_GEOLOGY_ASSET_DIR):null;
  const museum=require("./museum.js"),{readVerified}=require("./install-geology-preview.cjs"),shots=[];

@@ -384,3 +384,15 @@
 .em-geology-stage-teacher input{max-width:100%;box-sizing:border-box;min-height:48px}
 .em-geology-stage-teacher [data-em-geology-teacher-status]{overflow-wrap:anywhere}
 #ef-museum-dialog .em-geology-stage-teacher[hidden],#ef-museum-dialog .em-geology-art-frame.is-unavailable+[hidden]{display:none!important}
+
+/* Direct formation-to-formation exploration: clear touch targets even with photos off. */
+.em-geology-destinations{min-width:0;margin:12px 0;padding:12px;border:1px solid #b8d5e266;border-radius:12px;background:#102e41}
+.em-geology-destinations h4{margin:0 0 8px;color:#ffe7b7;font-size:18px}
+.em-geology-destination-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ef-museum-dialog .em-geology-destination{display:grid;gap:5px;align-content:start;justify-items:start;min-width:0;min-height:100px;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:12px;background:#173d51;color:#f2f6fa;border:1px solid #b8d5e280;border-radius:10px}
+.em-geology-destination strong{font-size:clamp(16px,2.3vw,20px);line-height:1.4}
+.em-geology-destination span{font-size:14px;font-weight:400;line-height:1.4}
+.em-geology-destination-force{font-weight:700;color:#ffe7b7;border-bottom:2px solid currentColor;padding-bottom:2px}
+.em-geology-destination-cta{color:#ffe7b7;font-weight:700}
+#ef-museum-dialog .em-geology-destination:focus-visible{outline:3px solid #ffe7b7;outline-offset:2px}
+@media(max-width:480px){.em-geology-destination-grid{grid-template-columns:minmax(0,1fr)}#ef-museum-dialog .em-geology-destination{min-height:88px}}
