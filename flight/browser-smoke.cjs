@@ -462,6 +462,35 @@ test("district soundscape stays silent until selected, stops on navigation and h
  await scenic.locator('[data-ee="attractions-back"]').click();assert.equal(await p.evaluate(()=>window.__districtAudio[4].closed),1);
  assert.equal(await scenic.isVisible(),false);assert.deepEqual(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("installed park art is explicit, verifies five files, and releases previews on image OFF",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,crypto=require("node:crypto"),slots=require("./entrance.js").PARK_ART_SLOTS,fixtures=new Map(),requests=[];
+ let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");
+ for(const [i,draft] of Object.values(slots).entries()){
+  const encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle=["#254b72","#a9d4f0","#12a5b3","#c56b39","#d1b27d"][i];ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",.8).split(",")[1];},i);
+  const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex"),old='bytes:'+draft.bytes+',sha256:"'+draft.sha256+'"';
+  assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');fixtures.set(draft.name,bytes);
+ }
+ await p.route(/\/flight\/entrance\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ let corrupt=false;
+ await p.route(/\/\.park-art-preview\/[^/?]+\.webp$/,route=>{const name=route.request().url().split("/").pop();requests.push(name);const b=fixtures.get(name);return b?route.fulfill({status:200,contentType:"image/webp",body:corrupt&&name===slots.water.name?Buffer.alloc(b.length):b}):route.fulfill({status:404,body:"missing"});});
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const controls=p.locator(ee+" [data-ee-park-art-controls]"),map=p.locator(ee+" .ee-park-map"),images=map.locator('[data-ee-park-panorama] img,[data-ee-district-art] img');
+ assert.deepEqual(requests,[]);await controls.locator("summary").click();assert.deepEqual(requests,[]);
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ await controls.locator('[data-ee="park-installed-load"]').click();
+ await p.waitForFunction(()=>document.querySelector("[data-ee-park-art-batch-status]")?.textContent.includes("照合済み 5枚／不一致・重複 0枚"));
+ assert.equal(requests.length,5);assert.equal(await images.count(),5);
+ const urls=await images.evaluateAll(ns=>ns.map(n=>n.src));assert.equal(new Set(urls).size,5);
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await images.count(),0);
+ assert(await p.evaluate(async urls=>(await Promise.all(urls.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),urls));
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(requests.length,5);
+ if(!await controls.evaluate(n=>n.open))await controls.locator("summary").click();
+ corrupt=true;await controls.locator('[data-ee="park-installed-load"]').click();
+ await p.waitForFunction(()=>document.querySelector("[data-ee-park-art-batch-status]")?.textContent.includes("照合済み 4枚／不一致・重複 1枚"));
+ assert.equal(await images.count(),4);assert.equal(await map.locator("[data-ee-water-art]").count(),0);
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("batch preview verifies five artworks and transfers only the chosen district into its cinematic gateway",async()=>{const x=await newPage(390,844,{images:true});try{
  const p=x.page,crypto=require("node:crypto"),slots=require("./entrance.js").PARK_ART_SLOTS;
  let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");const files=[];
@@ -1341,4 +1370,40 @@ test("installed geology concept preview loads only on request and keeps separate
  await load.click();await p.waitForFunction(()=>document.querySelector("[data-em-geology-concept-status]")?.textContent.includes("ローカル照合一致：4枚／未配置・不一致・中止：0枚"));assert.equal(await count.textContent(),"表示済み：4 / 4枚");assert.deepEqual(calls,fixtures.map(f=>f.name));
  const lab=p.locator(em+" [data-em-geology-lab-art]"),old=await lab.locator("img").getAttribute("src");missing=true;await load.click();await p.waitForFunction(()=>document.querySelector("[data-em-geology-concept-status]")?.textContent.includes("ローカル照合一致：3枚／未配置・不一致・中止：1枚"));assert.equal(await count.textContent(),"表示済み：4 / 4枚");assert.equal(await lab.locator("img").getAttribute("src"),old);
  const urls=await Promise.all(entries.map(([slot])=>p.locator(em+' [data-em-geology-'+slot+'-art] img').getAttribute("src")));await clear.click();assert.equal(await count.textContent(),"表示済み：0 / 4枚");assert(await p.evaluate(async us=>(await Promise.all(us.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),urls));assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+
+test("geology park handles all sixteen concept and formation assets independently",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,m=require("./museum.js"),crypto=require("node:crypto"),concepts=Object.entries(m.GEOLOGY_CONCEPT_DRAFTS),formations=m.GEOLOGY_KEYS.flatMap(k=>m.geologyDraftsFor(k));
+ let source=fs.readFileSync(path.join(root,"flight/museum.js"),"utf8");const files=[];
+ const entries=[...concepts.map(([slot,e])=>({kind:"concept",slot,e})),...formations.map(e=>({kind:"formation",e}))];
+ for(const [i,{kind,slot,e}] of entries.entries()){
+   const encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle="hsl("+i*21+",55%,45%)";ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",0.8).split(",")[1];},i);
+   const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex");
+   const old=e.src==="flight/assets/geology/fuji-4.webp"?'"bytes":'+e.bytes+',"sha256":"'+e.sha256+'"':'bytes:'+e.bytes+',sha256:"'+e.sha256+'"';
+   const replacement=old.startsWith('"bytes"')?'"bytes":'+bytes.length+',"sha256":"'+hash+'"':'bytes:'+bytes.length+',sha256:"'+hash+'"';
+   assert.equal(source.split(old).length,2,e.src);source=source.replace(old,replacement);
+   files.push({kind,slot,e,name:e.src.split("/").pop(),mimeType:"image/webp",buffer:bytes});
+ }
+ await p.route(/\/flight\/museum\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ const concept=p.locator(em+" [data-em-geology-concept-pack]"),formation=p.locator(em+" [data-em-geology-session-pack]");
+ await concept.locator("summary").click();await concept.locator("[data-em-geology-concept-files]").setInputFiles(files.filter(f=>f.kind==="concept").map(({name,mimeType,buffer})=>({name,mimeType,buffer})));
+ await p.waitForFunction(()=>document.querySelector("[data-em-geology-concept-count]")?.textContent==="表示済み：4 / 4枚");
+ await formation.locator("summary").click();await formation.locator("[data-em-geology-session-files]").setInputFiles(files.filter(f=>f.kind==="formation").map(({name,mimeType,buffer})=>({name,mimeType,buffer})));
+ await p.waitForFunction(()=>document.querySelector("[data-em-geology-session-status]")?.textContent.includes("照合一致：12枚／不一致：0枚"));
+ assert.equal(await concept.locator("[data-em-geology-concept-count]").textContent(),"表示済み：4 / 4枚");
+ const conceptUrls=await Promise.all(concepts.map(([slot])=>p.locator(em+' [data-em-geology-'+slot+'-art] img').getAttribute("src")));assert.equal(new Set(conceptUrls).size,4);
+ const urls=[];
+ for(const site of m.GEOLOGY_KEYS){
+   await p.locator(em+' [data-em="card"][data-key="'+site+'"]').click();
+   const g=p.locator(em+" [data-em-geology]"),art=g.locator("[data-em-geology-art]");
+   for(let stage=0;stage<4;stage++){
+     await g.locator('[data-em-geology-step="'+stage+'"]').click();await p.waitForFunction(()=>document.querySelector("[data-em-geology-art-status]")?.textContent.includes("ファイル照合済み"));
+     const image=art.locator("img:not([hidden])");assert.equal(await image.evaluate(n=>n.naturalWidth),1536);urls.push(await image.getAttribute("src"));
+   }
+   await p.locator(em+' [data-em="list"]').click();assert((await formation.locator("[data-em-geology-session-count]").textContent()).includes("12 /"));
+ }
+ assert.equal(new Set(urls).size,12);assert(await p.evaluate(async us=>(await Promise.all(us.map(u=>fetch(u).then(r=>r.ok,()=>false)))).every(Boolean),urls));assert(await p.evaluate(async us=>(await Promise.all(us.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),conceptUrls));
+ await p.locator(em+' [data-em="photo"]').click();assert(await p.evaluate(async us=>(await Promise.all(us.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),urls));assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});

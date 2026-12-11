@@ -2,6 +2,10 @@
 /.geology-preview/
 /.geology-preview-install-*/
 
+# Unreviewed local-only park artwork.
+/.park-art-preview/
+/.park-art-preview-install-*/
+
 # Local-only fictional geology park concept art, separate from formation images.
 /.geology-concept-preview/
 /.geology-concept-preview-install-*/

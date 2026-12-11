@@ -193,3 +193,31 @@ test("travel album sorts existing discoveries by recorded dates and never export
  assert.equal(JSON.stringify({progress,records}),before);
  assert.equal(e.travelAlbum(rows,{}).entries.length,0);
 });
+
+test("installed park preview reads only explicit loopback files, verifies bounded lengths and rejects changed bytes",async()=>{
+ const crypto=require("node:crypto"),location={protocol:"http:",hostname:"127.0.0.1"},bytes=Buffer.from("test-artwork"),slots={park:{...e.PARK_ART_DRAFT,bytes:bytes.length,sha256:crypto.createHash("sha256").update(bytes).digest("hex")}};
+ const calls=[],fetcher=async(url,opts)=>{calls.push({url,opts});return new Response(bytes,{status:200,headers:{"content-length":String(bytes.length)}});};
+ assert.equal(await e.readInstalledParkArt({protocol:"https:",hostname:"manabitane.jp"},fetcher,slots),null);assert.equal(calls.length,0);
+ const result=await e.readInstalledParkArt(location,fetcher,slots);assert.equal(result.files.length,1);assert.equal(result.rejected,0);assert.equal(result.files[0].name,slots.park.name);assert.equal(calls[0].url,"./.park-art-preview/"+slots.park.name);assert.equal(calls[0].opts.redirect,"error");assert.equal(calls[0].opts.cache,"no-store");
+ for(const bad of [Buffer.alloc(bytes.length),Buffer.alloc(bytes.length+1),Buffer.alloc(bytes.length-1)]){const x=await e.readInstalledParkArt(location,async()=>new Response(bad),slots);assert.equal(x.files.length,0);assert.equal(x.rejected,1);}
+ const controller=new AbortController();controller.abort();assert.equal(await e.readInstalledParkArt(location,fetcher,slots,controller.signal),null);assert.equal(calls.length,1);
+});
+test("park art installer checks all five before writing, is idempotent and refuses corrupt replacement",()=>{
+ const os=require("node:os"),crypto=require("node:crypto"),{install}=require("./install-park-art-preview.cjs");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"park-art-install-"));
+ try{
+  const root=path.join(dir,"repo"),source=path.join(dir,"source");fs.mkdirSync(root);fs.mkdirSync(source);
+  const dest=path.join(root,".park-art-preview"),slots={};
+  for(const [i,[key,m]] of Object.entries(e.PARK_ART_SLOTS).entries()){
+   const bytes=Buffer.alloc(34);bytes.write("RIFF",0,"ascii");bytes.writeUInt32LE(26,4);bytes.write("WEBPVP8X",8,"ascii");bytes.writeUInt32LE(10,16);bytes.writeUIntLE(m.width-1,24,3);bytes.writeUIntLE(m.height-1,27,3);bytes.writeUInt32LE(i,30);
+   slots[key]={...m,bytes:bytes.length,sha256:crypto.createHash("sha256").update(bytes).digest("hex")};fs.writeFileSync(path.join(source,m.name),bytes);
+  }
+  fs.writeFileSync(path.join(root,".gitignore"),"# missing\n");assert.throws(()=>install(source,root,slots),/ignore rule/);
+  fs.writeFileSync(path.join(root,".gitignore"),"/.park-art-preview/\n/.park-art-preview-install-*/\n");
+  const name=slots.stone.name,last=path.join(source,name),original=fs.readFileSync(last);fs.writeFileSync(last,Buffer.alloc(original.length));
+  assert.throws(()=>install(source,root,slots));assert(!fs.existsSync(dest));fs.writeFileSync(last,original);
+  assert.equal(install(source,root,slots).count,5);assert.equal(install(source,root,slots).state,"already-installed");
+  const bad=Buffer.alloc(original.length);fs.writeFileSync(path.join(dest,name),bad);assert.throws(()=>install(source,root,slots));assert.deepEqual(fs.readFileSync(path.join(dest,name)),bad);
+  assert(!fs.readdirSync(root).some(n=>n.startsWith(".park-art-preview-install-")));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
