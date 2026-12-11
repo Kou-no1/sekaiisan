@@ -155,3 +155,26 @@ test("visual collection projects existing visits and observations without changi
  assert.deepEqual(e.COLLECTION_FILTERS.map(([key])=>key),["all","discovered","undiscovered"]);
  assert.equal(JSON.stringify(progress),before);assert(rows.every(r=>!("discovered" in r)));
 });
+
+test("commemorative collection awards distinguish four areas and all twelve sites using existing records",()=>{
+ const rows=Object.values(f.ATTRACTIONS),keys=rows.map(r=>r.key);
+ const empty=e.collectionAwards(rows);
+ assert.equal(empty.stamps.length,4);assert(empty.stamps.every(s=>!s.earned));assert(empty.certificates.every(c=>!c.earned));
+ const p={visitKeys:["fuji","w-75","fuji"],observedKeys:["w-303","himeji","fuji","unknown"]},before=JSON.stringify(p);
+ const partial=e.collectionAwards(rows,p);
+ assert.equal(partial.discovered,4);assert.equal(partial.areas,4);assert(partial.stamps.every(s=>s.earned));
+ assert.deepEqual(partial.certificates.map(c=>c.earned),[true,false]);
+ const full=e.collectionAwards(rows,{visitKeys:keys});
+ assert.deepEqual(full.certificates.map(c=>c.earned),[true,true]);assert.equal(full.discovered,12);
+ const short=rows.filter(r=>r.key!=="w-154");
+ assert.equal(e.collectionAwards(short,{visitKeys:keys}).certificates[1].earned,false);
+ assert.equal(JSON.stringify(p),before);assert(rows.every(r=>!("earned" in r)));
+ const calls=[],ctx=new Proxy({}, {get(target,key){return (...args)=>calls.push([key,...args]);},set(){return true;}});
+ const canvas={width:0,height:0,getContext:()=>ctx};
+ assert.equal(e.drawCollectionCertificate(canvas,partial,"twelve-sites"),false);
+ assert.equal(e.drawCollectionCertificate(canvas,partial,"four-areas"),true);
+ assert.equal(canvas.width,1600);assert.equal(canvas.height,1100);
+ assert(calls.some(c=>c[0]==="fillText"&&c[1]==="4エリア探検記念証"));
+ assert(calls.some(c=>c[0]==="fillText"&&c[1].includes("公式な認定")));
+ assert.equal(e.drawCollectionCertificate(canvas,full,"unknown"),false);
+});
