@@ -141,3 +141,17 @@ test("four chapter discovery story reads existing records and never double-count
  const unavailable=e.parkStoryProgress(rows.filter(r=>r.theme!=="water"),{visitKeys:["fuji","w-75","himeji"]});
  assert.equal(unavailable.completed,3);assert.equal(unavailable.complete,false);assert.equal(unavailable.next,null);assert.equal(unavailable.chapters[1].available,false);
 });
+
+test("visual collection projects existing visits and observations without changing records or locking sites",()=>{
+ const rows=Object.values(f.ATTRACTIONS),progress={visitKeys:["fuji","w-303","fuji","unknown"],observedKeys:["fuji","himeji","other"]};
+ const before=JSON.stringify(progress),all=e.scenicCollection(rows,progress);
+ assert.equal(all.total,12);assert.equal(all.discovered,3);assert.equal(all.rows.length,12);
+ const fuji=all.rows.find(r=>r.key==="fuji");assert(fuji.visited&&fuji.observed&&fuji.discovered);
+ assert.deepEqual(e.scenicCollection(rows,progress,"discovered").rows.map(r=>r.key),rows.filter(r=>["fuji","w-303","himeji"].includes(r.key)).map(r=>r.key));
+ assert.equal(e.scenicCollection(rows,progress,"undiscovered").rows.length,9);
+ assert.equal(e.scenicCollection(rows,{},"discovered").rows.length,0);
+ assert.equal(e.scenicCollection(rows,progress,"invalid").rows.length,12);
+ assert.equal(e.scenicCollection([],progress).total,0);
+ assert.deepEqual(e.COLLECTION_FILTERS.map(([key])=>key),["all","discovered","undiscovered"]);
+ assert.equal(JSON.stringify(progress),before);assert(rows.every(r=>!("discovered" in r)));
+});
