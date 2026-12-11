@@ -251,6 +251,41 @@ test("park map reflects existing passport and museum stamps without duplicating 
 
 
 
+
+test("visual passport works without WebGL and updates a discovered card after a real museum stamp",async()=>{const x=await newPage(320,760,{images:true});try{
+ const p=x.page;await p.addInitScript(()=>{
+   localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:"2026-12-10T00:00:00Z"},"w-303":{date:"2026-12-10T00:00:00Z"}},completed:{}}));
+   localStorage.setItem("sekaiisan-museum-v1",JSON.stringify({fuji:{observed:"2026-12-10T00:00:00Z"},himeji:{observed:"2026-12-10T00:00:00Z"}}));
+ });
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const entry=p.locator(ee+' [data-ee="collection-open"]'),panel=p.locator(ee+" [data-ee-collection]"),cards=panel.locator("[data-collection-key]");
+ assert((await entry.textContent()).includes("3 / 12"));await entry.click();await panel.waitFor({state:"visible"});
+ assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-collection-title");
+ assert.equal(await p.locator(ee+" .ee-park-map").isVisible(),false);
+ assert.equal(await cards.count(),12);assert.equal(await cards.locator("img").count(),12);
+ assert.equal(await panel.locator("[data-ee-collection-total]").textContent(),"3 / 12 地点を発見");
+ assert.equal(await panel.locator('[data-ee="collection-legacy"]').isDisabled(),true);
+ const fuji=panel.locator('[data-collection-key="fuji"]');assert.equal(await fuji.locator('[data-earned="true"]').count(),2);
+ const sceneMetadata=require("./flight.js").SCENES,credits=await cards.evaluateAll(ns=>ns.map(n=>({key:n.dataset.collectionKey,links:Array.from(n.querySelectorAll(".ee-card-credit a"),a=>a.getAttribute("href"))})));
+ for(const c of credits){assert.deepEqual(c.links,[sceneMetadata[c.key].source,sceneMetadata[c.key].licenseUrl]);}
+ const before=await p.evaluate(()=>JSON.stringify(localStorage)),filter=key=>panel.locator('[data-ee="collection-filter"][data-key="'+key+'"]').click();
+ await filter("discovered");assert.equal(await cards.count(),3);assert.equal(await cards.locator("img").count(),3);
+ await filter("undiscovered");assert.equal(await cards.count(),9);assert.equal(await panel.locator('[data-ee="collection-exhibit"]:enabled').count(),9);
+ assert.equal(await panel.locator('[data-ee="collection-ride"]:enabled').count(),0);
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await cards.locator("img").count(),0);assert.equal(await cards.count(),9);assert.equal(await cards.locator(".ee-card-credit a").count(),18);
+ assert(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await cards.locator("img").count(),9);
+ await p.keyboard.press("Escape");assert.equal(await panel.isVisible(),false);assert.equal(await cards.count(),0);assert.equal(await p.evaluate(()=>document.activeElement.dataset.ee),"collection-open");
+ await entry.click();assert.equal(await cards.count(),12);
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
+ await panel.locator('[data-ee="collection-exhibit"][data-key="w-75"]').click();await visible(p,em+"[open]");
+ await p.locator(em+' [data-em="observe"]').click();await p.locator(em+' [data-em="park"]').click();await visible(p,ee+"[open]");
+ assert((await entry.textContent()).includes("4 / 12"));await entry.click();
+ assert.equal(await panel.locator("[data-ee-collection-total]").textContent(),"4 / 12 地点を発見");
+ await filter("discovered");assert.equal(await cards.count(),4);assert.equal(await panel.locator('[data-collection-key="w-75"] [data-earned="true"]').textContent(),"✓ 展示観察済み");
+ const after=await p.evaluate(()=>({...localStorage})),prior=JSON.parse(before);assert.deepEqual(Object.keys(after).sort(),Object.keys(prior).sort());assert.equal(after["sekaiisan-earth-flight-v1"],prior["sekaiisan-earth-flight-v1"]);assert(JSON.parse(after["sekaiisan-museum-v1"])["w-75"].observed);
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("four chapter park story reuses discoveries and refreshes after a new museum stamp without new storage",async()=>{const x=await newPage(320,760,{images:true});try{
  const p=x.page;await p.addInitScript(()=>{
    localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:"2026-12-10T00:00:00Z"},"w-303":{date:"2026-12-10T00:00:00Z"}},completed:{}}));
