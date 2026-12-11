@@ -248,6 +248,45 @@ test("park map reflects existing passport and museum stamps without duplicating 
 
 
 
+
+test("batch preview verifies five artworks and transfers only the chosen district into its cinematic gateway",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,crypto=require("node:crypto"),slots=require("./entrance.js").PARK_ART_SLOTS;
+ let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");const files=[];
+ for(const [i,draft] of Object.values(slots).entries()){
+  const encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle=["#254b72","#a9d4f0","#12a5b3","#c56b39","#d1b27d"][i];ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",.8).split(",")[1];},i);
+  const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex"),old='bytes:'+draft.bytes+',sha256:"'+draft.sha256+'"';
+  assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');files.push({name:draft.name,mimeType:"image/webp",buffer:bytes});
+ }
+ await p.route(/\/flight\/entrance\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const controls=p.locator(ee+" [data-ee-park-art-controls]"),batch=controls.locator("[data-ee-park-art-batch]"),map=p.locator(ee+" .ee-park-map"),gateway=p.locator(ee+" [data-ee-scenic-gateway]");
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ await controls.locator("summary").click();
+ await batch.setInputFiles([...files,{...files[0],name:"unknown.webp"},files[0]]);
+ await p.waitForFunction(()=>document.querySelector("[data-ee-park-art-batch-status]")?.textContent.includes("照合済み 5枚／不一致・重複 2枚"));
+ const park=map.locator("[data-ee-park-panorama] img"),districts=map.locator("[data-ee-district-art] img");
+ assert.equal(await park.count(),1);assert.equal(await districts.count(),4);assert.equal(await map.locator('[data-ee="art-enter"]').count(),4);
+ const urls=await map.locator('[data-ee-park-panorama] img,[data-ee-district-art] img').evaluateAll(ns=>ns.map(n=>n.src));
+ const selected=await map.locator("[data-ee-water-art] img").getAttribute("src");
+ assert.equal(new Set(urls).size,5);
+ await map.locator('[data-ee="art-enter"][data-key="water"]').click();await gateway.waitFor({state:"visible"});
+ const panel=p.locator(ee+" [data-ee-scenic]");
+ assert.equal(await gateway.getAttribute("data-theme"),"water");
+ assert.equal(await gateway.locator("img").getAttribute("src"),selected);
+ assert((await gateway.locator("figcaption").textContent()).includes("AI生成"));
+ assert((await gateway.textContent()).includes("海・滝エリア"));
+ assert.equal(await panel.locator("[data-scenic-key]").count(),2);
+ assert.equal(await map.locator('[data-ee-park-panorama] img,[data-ee-district-art] img').count(),0);
+ assert(await p.evaluate(async ({urls,selected})=>(await Promise.all(urls.map(async u=>{const ok=await fetch(u).then(r=>r.ok,()=>false);return ok===(u===selected);}))).every(Boolean),{urls,selected}));
+ assert(await gateway.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ await panel.locator('[data-ee="attractions-filter"][data-key="stone"]').click();
+ assert.equal(await gateway.isVisible(),false);assert.equal(await gateway.locator("img").count(),0);
+ assert(await p.evaluate(async u=>fetch(u).then(()=>false,()=>true),selected));
+ await panel.locator('[data-ee="attractions-back"]').click();assert(await map.isVisible());
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.key),"water");
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.ee),"park-area");
+ assert.deepEqual(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("five park artworks are independently verified and released by district or image OFF",async()=>{const x=await newPage(390,844,{images:true});try{
  const p=x.page,crypto=require("node:crypto"),catalog=require("./entrance.js"),drafts=[catalog.PARK_ART_DRAFT,catalog.PARK_MOUNTAIN_DRAFT,catalog.PARK_WATER_DRAFT,catalog.PARK_CANYON_DRAFT,catalog.PARK_STONE_DRAFT];let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");const files=[];
  for(const [i,draft] of drafts.entries()){
