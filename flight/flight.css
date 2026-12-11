@@ -288,3 +288,17 @@
 @keyframes ef-scene-axial{from{transform:scale(1.02)}to{transform:scale(1.10)}}
 @keyframes ef-scene-canyon{from{transform:scale(1.12) translateY(-1.2%)}to{transform:scale(1.04) translateY(.4%)}}
 @keyframes ef-scene-reef{from{transform:scale(1.08) translate(1.2%,.5%)}to{transform:scale(1.03) translate(-.5%,0)}}
+
+/* Primary flight dock: keep scenery visible and secondary options on demand. */
+#ef-root .ef-flight .ef-controls{display:block;max-height:none;max-width:min(760px,calc(100% - 24px));overflow:visible;padding:6px;z-index:5}
+.ef-primary-controls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;min-width:0}
+#ef-root .ef-primary-controls button,#ef-root .ef-flight-settings-grid button{min-width:0;min-height:48px!important;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:7px 8px!important}
+#ef-root .ef-primary-controls [hidden],#ef-root .ef-flight-settings[hidden],#ef-root .ef-flight-settings-grid [hidden]{display:none!important}
+#ef-root .ef-primary-controls [data-ef="arrive-view"]{background:#e4cd98;color:#182d43;border-color:#e4cd98}
+#ef-root .ef-primary-controls [data-ef="flight-settings"][aria-expanded="true"]{background:#dbeeff;color:#142b43}
+.ef-flight-settings{position:absolute;left:0;right:0;bottom:calc(100% + 8px);max-height:min(38vh,280px);overflow:auto;overscroll-behavior:contain;border:1px solid #b6d3ea80;border-radius:13px;padding:12px;background:#0b1c31fa;box-shadow:0 8px 24px #0007}
+.ef-flight-settings>strong{display:block;margin:0 0 8px;color:#f2d6a0}
+.ef-flight-settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#ef-root .ef-flight .ef-caption,#ef-root.ef-wide .ef-flight .ef-caption{bottom:clamp(125px,19vh,170px)}
+@media(max-width:600px) and (orientation:portrait){.ef-primary-controls{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.ef-flight-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#ef-root .ef-flight .ef-caption,#ef-root.ef-wide .ef-flight .ef-caption{bottom:180px;max-height:42vh}}
+@media(max-height:500px) and (orientation:landscape){#ef-root .ef-flight .ef-controls{left:12px;right:12px;max-width:calc(100% - 24px);bottom:36px}.ef-primary-controls{gap:4px}#ef-root .ef-primary-controls button{font-size:11px!important;padding:5px!important}#ef-root .ef-flight .ef-caption,#ef-root.ef-wide .ef-flight .ef-caption{bottom:108px;max-height:39vh}.ef-flight-settings{max-height:44vh}}

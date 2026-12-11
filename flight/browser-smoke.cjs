@@ -57,7 +57,7 @@ test("actual MapLibre globe: flight, pause, museum return, skip and restore",asy
  await visible(p,'#ef-root [data-ef-view="flying"]');
  await p.locator('#ef-root [data-ef="pause"]').click();
  assert.equal(await p.locator('#ef-root [data-ef="pause"]').textContent(),"再開");
- await p.locator('#ef-root [data-ef="museum-current"]').click();await visible(p,em+"[open]");
+ await p.locator('#ef-root [data-ef="flight-settings"]').click();await p.locator('#ef-root [data-ef="museum-current"]').click();await visible(p,em+"[open]");
  await p.locator(em+' [data-em="close"]').click();assert.equal(await p.locator('#ef-root [data-ef="pause"]').textContent(),"再開");
  await p.locator('#ef-root [data-ef="next"]').click();
  assert((await p.locator("#ef-root [data-ef-step]").textContent()).startsWith("2 / "));
@@ -111,6 +111,20 @@ test("video failure falls back to photo and reduced motion disables cinema",asyn
  await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.deepEqual(x.errors,[]);
  }finally{await x.close();}
 });
+
+test("compact flight controls keep primary actions visible and settings optional across screen orientations",async()=>{for(const [width,height] of [[320,740],[844,390],[1024,820]]){const x=await newPage(width,height,{map:true,images:true});try{
+ const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();
+ const root=p.locator("#ef-root"),dock=root.locator(".ef-controls"),primary=dock.locator(".ef-primary-controls"),settings=dock.locator("[data-ef-flight-settings]"),toggle=dock.locator('[data-ef="flight-settings"]');
+ await root.locator('[data-ef="pause"]').click();const step=await root.locator("[data-ef-step]").textContent(),before=await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1"));
+ assert.equal(await settings.isVisible(),false);assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+ for(const button of await primary.locator("button:visible").all()){const b=await button.boundingBox();assert(b.height>=48&&b.x>=-1&&b.x+b.width<=width+1&&b.y>=0&&b.y+b.height<=height); }
+ assert(await dock.evaluate(n=>n.scrollWidth<=n.clientWidth+2));assert(await primary.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ await toggle.click();assert(await settings.isVisible());assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await settings.locator("button").count(),6);assert(await settings.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ const b=await settings.boundingBox();assert(b.y>=0&&b.x>=0&&b.x+b.width<=width+1&&b.y+b.height<=height);
+ await root.locator('[data-ef="wide"]').click();assert.equal(await settings.isVisible(),false);assert.equal(await root.locator('[data-ef="wide"]').getAttribute("aria-pressed"),"true");assert.equal(await root.locator("[data-ef-step]").textContent(),step);assert.equal(await root.locator('[data-ef="pause"]').textContent(),"再開");
+ await root.locator('[data-ef="wide"]').click();await toggle.click();await root.locator('[data-ef="next"]').click();assert.equal(await settings.isVisible(),false);assert.equal(await root.locator("[data-ef-step]").textContent(),"2 / 3");assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1")),before);
+ await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.equal(await root.isVisible(),false);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}}});
 
 test("featured cinema begins directly from the entrance and respects reduced motion",async()=>{const x=await newPage(390,844,{map:true});try{const p=x.page;await p.goto(origin);await mapReady(x,"cinema");const button=p.locator(ee+' [data-key="cinema"]');const rect=await button.boundingBox();assert(rect.height>=48&&rect.y>=0&&rect.y+rect.height<=844);await button.click();await visible(p,'#ef-root [data-ef-view="flying"]');assert((await p.locator("[data-ef-course]").textContent()).includes("絶景シネマ"));assert((await p.locator("[data-ef-step]").textContent()).includes("1 / 3"));assert(await p.locator('#ef-root [data-ef-view="flying"] [data-ef="film"]').isDisabled());await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.equal(await p.locator("#ef-root").isVisible(),false);assert.deepEqual(x.errors,[]);}finally{await x.close();}});
 
@@ -918,9 +932,9 @@ test("named attractions follow route stops, hide in wide mode and clear on night
   if(i===4){await p.waitForFunction(()=>document.querySelector("[data-ef-scene]")?.dataset.cameraStyle==="canyon");assert.equal(await root.locator("[data-ef-scene] img").evaluate(n=>getComputedStyle(n).animationName),"none");}
   if(i<expected.length-1)await next.click();
  }
- await root.locator('[data-ef-view="flying"] [data-ef="lobby"]').click();assert.equal(await root.getAttribute("data-attraction-theme"),null);assert.equal(await label.textContent(),"");
+ await root.locator('[data-ef="flight-settings"]').click();await root.locator('[data-ef-view="flying"] [data-ef="lobby"]').click();assert.equal(await root.getAttribute("data-attraction-theme"),null);assert.equal(await label.textContent(),"");
  await selectRoute("night");assert.equal(await label.isVisible(),false);assert.equal(await root.getAttribute("data-attraction-theme"),null);
- await root.locator('[data-ef-view="flying"] [data-ef="lobby"]').click();await selectRoute("japan");assert.equal(await label.isVisible(),false);assert.equal(await root.getAttribute("data-attraction-theme"),null);
+ await root.locator('[data-ef="flight-settings"]').click();await root.locator('[data-ef-view="flying"] [data-ef="lobby"]').click();await selectRoute("japan");assert.equal(await label.isVisible(),false);assert.equal(await root.getAttribute("data-attraction-theme"),null);
  await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
 test("history theater compares four sites without map and separates evidence from local art",async()=>{const x=await newPage(390,844,{images:true});try{const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-key="history-gallery"]').click();await visible(p,em+"[open]");assert.equal(await p.locator(em+' [data-em="card"]').count(),4);await p.locator(em+' [data-em="card"][data-key="w-668"]').click();assert.equal(await p.locator(em+" [data-em-compare]").count(),3);assert((await p.locator(em+' [data-em-compare="history"]').textContent()).includes("1866年"));assert((await p.locator(em+' [data-em-compare="then"]').textContent()).includes("12世紀"));await p.locator(em+' [data-em-evidence-answer="1"]').click();assert((await p.locator(em+" [data-em-evidence-feedback]").textContent()).includes("もう一度"));await p.locator(em+' [data-em-evidence-answer="0"]').click();assert((await p.locator(em+" [data-em-evidence-feedback]").textContent()).includes("正解"));await p.locator(em+" .em-local-preview summary").click();await p.locator(em+" [data-em-compare-file]").setInputFiles({name:"sample.png",mimeType:"image/png",buffer:pixel});await visible(p,em+" .em-local-preview .em-compare-image img");assert((await p.locator(em+" .em-local-preview").textContent()).includes("未検証"));await p.locator(em+" [data-em-compare-clear]").click();assert.equal(await p.locator(em+" .em-local-preview img").count(),0);await p.locator(em+' [data-em="photo"]').click();assert.equal(await p.locator(em+" .em-compare-card img").count(),0);assert.equal(await p.locator(em+" .em-local-preview").count(),0);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);await p.locator(em+' [data-em="close"]').click();assert.deepEqual(x.errors,[]);}finally{await x.close();}});
