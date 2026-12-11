@@ -256,6 +256,65 @@ test("park map reflects existing passport and museum stamps without duplicating 
 
 
 
+
+test("guide capture real interface review with synthetic records", {skip:!process.env.PARK_GUIDE_CAPTURE_DIR}, async()=>{
+ const dir=path.resolve(process.env.PARK_GUIDE_CAPTURE_DIR),shots=[];
+ fs.mkdirSync(dir,{recursive:true});
+ for(const [tag,width,height] of [["mobile",390,844],["desktop",1440,900]]){
+  const x=await newPage(width,height);try{
+   const p=x.page;
+   // Isolated test context only; no personal notes, accounts or real learner history.
+   await p.addInitScript(()=>{
+     localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:"2026-12-10T00:00:00Z"},"w-303":{date:"2026-12-10T00:00:00Z"}},completed:{}}));
+     localStorage.setItem("sekaiisan-museum-v1",JSON.stringify({himeji:{observed:"2026-12-10T00:00:00Z"}}));
+   });
+   const capture=async(page,id,title,focus)=>{
+     if(focus)await focus.scrollIntoViewIfNeeded();
+     await page.evaluate(()=>document.fonts.ready);
+     const filename=tag+"-"+id+".png";await page.screenshot({path:path.join(dir,filename),animations:"disabled",caret:"hide"});
+     shots.push({filename,title,viewport:{width,height},media:"images-off; external requests blocked",records:"synthetic test context only"});
+   };
+   await p.goto(origin);await visible(p,ee+"[open]");
+   await p.locator(ee+' [data-ee="images"]').click();
+   assert.equal(await p.locator(ee+' [data-ee="images"]').getAttribute("aria-pressed"),"false");
+   await capture(p,"01-entrance","冒険の入口",p.locator(ee+" #ee-title"));
+   await p.locator(ee+' [data-ee="study-open"]').click();
+   await p.locator(ee+' [data-ee="study-grade"][data-key="g5"]').click();
+   await capture(p,"02-grade","学年に合わせたおすすめ探検",p.locator(ee+" [data-ee-study-heading]"));
+   await p.locator(ee+' [data-ee="study-back"]').click();
+   await p.locator(ee+' [data-ee="park-map-jump"]').click();
+   const map=p.locator(ee+" .ee-park-map");
+   await capture(p,"03-map","パークマップ",map.locator("#ee-park-map-title"));
+   await capture(p,"04-chapters","4章の冒険",map.locator("#ee-park-story-title"));
+   await map.locator('[data-ee="park-chapter"][data-key="canyon"]').click();
+   const scenic=p.locator(ee+" [data-ee-scenic]");
+   await capture(p,"05-attraction","絶景を選ぶ・観察の問い",scenic.locator('[data-ee="attractions-exhibit"][data-key="w-75"]'));
+   await scenic.locator('[data-ee="attractions-exhibit"][data-key="w-75"]').click();await visible(p,em+"[open]");
+   const observe=p.locator(em+' [data-em="observe"]');await observe.scrollIntoViewIfNeeded();
+   await capture(p,"06-observation","展示の観察メモ・スタンプ",observe);
+   await observe.click();assert(await observe.isDisabled());
+   await p.locator(em+' [data-em="park"]').click();await visible(p,ee+"[open]");
+   await map.locator('[data-ee="collection-open"]').click();
+   const collection=p.locator(ee+" [data-ee-collection]");
+   assert.equal(await collection.locator("[data-ee-collection-total]").textContent(),"4 / 12 地点を発見");
+   await capture(p,"07-collection","発見を集めた絶景コレクション",collection.locator("#ee-collection-title"));
+   await capture(p,"08-stamps","記念スタンプと記念証",collection.locator("#ee-collection-awards-title"));
+   await collection.locator('[data-ee="album-toggle"]').click();
+   assert.equal(await collection.locator("[data-album-key]").count(),4);
+   await capture(p,"09-album","旅のアルバム",collection.locator("#ee-album-title"));
+   const guide=await p.context().newPage();await guide.goto(origin+"/flight/guide.html#operations");
+   await capture(guide,"10-guide","画面に沿った操作ガイド",guide.locator("#operations h2"));
+   await guide.close();assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+ }
+ assert.equal(shots.length,20);
+ fs.writeFileSync(path.join(dir,"manifest.json"),JSON.stringify({kind:"development UI review",media:"no external photographs or videos; image OFF; not publication-ready",records:"synthetic only",shots},null,2)+"\n");
+ const esc=s=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+ const figures=shots.map(s=>'<figure><img loading="lazy" src="'+esc(s.filename)+'" alt="'+esc(s.title)+'"><figcaption>'+esc(s.title)+' ｜ '+s.viewport.width+'×'+s.viewport.height+'</figcaption></figure>').join("");
+ const html='<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>実画面レビュー</title><style>body{font:16px/1.6 system-ui,sans-serif;background:#edf2f5;color:#172f41;margin:0;padding:20px}main{max-width:1300px;margin:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}figure{margin:0;background:white;padding:12px;border:1px solid #a4bdcc;border-radius:12px}img{display:block;max-width:100%;height:auto;margin:auto}figcaption{padding:9px 0}</style><main><h1>世界遺産ちきゅうぎ｜実画面レビュー</h1><p>開発候補の実ブラウザ画面。通信遮断・画像OFF・サンプル記録。公開用画像や実写映像付きの完成動画ではありません。</p><div class="grid">'+figures+'</div></main></html>';
+ fs.writeFileSync(path.join(dir,"review.html"),html);
+ for(const name of ["guide-video.md","guide-video.srt"])fs.copyFileSync(path.join(root,"flight",name),path.join(dir,name));
+});
 test("learning guide is reachable from the entrance and usable at three widths without altering records",async()=>{
  for(const [width,height] of [[320,760],[768,900],[1440,900]]){
   const x=await newPage(width,height);try{
@@ -277,6 +336,7 @@ test("learning guide is reachable from the entrance and usable at three widths w
    assert(await guide.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    assert.equal(await guide.locator('a[href="pack/preview.html"]').count(),1);
    assert.equal(await guide.locator('a[href="../index.html"]').count(),1);
+   await guide.locator('a[href="#operations"]').click();assert.equal(new URL(guide.url()).hash,"#operations");assert.equal(await guide.locator("#operations .operations article").count(),6);
    assert.equal(await guide.evaluate(()=>JSON.stringify(localStorage)),before);
    await guide.close();assert(await p.locator(ee).isVisible());assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
    assert.deepEqual(x.errors,[]);
