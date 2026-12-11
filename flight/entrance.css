@@ -245,3 +245,30 @@
 @media(max-width:600px){.ee-district-atmosphere{grid-template-columns:1fr;gap:8px}.ee-atmosphere-controls{max-width:none}.ee-atmosphere-controls .ee-note{text-align:left}}
 @media(max-width:480px){.ee-scenic-gateway[data-theme] .ee-scenic-gateway-content{background:#122c40}}
 @media(prefers-reduced-motion:reduce){.ee-scenic-gateway-content,.ee-district-atmosphere{animation:none!important;transition:none!important}}
+
+/* Four-chapter adventure: use existing discovery records, never gate free exploration. */
+.ee-park-story{margin:18px 0;padding:clamp(12px,2.5vw,22px);border:1px solid #a4b9c75c;border-radius:18px;background:#102437}
+.ee-park-story h3{margin:6px 0 10px}
+.ee-story-progress{margin:12px 0 10px;color:#f4ddb0;font-size:20px;font-weight:800}
+.ee-story-chapters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.ee-story-chapter,.ee-story-prompt{--story-accent:#e8d3ac}
+.ee-story-chapter[data-theme="mountain"],.ee-story-prompt[data-theme="mountain"]{--story-accent:#b9dcf0}
+.ee-story-chapter[data-theme="water"],.ee-story-prompt[data-theme="water"]{--story-accent:#a7e0d8}
+.ee-story-chapter[data-theme="canyon"],.ee-story-prompt[data-theme="canyon"]{--story-accent:#f2bc9b}
+.ee-story-chapter[data-theme="stone"],.ee-story-prompt[data-theme="stone"]{--story-accent:#f0d2a5}
+#ef-entrance-dialog .ee-story-chapter{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:12px;min-width:0;min-height:160px;border:1px solid var(--story-accent);border-radius:12px;background:#1a3448;color:#f5f9fc;text-align:left;overflow-wrap:anywhere}
+.ee-story-chapter strong{color:var(--story-accent);font-size:clamp(15px,2vw,19px);line-height:1.45}
+.ee-story-chapter .ee-kicker,.ee-story-chapter .ee-story-state{color:var(--story-accent)}
+.ee-story-chapter>span{font-size:12px}
+.ee-story-chapter .ee-story-link{margin-top:auto;font-weight:700}
+.ee-story-finale{margin-top:14px;padding:13px;border:1px solid #cdb88c;border-radius:12px;background:#243b49}
+.ee-story-finale strong{font-size:19px;color:#f4ddb0}
+.ee-story-finale p{margin:7px 0;line-height:1.6}
+.ee-story-prompt{display:grid;gap:8px;margin:14px 0 20px;border:1px solid var(--story-accent);border-radius:16px;padding:clamp(14px,2.8vw,23px);background:#132c40;overflow-wrap:anywhere}
+.ee-story-prompt h2{color:var(--story-accent);font-size:clamp(22px,3vw,30px);margin:4px 0 9px}
+.ee-story-prompt p{margin:5px 0;line-height:1.6}
+.ee-story-prompt .ee-kicker{color:var(--story-accent)}
+.ee-story-question{padding:12px;border-left:3px solid var(--story-accent);background:#0d2031;border-radius:6px;font-weight:700}
+#ef-entrance-dialog [data-ee="story-next"]{min-height:48px;background:var(--story-accent);border-color:var(--story-accent);color:#142b3d;font-weight:800;overflow-wrap:anywhere}
+@media(max-width:760px){.ee-story-chapters{grid-template-columns:repeat(2,minmax(0,1fr))}#ef-entrance-dialog .ee-story-chapter{min-height:140px}}
+@media(max-width:360px){.ee-story-chapters{gap:6px}#ef-entrance-dialog .ee-story-chapter{padding:8px}.ee-park-story{padding:9px}}
