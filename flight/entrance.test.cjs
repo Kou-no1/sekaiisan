@@ -85,3 +85,15 @@ test("district artwork registry uses distinct filenames and valid draft manifest
  assert.equal(new Set(drafts.map(d=>d.sha256)).size,5);
  for(const d of drafts){assert.equal(d.width,1536);assert.equal(d.height,1024);assert.equal(d.status,"draft");assert(d.bytes>0&&d.bytes<=2*1024*1024);assert(/^[a-f0-9]{64}$/.test(d.sha256));}
 });
+
+test("park art batch routes only known unique filenames to five independent slots",()=>{
+ const slots=e.PARK_ART_SLOTS,keys=Object.keys(slots);
+ assert.deepEqual(keys,["park","mountain","water","canyon","stone"]);
+ const files=keys.map(k=>({name:slots[k].name}));
+ const plan=e.planParkArtBatch([...files].reverse().concat(files[0],{name:"unrelated.webp"}));
+ assert.deepEqual(plan.entries.map(x=>x.key),keys.slice().reverse());assert.equal(plan.rejected,2);
+ assert.equal(plan.entries[4].file,files[0]);
+ assert.deepEqual(e.planParkArtBatch([]),{entries:[],rejected:0});
+ assert.deepEqual(e.planParkArtBatch(Array(11).fill(files[0])),{entries:[],rejected:11});
+ assert.deepEqual(e.planParkArtBatch([{name:"../"+slots.park.name}]),{entries:[],rejected:1});
+});
