@@ -248,16 +248,16 @@ test("park map reflects existing passport and museum stamps without duplicating 
 
 
 
-test("three park artworks are independently verified and released by district or image OFF",async()=>{const x=await newPage(390,844,{images:true});try{
- const p=x.page,crypto=require("node:crypto"),catalog=require("./entrance.js"),drafts=[catalog.PARK_ART_DRAFT,catalog.PARK_MOUNTAIN_DRAFT,catalog.PARK_WATER_DRAFT];let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");const files=[];
+test("five park artworks are independently verified and released by district or image OFF",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,crypto=require("node:crypto"),catalog=require("./entrance.js"),drafts=[catalog.PARK_ART_DRAFT,catalog.PARK_MOUNTAIN_DRAFT,catalog.PARK_WATER_DRAFT,catalog.PARK_CANYON_DRAFT,catalog.PARK_STONE_DRAFT];let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");const files=[];
  for(const [i,draft] of drafts.entries()){
-  const encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle=["#254b72","#a9d4f0","#12a5b3"][i];ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",.8).split(",")[1];},i);
+  const encoded=await p.evaluate(i=>{const c=document.createElement("canvas");c.width=1536;c.height=1024;const ctx=c.getContext("2d");ctx.fillStyle=["#254b72","#a9d4f0","#12a5b3","#c56b39","#d1b27d"][i];ctx.fillRect(0,0,c.width,c.height);return c.toDataURL("image/webp",.8).split(",")[1];},i);
   const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex"),old='bytes:'+draft.bytes+',sha256:"'+draft.sha256+'"';
   assert.equal(source.split(old).length,2);source=source.replace(old,'bytes:'+bytes.length+',sha256:"'+hash+'"');files.push({name:draft.name,mimeType:"image/webp",buffer:bytes});
  }
  await p.route(/\/flight\/entrance\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
  await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
- const controls=p.locator(ee+" [data-ee-park-art-controls]"),park=p.locator(ee+" [data-ee-park-panorama]"),mountain=p.locator(ee+" [data-ee-mountain-art]"),mountainInput=controls.locator("[data-ee-mountain-art-file]"),water=p.locator(ee+" [data-ee-water-art]"),waterInput=controls.locator("[data-ee-water-art-file]");
+ const controls=p.locator(ee+" [data-ee-park-art-controls]"),park=p.locator(ee+" [data-ee-park-panorama]"),mountain=p.locator(ee+" [data-ee-mountain-art]"),mountainInput=controls.locator("[data-ee-mountain-art-file]"),water=p.locator(ee+" [data-ee-water-art]"),waterInput=controls.locator("[data-ee-water-art-file]"),canyon=p.locator(ee+" [data-ee-canyon-art]"),canyonInput=controls.locator("[data-ee-canyon-art-file]"),stone=p.locator(ee+" [data-ee-stone-art]"),stoneInput=controls.locator("[data-ee-stone-art-file]");
  await controls.locator("summary").click();
  await controls.locator("[data-ee-park-art-file]").setInputFiles(files[0]);await park.waitFor({state:"visible"});
  const parkUrl=await park.locator("img").getAttribute("src");
@@ -275,15 +275,37 @@ test("three park artworks are independently verified and released by district or
  assert.equal(await water.evaluate(n=>n.closest(".ee-park-district")?.dataset.theme),"water");
  assert((await water.locator("figcaption").textContent()).includes("サンゴ礁が実際に隣接"));
  assert.equal(await water.evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);
- const waterUrl=await water.locator("img").getAttribute("src");assert.equal(new Set([parkUrl,url,waterUrl]).size,3);
+ const waterUrl=await water.locator("img").getAttribute("src");
+ await canyonInput.setInputFiles(files[2]);await p.waitForFunction(()=>document.querySelector("[data-ee-canyon-art-status]")?.textContent.includes("一致しません"));
+ assert.equal(await canyon.count(),0);assert(await water.isVisible());assert(await mountain.isVisible());assert(await park.isVisible());
+ await canyonInput.setInputFiles(files[3]);await canyon.waitFor({state:"visible"});
+ assert.equal(await canyon.locator("img").evaluate(n=>n.naturalWidth),1536);
+ assert.equal(await canyon.evaluate(n=>n.closest(".ee-park-district")?.dataset.theme),"canyon");
+ assert((await canyon.locator("figcaption").textContent()).includes("地層の厚み"));
+ assert.equal(await canyon.evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);
+ const canyonUrl=await canyon.locator("img").getAttribute("src");
+ await stoneInput.setInputFiles(files[3]);await p.waitForFunction(()=>document.querySelector("[data-ee-stone-art-status]")?.textContent.includes("一致しません"));
+ assert.equal(await stone.count(),0);assert(await canyon.isVisible());assert(await water.isVisible());assert(await mountain.isVisible());assert(await park.isVisible());
+ await stoneInput.setInputFiles(files[4]);await stone.waitFor({state:"visible"});
+ assert.equal(await stone.locator("img").evaluate(n=>n.naturalWidth),1536);
+ assert.equal(await stone.evaluate(n=>n.closest(".ee-park-district")?.dataset.theme),"stone");
+ assert((await stone.locator("figcaption").textContent()).includes("歴史的景観"));
+ assert.equal(await stone.evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);
+ const stoneUrl=await stone.locator("img").getAttribute("src");assert.equal(new Set([parkUrl,url,waterUrl,canyonUrl,stoneUrl]).size,5);
+ await controls.locator('[data-ee="stone-art-clear"]').click();assert.equal(await stone.count(),0);assert(await canyon.isVisible());assert(await water.isVisible());assert(await mountain.isVisible());assert(await park.isVisible());
+ assert(await p.evaluate(async url=>fetch(url).then(()=>false,()=>true),stoneUrl));
+ await stoneInput.setInputFiles(files[4]);await stone.waitFor({state:"visible"});const nextStoneUrl=await stone.locator("img").getAttribute("src");
+ await controls.locator('[data-ee="canyon-art-clear"]').click();assert.equal(await canyon.count(),0);assert(await water.isVisible());assert(await mountain.isVisible());assert(await park.isVisible());
+ assert(await p.evaluate(async url=>fetch(url).then(()=>false,()=>true),canyonUrl));
+ await canyonInput.setInputFiles(files[3]);await canyon.waitFor({state:"visible"});const nextCanyonUrl=await canyon.locator("img").getAttribute("src");
  await controls.locator('[data-ee="water-art-clear"]').click();assert.equal(await water.count(),0);assert(await mountain.isVisible());assert(await park.isVisible());
  assert(await p.evaluate(async url=>fetch(url).then(()=>false,()=>true),waterUrl));
  await waterInput.setInputFiles(files[2]);await water.waitFor({state:"visible"});const nextWaterUrl=await water.locator("img").getAttribute("src");
  await controls.locator('[data-ee="mountain-art-clear"]').click();assert.equal(await mountain.count(),0);assert(await park.isVisible());assert(await water.isVisible());
  assert(await p.evaluate(async url=>fetch(url).then(()=>false,()=>true),url));
  await mountainInput.setInputFiles(files[1]);await mountain.waitFor({state:"visible"});const nextUrl=await mountain.locator("img").getAttribute("src");
- await p.locator(ee+' [data-ee="images"]').click();assert.equal(await park.locator("img").count(),0);assert.equal(await mountain.count(),0);assert.equal(await water.count(),0);
- assert(await p.evaluate(async urls=>(await Promise.all(urls.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),[parkUrl,nextUrl,nextWaterUrl]));
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await park.locator("img").count(),0);assert.equal(await mountain.count(),0);assert.equal(await water.count(),0);assert.equal(await canyon.count(),0);assert.equal(await stone.count(),0);
+ assert(await p.evaluate(async urls=>(await Promise.all(urls.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),[parkUrl,nextUrl,nextWaterUrl,nextCanyonUrl,nextStoneUrl]));
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
 test("local fictional park panorama is verified before display and released on exit or image OFF",async()=>{const x=await newPage(320,720,{images:true});try{
@@ -935,7 +957,7 @@ test("geology lab worksheet opens from experiment lab and prints two or selected
  assert.equal(await p.locator(".sheet").count(),2);assert.equal(await p.locator("svg.model").count(),9);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  const count=pdf=>(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length;
  await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
- await p.emulateMedia({media:"screen"});await p.locator("#mono").click();assert.equal(await p.locator("#mono").getAttribute("aria-pressed"),"true");await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
+ await p.emulateMedia({media:"screen"});await p.locator("#mono").click();assert.equal(await p.locator("#mono").getAttribute("aria-pressed"),"true");assert.equal(await p.locator(".sheet").first().evaluate(n=>getComputedStyle(n).filter),"none");assert.equal(await p.locator(".model").first().evaluate(n=>getComputedStyle(n).filter),"grayscale(1)");await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
  for(const mode of ["student","teacher"]){await p.emulateMedia({media:"screen"});await p.locator('[data-print-mode="'+mode+'"]').click();assert.equal(await p.locator(".sheet:visible").count(),2);await p.emulateMedia({media:"print"});assert.equal(await p.locator(".sheet:visible").count(),1);assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),1);}
  await p.emulateMedia({media:"screen"});await p.reload();assert.equal(await p.locator('[data-print-mode="all"]').getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});

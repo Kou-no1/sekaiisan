@@ -477,11 +477,12 @@
         }
       ],
       "qa": {
-        "localPdfRenderColorAndMono": false,
+        "localPdfRenderColorAndMono": true,
         "physicalPrint": false,
         "childTrial": false,
         "specialistReview": false,
-        "publicRelease": false
+        "publicRelease": false,
+        "localPdfRenderMethod": "2026-12-11 同一教材文・断面計算・修正CSSのローカル再構成版をChromium印刷し、A4全2枚・児童1枚・指導1枚、各色、文字抽出、白黒RGB一致を確認。リポジトリ原本のCIは別途確認。"
       },
       "monetization": {
         "sale": false,
