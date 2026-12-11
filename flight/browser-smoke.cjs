@@ -1049,3 +1049,16 @@ test("geology worksheet in a fresh context never creates storage and works witho
  await p.emulateMedia({media:"screen"});assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
  await p.reload();assert.equal(await p.locator('[data-print-mode="all"]').getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+
+test("geology park entry opens theater, comparison and lab directly without forcing an order or saving",async()=>{const x=await newPage(320,740);try{
+ const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ const entry=p.locator(em+" [data-em-geology-entry]"),cross=p.locator(em+" [data-em-geology-cross-toggle]"),lab=p.locator(em+" [data-em-geology-model-toggle]");
+ assert.equal(await entry.locator("[data-em-geology-entry-site]").count(),3);assert.equal(await entry.locator("[data-em-geology-entry-route]").count(),2);assert(await entry.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ for(const button of await entry.locator("button").all()){assert((await button.boundingBox()).height>=48);}
+ await entry.locator('[data-em-geology-entry-route="experiment"]').click();assert.equal(await lab.getAttribute("aria-expanded"),"true");assert(await lab.evaluate(n=>n===document.activeElement));
+ await entry.locator('[data-em-geology-entry-route="experiment"]').click();assert.equal(await lab.getAttribute("aria-expanded"),"true");
+ await entry.locator('[data-em-geology-entry-route="compare"]').click();assert.equal(await cross.getAttribute("aria-expanded"),"true");assert(await cross.evaluate(n=>n===document.activeElement));
+ await entry.locator('[data-em-geology-entry-site="w-308"]').click();const theater=p.locator(em+" [data-em-geology-theater-toggle]");assert.equal(await theater.getAttribute("aria-pressed"),"true");assert.equal(await p.locator(em+' [data-em-geology-step="0"]').getAttribute("aria-pressed"),"true");assert(await theater.evaluate(n=>n===document.activeElement));
+ await p.locator(em+' [data-em="list"]').click();await p.locator(em+' [data-em="photo"]').click();assert.equal(await entry.isVisible(),true);await entry.locator('[data-em-geology-entry-route="experiment"]').click();assert.equal(await lab.getAttribute("aria-expanded"),"true");assert.equal(await p.locator(em+" [data-em-geology-model-canvas]").count(),0);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});

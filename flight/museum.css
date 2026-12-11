@@ -296,3 +296,17 @@
 .em-geology-model-observation{padding:12px;background:#16394a;border-radius:8px;color:#f3e7c9;font-weight:700}
 
 #ef-museum-dialog .em-geology-model-worksheet{display:flex;align-items:center;min-height:48px;margin-top:12px;padding:9px 12px;border:1px solid #a9c9df80;border-radius:9px;color:#d3eeff;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+
+/* Geology park entry: three clear activity routes, no forced sequence. */
+.em-geology-entry{display:grid;gap:10px;min-width:0;margin:4px 0 10px;overflow-wrap:anywhere}
+.em-geology-entry-feature{min-width:0;padding:clamp(12px,2vw,22px);border:1px solid #e1cb9580;border-radius:14px;background:radial-gradient(ellipse at top right,#31576a,#0b2437 72%)}
+.em-geology-entry h3{font-size:clamp(20px,3vw,29px);margin:3px 0 5px;color:#ffe4b1}
+.em-geology-entry p{margin:5px 0 9px;line-height:1.55}
+.em-geology-entry-sites{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.em-geology-entry-routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#ef-museum-dialog .em-geology-entry-site,#ef-museum-dialog .em-geology-entry-route{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:5px;padding:12px;min-width:0;min-height:88px;max-width:100%;white-space:normal;overflow-wrap:anywhere;border-color:#b8d5e280;background:#14384c;color:#eef6fa}
+#ef-museum-dialog .em-geology-entry-route{min-height:118px;background:#19394c}
+.em-geology-entry-site strong,.em-geology-entry-route strong{font-size:clamp(16px,2.1vw,20px);color:#ffe7b7}
+.em-geology-entry-site span,.em-geology-entry-route span{font-size:13px;font-weight:400}
+.em-geology-entry-site small,.em-geology-entry-route small{font-size:11px}
+@media(max-width:620px){.em-geology-entry-sites,.em-geology-entry-routes{grid-template-columns:minmax(0,1fr)}#ef-museum-dialog .em-geology-entry-site{min-height:76px}}

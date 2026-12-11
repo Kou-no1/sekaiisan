@@ -477,7 +477,7 @@
       $("[data-em-result]").textContent=rows.length.toLocaleString("ja-JP")+" 件"+(saved?"":" ｜ 記録を保存できない端末です");
       grid.replaceChildren();
       if(filter==="atlas")renderAtlas();
-      if(filter==="geology"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","EARTH GEOLOGY LAB"),el("strong","","絶景はどうやってできた？"),el("p","","3地点の高精細実写と、4段階の地形形成ガイドを見よう。富士山は文化遺産、ほか2地点は自然遺産です。"));let refreshCross=()=>{};if(api.photos())renderGeologySessionPack(lead,()=>refreshCross());refreshCross=renderGeologyCross(lead);renderGeologyModel(lead);grid.append(lead);}
+      if(filter==="geology"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","EARTH GEOLOGY PARK"),el("strong","","地形探究パーク"),el("p","","山や谷は、どうして今の形になったのかな？ 3つの体験から自由に探究しよう。富士山は文化遺産、ほか2地点は自然遺産です。"));renderGeologyEntry(lead);let refreshCross=()=>{};if(api.photos())renderGeologySessionPack(lead,()=>refreshCross());refreshCross=renderGeologyCross(lead);renderGeologyModel(lead);grid.append(lead);}
       if(filter==="gallery"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","HERITAGE DEEP GALLERY"),el("strong","","ひとつの遺産を、いろんな角度から。"),el("p","","4つの特別展示。全景・建築・細部の実写写真、歴史資料、登録済み再現画を切り替え、拡大や比較をしよう。"));renderAssetPackControls(lead);grid.append(lead);}
       if(filter==="history"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","TIME TRAVEL THEATER"),el("strong","","時代をこえて、歴史の手がかりを探そう"),el("p","","4つの遺産の現在・昔の記録・建造された時代を比較しよう。地球儀を読み込まなくても楽しめます。"));grid.append(lead);}
       for(const s of rows.slice(0,limit)){
@@ -880,6 +880,34 @@
       section.append(el("p","em-note","左右の画像は別々に拡大できます。縮尺・角度は一致しません。原画像の解像度は出典の記録、表示サイズは読み込んだ画像の実測値です。"));
     }
 
+
+    function renderGeologyEntry(host){
+      const entry=el("nav","em-geology-entry");entry.dataset.emGeologyEntry="";entry.setAttribute("aria-label","地形探究パークの体験を選ぶ");
+      const hero=el("div","em-geology-entry-feature");hero.append(el("span","em-eyebrow","01 · FORMATION THEATER"),el("h3","","地形形成シアター"),el("p","","3つの遺産へ。4つの場面をたどって、今の形ができた理由を探そう。"));
+      const sitesGrid=el("div","em-geology-entry-sites");
+      const labels={fuji:"富士山","w-75":"グランドキャニオン","w-308":"ヨセミテ"};
+      function enter(siteKey){
+        if(!byKey.has(siteKey)||!geologyFor(siteKey))return;
+        choose(siteKey,"geology");const toggle=$("[data-em-geology-theater-toggle]");
+        if(toggle&&toggle.getAttribute("aria-pressed")!=="true")toggle.click();
+        toggle?.scrollIntoView({block:"center",behavior:"instant"});toggle?.focus({preventScroll:true});
+      }
+      for(const k of GEOLOGY_KEYS){
+        const button=el("button","em-geology-entry-site");button.type="button";button.dataset.emGeologyEntrySite=k;button.disabled=!byKey.has(k);
+        button.append(el("strong","",labels[k]),el("span","",geologyFor(k).theme),el("small","","4章のシアターへ →"));button.addEventListener("click",()=>enter(k));sitesGrid.append(button);
+      }
+      hero.append(sitesGrid);entry.append(hero);
+      const routes=el("div","em-geology-entry-routes");
+      for(const [id,number,title,body,selector] of [
+        ["compare","02 · SPECIAL EXHIBITION","3つの力をくらべる","火山・流水・氷河の共通点と違いを見つける。","[data-em-geology-cross-toggle]"],
+        ["experiment","03 · EXPERIMENT LAB","大地を変えてみる","予想して操作し、堆積・侵食の断面を観察する。","[data-em-geology-model-toggle]"]
+      ]){
+        const button=el("button","em-geology-entry-route");button.type="button";button.dataset.emGeologyEntryRoute=id;
+        button.append(el("small","em-eyebrow",number),el("strong","",title),el("span","",body),el("small","","体験を開く →"));
+        button.addEventListener("click",()=>{const target=host.querySelector(selector);if(!target)return;if(target.getAttribute("aria-expanded")!=="true")target.click();target.scrollIntoView({block:"center",behavior:"instant"});target.focus({preventScroll:true});});routes.append(button);
+      }
+      entry.append(routes,el("p","em-note","どこから始めても大丈夫。画像がなくても解説・実験の文章で学べます。形成原画は照合済み素材があるときだけ表示します。"));host.append(entry);
+    }
     function renderGeologyModel(host){
       const lab=el("section","em-geology-model");lab.dataset.emGeologyModel="";
       const toggle=el("button","em-primary","地形実験室を開く →");toggle.type="button";toggle.dataset.emGeologyModelToggle="";toggle.setAttribute("aria-expanded","false");
