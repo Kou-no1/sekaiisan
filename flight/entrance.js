@@ -283,7 +283,15 @@
    const districtSound=makeDistrictSound(window);let soundRequest=0,soundActive=false;
   const heroes=HERO_KEYS.map(k=>api.scenes[k]).filter(safeScene);
   function state(){return api.state();}
+  function homeVisible(){return active&&!studying&&!scenicOpen&&!collectionOpen;}
+  function clearHomeMedia(){
+    heroToken++;
+    const photo=$("[data-ee-photo]");photo.classList.remove("is-ready");photo.replaceChildren();
+    $("[data-ee-credit]").replaceChildren();$("[data-ee-grid]").replaceChildren();$("[data-ee-zone-nav]").replaceChildren();
+  }
+  function renderHome(){if(homeVisible()){renderHero();renderCards();}}
   function renderHero(){
+    if(!homeVisible())return;
     const token=++heroToken,photo=$("[data-ee-photo]"),credit=$("[data-ee-credit]"),s=heroes[hero];
     photo.replaceChildren();credit.replaceChildren();
     photo.classList.remove("is-ready");const enabled=api.photos()&&!!s;
@@ -297,6 +305,7 @@
     credit.append(el("strong","",s.title+" ｜ "+s.kind),link(s.author,s.source),document.createTextNode(" · "),link(s.license,s.licenseUrl),document.createTextNode(" · トリミング表示"));
   }
   function renderCards(){
+    if(!homeVisible())return;
     const zones=$("[data-ee-grid]"),nav=$("[data-ee-zone-nav]");zones.replaceChildren();nav.replaceChildren();
     for(const z of PARK_ZONES){
       const quick=el("button","ee-zone-jump",z.label+" ↓");quick.type="button";quick.dataset.ee="zone";quick.dataset.zone=z.id;nav.append(quick);
@@ -650,18 +659,18 @@
    function showCollection(on){
      stopDistrictSound();releaseGateway();clearAlbum();collectionOpen=on;scenicOpen=false;studying=false;syncParkArt();
      for(const sel of [".ee-hero",".ee-journey",".ee-park-map",".ee-attractions",".ee-footer"])$(sel).hidden=on;
-     $("[data-ee-study]").hidden=true;$("[data-ee-scenic]").hidden=true;$("[data-ee-scenic-grid]").replaceChildren();
+     $("[data-ee-study]").hidden=true;$("[data-ee-study-cards]").replaceChildren();$("[data-ee-scenic]").hidden=true;$("[data-ee-scenic-grid]").replaceChildren();
      $("[data-ee-collection]").hidden=!on;dlg.setAttribute("aria-labelledby",on?"ee-collection-title":"ee-title");
-     $("[data-ee-certificate-status]").textContent="";if(on)renderCollection();else{$("[data-ee-collection-grid]").replaceChildren();studyEntry();readyKey="";syncAvailability();}
+     $("[data-ee-certificate-status]").textContent="";if(on){clearHomeMedia();renderCollection();}else{$("[data-ee-collection-grid]").replaceChildren();studyEntry();renderHome();}
      $(".ee-scroll").scrollTop=0;const target=on?$("#ee-collection-title"):$('[data-ee="collection-open"]');
      target?.scrollIntoView({block:"start",behavior:"instant"});target?.focus({preventScroll:true});
    }
    function showScenic(on,keepGateway=false){
      stopDistrictSound();if(!keepGateway)releaseGateway();scenicOpen=on;studying=false;collectionOpen=false;clearAlbum();$("[data-ee-collection]").hidden=true;$("[data-ee-collection-grid]").replaceChildren();syncParkArt();
      for(const s of [".ee-hero",".ee-journey",".ee-park-map",".ee-attractions",".ee-footer"])$(s).hidden=on;
-     $("[data-ee-study]").hidden=true;$("[data-ee-scenic]").hidden=!on;
+     $("[data-ee-study]").hidden=true;$("[data-ee-study-cards]").replaceChildren();$("[data-ee-scenic]").hidden=!on;
      dlg.setAttribute("aria-labelledby",on?"ee-scenic-title":"ee-title");
-     if(on)renderScenic();else{$("[data-ee-scenic-grid]").replaceChildren();studyEntry();readyKey="";syncAvailability();}
+     if(on){clearHomeMedia();renderScenic();}else{$("[data-ee-scenic-grid]").replaceChildren();studyEntry();renderHome();}
      $(".ee-scroll").scrollTop=0;$(on?"#ee-scenic-title":"#ee-title").focus({preventScroll:true});
    }
    function backScenic(){
@@ -709,7 +718,7 @@
     stopDistrictSound();studying=on;scenicOpen=false;collectionOpen=false;clearAlbum();$("[data-ee-collection]").hidden=true;$("[data-ee-collection-grid]").replaceChildren();syncParkArt();$("[data-ee-scenic]").hidden=true;$("[data-ee-scenic-grid]").replaceChildren();for(const s of [".ee-hero",".ee-journey",".ee-park-map",".ee-attractions",".ee-footer"])$(s).hidden=on;
     $("[data-ee-study]").hidden=!on;
     dlg.setAttribute("aria-labelledby",on?"ee-study-title":"ee-title");
-    if(on)renderStudy();else{studyEntry();readyKey="";syncAvailability();}
+    if(on){clearHomeMedia();renderStudy();}else{$("[data-ee-study-cards]").replaceChildren();studyEntry();renderHome();}
     $(".ee-scroll").scrollTop=0;
     $(on?"#ee-study-title":"#ee-title").focus({preventScroll:true});
   }
@@ -757,9 +766,17 @@
     $("[data-ee-missions]").textContent=done+" / "+total;
     $("[data-ee-catalog]").textContent=Number(st.catalog||0).toLocaleString("ja-JP");
   }
-  function syncImages(){const b=$('[data-ee="images"]');b.setAttribute("aria-pressed",String(api.photos()));b.textContent=api.photos()?"画像：ON":"画像：OFF";syncParkArt();renderHero();renderCards();if(studying)renderStudy();if(scenicOpen)renderScenic();if(collectionOpen)renderCollection();}
+  function syncImageControl(){const b=$('[data-ee="images"]');b.setAttribute("aria-pressed",String(api.photos()));b.textContent=api.photos()?"画像：ON":"画像：OFF";}
+  function syncImages(){
+    syncImageControl();syncParkArt();
+    if(studying)renderStudy();else if(scenicOpen)renderScenic();else if(collectionOpen)renderCollection();else renderHome();
+  }
+  function backStudy(){
+    showStudy(false);const b=$('[data-ee="study-open"]');
+    b?.scrollIntoView({block:"nearest",behavior:"instant"});b?.focus({preventScroll:true});
+  }
   function close(){
-    if(!active)return;active=false;clearAlbum();stopDistrictSound();cancelArtBatch();releaseGateway();releaseParkArt();releaseAllDistrictArt();clearInterval(poll);poll=0;heroToken++;$("[data-ee-photo]").replaceChildren();$("[data-ee-grid]").replaceChildren();$("[data-ee-study-cards]").replaceChildren();$("[data-ee-scenic-grid]").replaceChildren();$("[data-ee-collection-grid]").replaceChildren();$("[data-ee-map-areas]").replaceChildren();
+    if(!active)return;active=false;clearAlbum();stopDistrictSound();cancelArtBatch();releaseGateway();releaseParkArt();releaseAllDistrictArt();clearInterval(poll);poll=0;clearHomeMedia();$("[data-ee-study-cards]").replaceChildren();$("[data-ee-scenic-grid]").replaceChildren();$("[data-ee-collection-grid]").replaceChildren();$("[data-ee-map-areas]").replaceChildren();
     if(dlg.open){try{dlg.close();}catch(e){dlg.removeAttribute("open");}}
     if(prior?.isConnected)prior.focus({preventScroll:true});api.onClose?.();
   }
@@ -770,7 +787,7 @@
     try{dlg.showModal();}catch(e){active=false;return false;}
     set(api.session,SEEN,"1");$("[data-ee-pref]").checked=get(api.storage,PREF)==="globe";
     $("[data-ee-pref-note]").textContent="入口は地球儀の「冒険のエントランス」からいつでも開けます。";
-    showStudy(false);syncProgress();syncImages();syncAvailability();
+    syncImageControl();showStudy(false);syncProgress();syncAvailability();
     $(".ee-scroll").scrollTop=0;$("#ee-title").focus({preventScroll:true});if(!state().ready)poll=setInterval(syncAvailability,600);return true;
   }
   function maybeOpen(hash){return shouldOpen({hash,preference:get(api.storage,PREF),seen:get(api.session,SEEN),modalSupported:typeof dlg.showModal==="function"})&&open();}
@@ -807,7 +824,7 @@
        case "attractions-ride":if(scenicOpen)launchScenic(b.dataset.key,"ride");break;
        case "attractions-exhibit":if(scenicOpen)launchScenic(b.dataset.key,"exhibit");break;
        case "study-open":showStudy(true);break;
-      case "study-back":showStudy(false);break;
+      case "study-back":backStudy();break;
       case "study-grade":if(gradeFor(b.dataset.key)){study=normalizeStudy({grade:b.dataset.key,last:study.grade===b.dataset.key?study.last:null});persistStudy();renderStudy();$("[data-ee-study-heading]").focus();}break;
       case "study-start":{const u=studyFor(b.dataset.key);if(u&&studyUnits(study.grade).some(x=>x.id===u.id))launchExperience(u.target,u.id);break;}
       case "study-resume":{const u=studyFor(study.last);if(u)launchExperience(u.target,u.id);break;}
@@ -821,10 +838,16 @@
   $("[data-ee-park-art-file]").addEventListener("change",e=>{const file=e.target.files?.[0];if(file){cancelArtBatch();loadParkArt(file);}});
   for(const theme of Object.keys(PARK_DISTRICT_DRAFTS))$("[data-ee-"+theme+"-art-file]").addEventListener("change",e=>{const file=e.target.files?.[0];if(file){cancelArtBatch();loadDistrictArt(theme,file);}});
   $("[data-ee-pref]").addEventListener("change",e=>{const ok=set(api.storage,PREF,e.target.checked?"globe":"entrance");$("[data-ee-pref-note]").textContent=ok?"設定をこの端末に保存しました。入口はいつでも開けます。":"この端末では次回の設定を保存できません。";});
-  dlg.addEventListener("cancel",e=>{e.preventDefault();if(scenicOpen)backScenic();else if(collectionOpen)showCollection(false);else close();});
+  dlg.addEventListener("cancel",e=>{e.preventDefault();if(scenicOpen)backScenic();else if(collectionOpen)showCollection(false);else if(studying)backStudy();else close();});
   dlg.addEventListener("close",()=>{if(active&&!dlg.open)close();});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopDistrictSound();});
-  window.addEventListener("pagehide",stopDistrictSound);
+  function hidePrivateAlbumNotes(){
+    if(!active||!collectionOpen||!albumOpen||!albumNotes)return;
+    albumNotes=false;
+    for(const note of dlg.querySelectorAll(".ee-album-note"))note.remove();
+    const b=$('[data-ee="album-notes"]');b.setAttribute("aria-pressed","false");b.textContent="観察メモを表示する";
+  }
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){stopDistrictSound();hidePrivateAlbumNotes();}});
+  window.addEventListener("pagehide",()=>{stopDistrictSound();hidePrivateAlbumNotes();});
   dlg.addEventListener("keydown",e=>e.stopPropagation());
   return {open,close,maybeOpen,active:()=>active};
  }
