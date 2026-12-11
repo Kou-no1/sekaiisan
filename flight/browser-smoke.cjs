@@ -249,6 +249,43 @@ test("park map reflects existing passport and museum stamps without duplicating 
 
 
 
+
+test("district soundscape stays silent until selected, stops on navigation and handles completion",async()=>{const x=await newPage(320,720,{images:true});try{
+ const p=x.page;await p.addInitScript(()=>{
+   window.__districtAudio=[];
+   class TestAudioContext{
+     constructor(){this.state="running";this.destination={};this.entry={started:0,stopped:0,closed:0,samples:0,source:null};window.__districtAudio.push(this.entry);}
+     createBuffer(ch,len,rate){this.entry.samples=len;const data=new Float32Array(len);return {getChannelData:()=>data};}
+     createBufferSource(){const entry=this.entry;return entry.source={onended:null,connect(){},disconnect(){},start(){entry.started++;},stop(){entry.stopped++;}};}
+     close(){this.entry.closed++;this.state="closed";return Promise.resolve();}
+   }
+   window.AudioContext=TestAudioContext;window.webkitAudioContext=TestAudioContext;
+ });
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="attractions-open"]').click();
+ const scenic=p.locator(ee+" [data-ee-scenic]"),area=scenic.locator("[data-ee-district-atmosphere]"),sound=area.locator('[data-ee="district-sound"]');
+ const filter=key=>scenic.locator('[data-ee="attractions-filter"][data-key="'+key+'"]').click();
+ const count=()=>p.evaluate(()=>window.__districtAudio.length);
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ assert.equal(await area.isVisible(),false);assert.equal(await count(),0);
+ for(const [key,title] of [["mountain","峰をわたる風"],["water","水のきらめき"],["canyon","大地のこだま"],["stone","時をめぐる響き"]]){
+   await filter(key);assert(await area.isVisible());assert.equal(await area.getAttribute("data-theme"),key);assert.equal(await area.locator("[data-ee-atmosphere-title]").textContent(),title);assert.equal(await sound.getAttribute("aria-pressed"),"false");assert(await area.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ }
+ assert.equal(await count(),0);
+ await filter("water");await sound.click();await p.waitForFunction(()=>document.querySelector("[data-ee-atmosphere-status]")?.textContent.includes("再生中"));
+ assert.equal(await sound.getAttribute("aria-pressed"),"true");assert.equal(await count(),1);assert.equal(await p.evaluate(()=>window.__districtAudio[0].samples),176400);
+ await filter("canyon");assert.equal(await sound.getAttribute("aria-pressed"),"false");
+ assert.deepEqual(await p.evaluate(()=>[window.__districtAudio[0].stopped,window.__districtAudio[0].closed]),[1,1]);
+ await sound.click();await p.waitForFunction(()=>window.__districtAudio[1]?.started===1);
+ await p.evaluate(()=>window.__districtAudio[1].source.onended());assert.equal(await sound.getAttribute("aria-pressed"),"false");assert((await area.locator("[data-ee-atmosphere-status]").textContent()).includes("再生が終わりました"));
+ await sound.click();await p.waitForFunction(()=>window.__districtAudio[2]?.started===1);await sound.click();
+ assert.deepEqual(await p.evaluate(()=>[window.__districtAudio[2].stopped,window.__districtAudio[2].closed]),[1,1]);
+ await filter("stone");await sound.click();await p.waitForFunction(()=>window.__districtAudio[3]?.started===1);
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await sound.getAttribute("aria-pressed"),"false");
+ assert.equal(await p.evaluate(()=>window.__districtAudio[3].closed),1);
+ await sound.click();await p.waitForFunction(()=>window.__districtAudio[4]?.started===1);
+ await scenic.locator('[data-ee="attractions-back"]').click();assert.equal(await p.evaluate(()=>window.__districtAudio[4].closed),1);
+ assert.equal(await scenic.isVisible(),false);assert.deepEqual(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("batch preview verifies five artworks and transfers only the chosen district into its cinematic gateway",async()=>{const x=await newPage(390,844,{images:true});try{
  const p=x.page,crypto=require("node:crypto"),slots=require("./entrance.js").PARK_ART_SLOTS;
  let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");const files=[];
