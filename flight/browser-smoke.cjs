@@ -1441,3 +1441,36 @@ test("geology park handles all sixteen concept and formation assets independentl
  await p.locator(em+' [data-em="photo"]').click();assert(await p.evaluate(async us=>(await Promise.all(us.map(u=>fetch(u).then(()=>false,()=>true)))).every(Boolean),urls));assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
 
+
+
+test("public-like geology candidate runs without local artwork files at phone, tablet and desktop sizes",async()=>{
+ for(const [width,height] of [[320,740],[390,844],[844,390],[768,1024],[1440,900]]){
+  const x=await newPage(width,height,{images:true});try{
+   const p=x.page,publicOrigin="https://geology-release.test",privateRequests=[];
+   p.on("request",r=>{if(/\.(?:geology(?:-concept)?|park-art(?:-compact)?)-preview(?:\/|$)/.test(r.url())||/\/flight\/assets\/geology\//.test(r.url()))privateRequests.push(r.url());});
+   await p.route(publicOrigin+"/**",route=>{
+    const u=new URL(route.request().url());if(!u.pathname.startsWith("/sekaiisan/"))return route.fulfill({status:404,body:"not found"});
+    const rel=decodeURIComponent(u.pathname.slice("/sekaiisan/".length))||"index.html",filename=path.resolve(root,rel);
+    if(!filename.startsWith(root+path.sep)||!fs.existsSync(filename)||!fs.statSync(filename).isFile())return route.fulfill({status:404,body:"not found"});
+    return route.fulfill({status:200,contentType:types[path.extname(filename)]||"application/octet-stream",body:fs.readFileSync(filename)});
+   });
+   await p.goto(publicOrigin+"/sekaiisan/");await visible(p,ee+"[open]");
+   assert.equal(await p.evaluate(()=>location.hostname),"geology-release.test");
+   await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+   const entry=p.locator(em+" [data-em-geology-entry]"),note=p.locator(em+" [data-em-geology-release-note]");
+   assert((await note.textContent()).includes("形成イラストは準備中"));assert.equal(await p.locator(em+" [data-em-geology-concept-pack],"+em+" [data-em-geology-installed-load]").count(),0);
+   assert.equal(await p.locator(em+" [data-em-geology-entry-art],"+em+" [data-em-geology-theater-art],"+em+" [data-em-geology-cross-art],"+em+" [data-em-geology-lab-art]").count(),0);
+   assert(await entry.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+   await entry.locator('[data-em-geology-entry-route="compare"]').click();
+   assert.equal(await p.locator(em+" [data-em-geology-cross-toggle]").getAttribute("aria-expanded"),"true");
+   await entry.locator('[data-em-geology-entry-route="experiment"]').click();
+   const lab=p.locator(em+" [data-em-geology-model]");assert.equal(await lab.locator("canvas").count(),1);
+   await lab.locator('[data-em-geology-model-action="advance"]').click();
+   await entry.locator('[data-em-geology-entry-site="fuji"]').click();
+   const g=p.locator(em+" [data-em-geology]");assert.equal(await g.locator("[data-em-geology-theater-toggle]").getAttribute("aria-pressed"),"true");
+   assert((await g.locator("[data-em-geology-art-status]").textContent()).includes("画像未登録"));
+   await p.locator(em+' [data-em="photo"]').click();assert.equal(await g.locator("img").count(),0);
+   assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(privateRequests,[]);assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+ }
+});
