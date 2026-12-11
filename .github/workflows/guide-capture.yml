@@ -25,6 +25,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Export exact tracked source for reproducible offline review
+        run: git archive --format=zip --output="$RUNNER_TEMP/geology-local-review-source.zip" HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geology-local-review-source
+          path: ${{ runner.temp }}/geology-local-review-source.zip
+          if-no-files-found: error
+          retention-days: 7
       - name: Install browser and Japanese fonts
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1 maplibre-gl@5.24.1
