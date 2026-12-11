@@ -302,3 +302,23 @@
 #ef-root .ef-flight .ef-caption,#ef-root.ef-wide .ef-flight .ef-caption{bottom:clamp(125px,19vh,170px)}
 @media(max-width:600px) and (orientation:portrait){.ef-primary-controls{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.ef-flight-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#ef-root .ef-flight .ef-caption,#ef-root.ef-wide .ef-flight .ef-caption{bottom:180px;max-height:42vh}}
 @media(max-height:500px) and (orientation:landscape){#ef-root .ef-flight .ef-controls{left:12px;right:12px;max-width:calc(100% - 24px);bottom:36px}.ef-primary-controls{gap:4px}#ef-root .ef-primary-controls button{font-size:11px!important;padding:5px!important}#ef-root .ef-flight .ef-caption,#ef-root.ef-wide .ef-flight .ef-caption{bottom:108px;max-height:39vh}.ef-flight-settings{max-height:44vh}}
+
+/* Lightweight phase-specific atmosphere, never presented as real flight footage. */
+.ef-flight-atmosphere{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2;isolation:isolate}
+#ef-root [data-ef-flight-atmosphere][hidden]{display:none!important}
+.ef-flight-atmosphere::before,.ef-flight-atmosphere::after{content:"";position:absolute;pointer-events:none;opacity:0;will-change:opacity,transform}
+.ef-flight-atmosphere::before{inset:-12%;background:radial-gradient(ellipse at 13% 63%,#e1effa80,transparent 26%),radial-gradient(ellipse at 52% 57%,#f4f8fa99,transparent 32%),radial-gradient(ellipse at 85% 72%,#c9deed70,transparent 28%);filter:blur(12px)}
+.ef-flight-atmosphere::after{inset:0;background:linear-gradient(180deg,#7da7c63b,transparent 32%,transparent 70%,#6aa2c245)}
+.ef-theater-active[data-theater-phase="depart"] .ef-flight-atmosphere::after{animation:ef-sky-lift 2.2s ease-out both}
+.ef-theater-active[data-theater-phase="cross"] .ef-flight-atmosphere::before{animation:ef-near-cloud 4.4s ease-in-out both}
+.ef-theater-active[data-theater-phase="approach"] .ef-flight-atmosphere::before{animation:ef-cloud-clear 2.4s ease-out both}
+.ef-theater-active[data-theater-phase="view"] .ef-flight-atmosphere::after{animation:ef-view-glow 1.6s ease-out both}
+/* Keep the original distant cloud layer subordinate to the near layer. */
+@keyframes ef-theater-cloud{0%{opacity:0;transform:translateX(-8%) scale(1)}40%{opacity:.27}100%{opacity:0;transform:translateX(14%) scale(1.18)}}
+@keyframes ef-sky-lift{0%{opacity:.72;transform:translateY(2%)}100%{opacity:0;transform:translateY(-2%)}}
+@keyframes ef-near-cloud{0%{opacity:0;transform:translate(-10%,2%) scale(1)}40%{opacity:.68}100%{opacity:0;transform:translate(13%,-3%) scale(1.12)}}
+@keyframes ef-cloud-clear{0%{opacity:.35;transform:translateY(0)}100%{opacity:0;transform:translateY(14%)}}
+@keyframes ef-view-glow{0%{opacity:.28}100%{opacity:0}}
+.ef-scene-paused .ef-flight-atmosphere::before,.ef-scene-paused .ef-flight-atmosphere::after{animation-play-state:paused!important}
+.ef-gentle .ef-flight-atmosphere{display:none!important}
+@media(prefers-reduced-motion:reduce){.ef-flight-atmosphere{display:none!important}.ef-flight-atmosphere::before,.ef-flight-atmosphere::after{animation:none!important;opacity:0!important}}
