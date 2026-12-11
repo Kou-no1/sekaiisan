@@ -469,6 +469,8 @@
     const link=(text,url)=>{const a=el("a","",text);a.href=url;a.target="_blank";a.rel="noopener noreferrer";return a;};
     const scroll=()=> $("[data-em-scroll]");
     let scaleLab=null,scaleActive=false,scaleFromKey=null,scaleFromTab="now";
+    // Return a detached, bounded snapshot of only the requested existing museum records.
+    function albumRecords(keys){return Object.fromEntries((Array.isArray(keys)?keys.slice(0,12):[]).filter(k=>byKey.has(k)&&Object.hasOwn(records,k)).map(k=>{const r=records[k];return [k,{observed:r.observed,note:r.note,favorite:r.favorite===true}];}));}
     function counts(){return {observed:Object.values(records).filter(r=>r.observed).length,favorites:Object.values(records).filter(r=>r.favorite).length,keys:Object.keys(records).filter(k=>records[k].observed),scale:scaleLab?.stats()||null};}
     function openScale(k=null){if(!scaleLab)return;stopGeologyPlayback();releaseGeologyArt();releaseGeologySessionArt();releaseGallerySecondary();releaseGalleryLocal();releaseFilm();releaseCompare();releaseAtlas();scaleFromKey=key;scaleFromTab=tab;scaleActive=true;loadId++;viewer=null;drag=null;display=false;sync();$("[data-em-grid]").replaceChildren();$("[data-em-detail]").replaceChildren();$("[data-em-list]").hidden=true;$("[data-em-detail]").hidden=true;$("[data-em-scale]").hidden=false;scaleLab.open(k);scroll().scrollTop=0;}
     function backScale(){scaleActive=false;key=scaleFromKey;tab=scaleFromTab;render();scroll().scrollTop=0;focusHeading();}
@@ -1451,7 +1453,7 @@
     $('[data-em="filter"][data-key="film"]').hidden=!Object.keys(films).length;
     $('[data-em="park"]').hidden=typeof api.park!=="function";
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
-    return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts};
+    return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts,albumRecords};
   }
   return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_PARK_DRAFT,GEOLOGY_THEATER_DRAFT,verifyGeologyParkDraft,verifyGeologyTheaterDraft,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,GEOLOGY_CROSS,geologyCross,GEOLOGY_MODEL_STEPS,GEOLOGY_MODELS,geologyModel,geologyModelProfile,geologyChapter,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);
