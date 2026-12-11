@@ -500,6 +500,38 @@ test("all twelve collection discoveries unlock both certificates without adding 
  assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");assert.equal(png.readUInt32BE(16),1600);assert.equal(png.readUInt32BE(20),1100);
  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("public-base records survive candidate startup, collection navigation, grade selection and reload",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,date="2026-12-07T09:00:00.000Z";
+ const old={
+  "sekaiisan-jp-v1":JSON.stringify({base:"tokyo",ruby:true,mode:"w"}),
+  "sekaiisan-earth-flight-v1":JSON.stringify({visits:{fuji:{date},"w-303":{date}},completed:{world:2,japan:1}}),
+  "sekaiisan-pilot-stamps-v1":JSON.stringify({fuji:date}),
+  "sekaiisan-time-stamps-v1":JSON.stringify({"w-86":date}),
+  "sekaiisan-my-tour-v1":JSON.stringify({version:1,keys:["himeji","fuji","w-75"]}),
+  "sekaiisan-museum-v1":JSON.stringify({fuji:{favorite:true,note:"TEST_ONLY",observed:date},himeji:{favorite:false,note:"",observed:date}}),
+  "sekaiisan-scale-v1":JSON.stringify({h1:date,e2:date}),
+  "sekaiisan-entrance-pref-v1":"entrance"
+ };
+ // Seed only the first navigation in an isolated context; do not overwrite records on reload.
+ await p.addInitScript(values=>{if(!sessionStorage.getItem("compat-fixture-seeded")){for(const [key,value] of Object.entries(values))localStorage.setItem(key,value);sessionStorage.setItem("compat-fixture-seeded","1");}},old);
+ const check=async()=>assert.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(old)),old);
+ await p.goto(origin);await visible(p,ee+"[open]");await check();
+ await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ await p.locator(ee+' [data-ee="collection-open"]').click();
+ const panel=p.locator(ee+" [data-ee-collection]");
+ assert.equal(await panel.locator("[data-ee-collection-total]").textContent(),"3 / 12 地点を発見");
+ await panel.locator('[data-ee="album-toggle"]').click();
+ assert.equal(await panel.locator("[data-album-key]").count(),3);assert(!(await panel.textContent()).includes("TEST_ONLY"));
+ await panel.locator('[data-ee="collection-back"]').click();await check();
+ await p.locator(ee+' [data-ee="study-open"]').click();await p.locator(ee+' [data-ee="study-grade"][data-key="g5"]').click();
+ assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-study-nav-v1"))),{version:1,grade:"g5",last:null});
+ await check();await p.reload();await visible(p,"#ef-entrance-entry");
+ if(!await p.locator(ee).isVisible())await p.locator("#ef-entrance-entry").click();
+ await visible(p,ee+"[open]");await check();
+ assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-study-nav-v1"))),{version:1,grade:"g5",last:null});
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("visual passport works without WebGL and updates a discovered card after a real museum stamp",async()=>{const x=await newPage(320,760,{images:true});try{
  const p=x.page;await p.addInitScript(()=>{
    localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:"2026-12-10T00:00:00Z"},"w-303":{date:"2026-12-10T00:00:00Z"}},completed:{}}));
