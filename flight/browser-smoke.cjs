@@ -250,6 +250,47 @@ test("park map reflects existing passport and museum stamps without duplicating 
 
 
 
+
+test("four chapter park story reuses discoveries and refreshes after a new museum stamp without new storage",async()=>{const x=await newPage(320,760,{images:true});try{
+ const p=x.page;await p.addInitScript(()=>{
+   localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:"2026-12-10T00:00:00Z"},"w-303":{date:"2026-12-10T00:00:00Z"}},completed:{}}));
+   localStorage.setItem("sekaiisan-museum-v1",JSON.stringify({fuji:{observed:"2026-12-10T00:00:00Z"},himeji:{observed:"2026-12-10T00:00:00Z"}}));
+ });
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const map=p.locator(ee+" .ee-park-map"),story=map.locator(".ee-park-story"),chapters=story.locator('[data-ee="park-chapter"]');
+ assert.equal(await chapters.count(),4);assert.equal(await chapters.locator(".ee-story-state").allTextContents().then(a=>a.filter(s=>s.includes("✓")).length),3);
+ assert.equal(await story.locator("[data-ee-story-progress]").textContent(),"3 / 4 章で発見");
+ assert.equal(await story.locator("[data-ee-story-finale]").isVisible(),false);
+ assert(await story.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ assert.equal(await story.locator('[data-ee="park-chapter"]:disabled').count(),0);
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ await story.locator('[data-ee="park-chapter"][data-key="mountain"]').click();
+ const scenic=p.locator(ee+" [data-ee-scenic]"),prompt=scenic.locator("[data-ee-story-prompt]");
+ await prompt.waitFor({state:"visible"});
+ assert.equal(await prompt.getAttribute("data-theme"),"mountain");
+ assert((await prompt.textContent()).includes("発見の問い"));
+ assert.equal(await prompt.locator('[data-ee="story-next"]').getAttribute("data-key"),"canyon");
+ await prompt.locator('[data-ee="story-next"]').click();
+ assert.equal(await prompt.getAttribute("data-theme"),"canyon");
+ assert.equal(await scenic.locator("[data-scenic-key]").count(),1);
+ assert.equal(await prompt.locator('[data-ee="story-next"]').isVisible(),false);
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
+ await scenic.locator('[data-ee="attractions-back"]').click();
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.ee),"park-chapter");
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.key),"mountain");
+ await story.locator('[data-ee="park-chapter"][data-key="canyon"]').click();
+ await scenic.locator('[data-ee="attractions-exhibit"][data-key="w-75"]').click();
+ await visible(p,em+"[open]");await p.locator(em+' [data-em="observe"]').click();
+ await p.locator(em+' [data-em="park"]').click();await visible(p,ee+"[open]");
+ assert.equal(await story.locator("[data-ee-story-progress]").textContent(),"4 / 4 章で発見");
+ assert(await story.locator("[data-ee-story-finale]").isVisible());
+ assert.equal(await chapters.locator(".ee-story-state").allTextContents().then(a=>a.filter(s=>s.includes("✓")).length),4);
+ const after=await p.evaluate(()=>({...localStorage})),prior=JSON.parse(before);
+ assert.deepEqual(Object.keys(after).sort(),Object.keys(prior).sort());
+ assert.equal(after["sekaiisan-earth-flight-v1"],prior["sekaiisan-earth-flight-v1"]);
+ assert(JSON.parse(after["sekaiisan-museum-v1"])["w-75"].observed);
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("district soundscape stays silent until selected, stops on navigation and handles completion",async()=>{const x=await newPage(320,720,{images:true});try{
  const p=x.page;await p.addInitScript(()=>{
    window.__districtAudio=[];
