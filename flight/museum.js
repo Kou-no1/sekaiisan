@@ -1317,6 +1317,8 @@
       const artHost=el("section","em-geology-art");artHost.dataset.emGeologyArt="";
       const compareHost=el("section","em-geology-comparison");compareHost.dataset.emGeologyComparison="";
       const draftHost=el("section","em-geology-draft-pack");draftHost.dataset.emGeologyDraftPack="";
+      const teacherHost=el("section","em-geology-stage-teacher em-geology-teacher-tools");teacherHost.dataset.emGeologyStageTeacher="";
+      let teacherStage=-1;
       function renderDraftPack(){
         draftHost.replaceChildren();draftHost.hidden=!api.photos();if(!api.photos())return;
         const drafts=geologyDraftsFor(site.key);
@@ -1458,6 +1460,9 @@
       function refreshArtStates(){buttons.forEach((b,i)=>{const badge=b.querySelector("[data-em-geology-art-state]");badge.textContent=geologyStageArtStatus(site.key,i,localArt(i),api.photos());});}
       function renderFormationArt(i){
         refreshArtStates();
+        const reopen=teacherStage===i&&!!teacherHost.querySelector("details[open]");
+        const restoreFocus=reopen&&teacherHost.contains(document.activeElement);
+        teacherStage=i;teacherHost.replaceChildren();teacherHost.hidden=!api.photos();
         artHost.replaceChildren(el("h4","","形成イラスト"),el("p","em-note","学習用の模式イメージです。実写・実測断面・過去の観測記録ではありません。"));
         if(!api.photos()){artHost.append(el("p","em-note","画像OFF。形成過程の説明で学べます。"));return;}
         const local=localArt(i),registered=geologyArtFor(site.key,i),status=el("p","em-note");status.dataset.emGeologyArtStatus="";status.setAttribute("role","status");
@@ -1467,32 +1472,35 @@
         if(local||registered){
           image=el("img","");image.alt=local?g.steps[i][0]+"の端末内試作イラスト（未検証）":registered.alt;image.decoding="async";image.hidden=true;frame.append(image);
           image.onload=()=>{if(!frame.isConnected||!api.photos())return;const expected=local?.manifest||(!local?registered:null);if(expected&&(image.naturalWidth!==expected.width||image.naturalHeight!==expected.height)){image.onerror();return;}image.hidden=false;zoom.disabled=false;status.textContent=(local?(local.matchedDraft?"端末内試作・ファイル照合済み・内容未監修｜":"端末内試作・未検証｜"):"確認済み登録素材｜")+image.naturalWidth+" × "+image.naturalHeight+" px。"+(local?"送信・保存しません。":registered.credit);};
-          image.onerror=()=>{if(!frame.isConnected)return;frame.replaceChildren(el("p","em-note","イラストを表示できません。下の写真・文章で学べます。"));status.textContent="画像の取得または寸法確認に失敗しました。";zoom.disabled=true;};
+          image.onerror=()=>{if(!frame.isConnected)return;frame.replaceChildren(el("p","em-note","イラストを表示できません。説明と現在の写真で学べます。"));frame.classList.add("is-unavailable");frame.removeAttribute("tabindex");controls.hidden=true;status.textContent="画像の取得または寸法確認に失敗しました。";zoom.disabled=true;};
           image.src=local?local.url:registered.src;
           zoom.addEventListener("click",()=>{if(playing)stop();const enlarged=zoom.getAttribute("aria-pressed")!=="true";zoom.setAttribute("aria-pressed",String(enlarged));zoom.textContent=enlarged?"全体に戻す":"2倍で見る";frame.classList.toggle("is-zoomed",enlarged);if(!enlarged)frame.scrollLeft=frame.scrollTop=0;});
           controls.append(zoom);status.textContent="イラストを読み込んでいます…";
-        }else{frame.classList.add("is-unavailable");controls.hidden=true;frame.append(el("p","em-note","この段階の教材イラストは準備中。形成過程の解説と現在の写真で観察しよう。"));status.textContent="画像未登録（準備中）";}
+        }else{frame.classList.add("is-unavailable");frame.removeAttribute("tabindex");controls.hidden=true;frame.append(el("p","em-note","この段階の教材イラストは準備中。形成過程の解説と現在の写真で観察しよう。"));status.textContent="画像未登録（準備中）";}
         artHost.append(frame,controls,status);
         if(local?.matchedDraft&&local.manifest?.notes)artHost.append(el("p","em-uncertain",local.manifest.notes),el("p","em-note",local.manifest.credit+"｜専門監修前"));
-        const teacher=el("details","em-local-preview");teacher.open=!!local;teacher.append(el("summary","","先生用｜この段階の試作イラストを選ぶ"),el("p","em-note","PNG・JPEG・WebP、12MB以下。段階ごとに一時表示できます。未検証の素材を正式な資料として扱わないでください。"));
-        const label=el("label","em-search","端末の画像を選ぶ"),input=el("input","");input.type="file";input.accept="image/png,image/jpeg,image/webp";input.dataset.emGeologyArtFile="";label.append(input);teacher.append(label,el("p","em-note","この展示の試作画像："+g.steps.filter((_,j)=>localArt(j)).length+" / 4 枚。個別の画像は展示移動で解放し、一括読み込みは地形展示の間だけ保持します。"));
+        const teacher=el("details","em-local-preview");teacher.open=reopen;
+        const teacherTitle=el("summary","","先生用｜第"+(i+1)+"段階の試作イラスト");
+        const feedback=el("p","em-note",local?"この段階の端末内試作を表示中。":"この段階の端末内試作は未選択。");feedback.dataset.emGeologyTeacherStatus="";feedback.setAttribute("role","status");
+        teacher.append(teacherTitle,el("p","em-note",g.steps[i][0]+"｜PNG・JPEG・WebP、12MB以下。段階ごとに一時表示できます。未検証の素材を正式な資料として扱わないでください。"));
+        const label=el("label","em-search","端末の画像を選ぶ"),input=el("input","");input.type="file";input.accept="image/png,image/jpeg,image/webp";input.dataset.emGeologyArtFile="";label.append(input);teacher.append(label,feedback,el("p","em-note","この展示の試作画像："+g.steps.filter((_,j)=>localArt(j)).length+" / 4 枚。個別の画像は展示移動で解放し、一括読み込みは地形展示の間だけ保持します。"));
         if(local){const clear=el("button","",geologyLocalArt.has(i)&&geologySessionArt.has(geologyArtKey(site.key,i))?"手動画像を外してパックの試作に戻す":"この段階の試作を外す");clear.type="button";clear.dataset.emGeologyArtClear="";clear.addEventListener("click",()=>{geologyArtRequest++;URL.revokeObjectURL(local.url);if(geologyLocalArt.has(i))geologyLocalArt.delete(i);else geologySessionArt.delete(geologyArtKey(site.key,i));renderFormationArt(i);renderComparison();});teacher.append(clear);}
         input.addEventListener("change",()=>{
           const file=input.files?.[0];input.value="";if(!file)return;if(playing)stop();
-          if(!validPreview(file)){status.textContent="PNG・JPEG・WebPの12MB以下を選んでください。";return;}
-          const request=++geologyArtRequest,url=URL.createObjectURL(file),candidate=new Image();pendingGeologyArt.add(url);status.textContent="画像を確認しています…";
+          if(!validPreview(file)){feedback.textContent="PNG・JPEG・WebPの12MB以下を選んでください。";return;}
+          const request=++geologyArtRequest,url=URL.createObjectURL(file),candidate=new Image();pendingGeologyArt.add(url);feedback.textContent="画像を確認しています…";
           const valid=()=>request===geologyArtRequest&&active&&key===site.key&&tab==="geology"&&api.photos();
-          candidate.onload=()=>{pendingGeologyArt.delete(url);if(!valid()||!candidate.naturalWidth||!candidate.naturalHeight||candidate.naturalWidth*candidate.naturalHeight>24*1024*1024){URL.revokeObjectURL(url);if(valid()&&status.isConnected)status.textContent="画像の寸法が大きすぎるか、確認できません。";return;}const old=geologyLocalArt.get(i);if(old)URL.revokeObjectURL(old.url);geologyLocalArt.set(i,{url});if(current===i&&artHost.isConnected)renderFormationArt(i);if(compareHost.isConnected)renderComparison();};
-          candidate.onerror=()=>{pendingGeologyArt.delete(url);URL.revokeObjectURL(url);if(valid()&&status.isConnected)status.textContent="画像を開けませんでした。";};candidate.src=url;
+          candidate.onload=()=>{pendingGeologyArt.delete(url);if(!valid()||!candidate.naturalWidth||!candidate.naturalHeight||candidate.naturalWidth*candidate.naturalHeight>24*1024*1024){URL.revokeObjectURL(url);if(valid()&&feedback.isConnected)feedback.textContent="画像の寸法が大きすぎるか、確認できません。";return;}const old=geologyLocalArt.get(i);if(old)URL.revokeObjectURL(old.url);geologyLocalArt.set(i,{url});if(current===i&&artHost.isConnected)renderFormationArt(i);if(compareHost.isConnected)renderComparison();};
+          candidate.onerror=()=>{pendingGeologyArt.delete(url);URL.revokeObjectURL(url);if(valid()&&feedback.isConnected)feedback.textContent="画像を開けませんでした。";};candidate.src=url;
         });
-        artHost.append(teacher);
+        teacherHost.append(el("h3","","先生・保護者向け素材確認"),teacher);if(restoreFocus)teacherTitle.focus({preventScroll:true});
       }
       function show(i){current=i;geologyStage=i;const [title,body,prompt]=g.steps[i];buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));panel.replaceChildren(el("span","em-eyebrow",(i+1)+" / "+g.steps.length),el("h4","",title),el("p","",body),el("p","em-question",prompt));previous.disabled=i===0;next.disabled=i===g.steps.length-1;renderFormationArt(i);updateTheaterChapter();}
       previous.addEventListener("click",()=>{stop();if(current>0)show(current-1);});next.addEventListener("click",()=>{stop();if(current<g.steps.length-1)show(current+1);});
-      const actions=el("div","em-actions em-geology-stage-actions");actions.append(previous,next);screen.append(theaterHeader,chapterPanel,playback,nav,panel,actions,artHost,theaterContinue);section.append(screen);
+      const actions=el("div","em-actions em-geology-stage-actions");actions.append(previous,next);screen.append(theaterHeader,chapterPanel,nav,panel,actions,artHost,theaterContinue,playback);section.append(screen);
       const relatedModel=GEOLOGY_MODELS.find(m=>m.site===site.key);
       if(relatedModel)section.append(geologyJourneyNav([["experiment",relatedModel.id==="volcano"?"火山の成長を実験する →":relatedModel.id==="river"?"川の侵食を実験する →":"氷河の侵食を実験する →",relatedModel.id],["compare","ほかの地形とくらべる →",geologyPairForSite(site.key)],["entry","地形探究パークの入口へ",null]]));
-      section.append(draftHost,compareHost);show(Math.min(geologyStage,g.steps.length-1));renderDraftPack();renderComparison();
+      section.append(compareHost);show(Math.min(geologyStage,g.steps.length-1));renderDraftPack();renderComparison();
       const m=mediaFor(scenes,time,art,site.key,"now",true);out.append(section);
       section.append(el("h4","","現在の記録写真"));if(m&&api.photos())buildViewer(section,m,site);else{section.append(el("p","em-note","写真を表示せずに解説で学べます。"));if(m)section.append(link("写真の原本・出典",m.source));}
       const quiz=el("section","em-info");quiz.append(el("h4","","発見チャレンジ"),el("p","em-question",g.question));
@@ -1531,7 +1539,7 @@
         lab.append(labTitle,prompt,inspect,progress,taskHost,reset,el("p","em-note","このミッションの回答は保存されません。観察メモやパスポートの記録はそのままです。"));
         drawTasks();section.append(lab);
       }
-      const refs=el("section","em-credit");refs.append(el("strong","","解説の参考資料"));g.sources.forEach(([title,url])=>{const p=el("p","");p.append(link(title,url));refs.append(p);});section.append(refs);
+      const refs=el("section","em-credit");refs.append(el("strong","","解説の参考資料"));g.sources.forEach(([title,url])=>{const p=el("p","");p.append(link(title,url));refs.append(p);});section.append(refs,teacherHost,draftHost);
     }
     function detail(){
       stopGeologyPlayback();

@@ -376,3 +376,11 @@
  #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
  #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav-actions button{min-width:0;min-height:48px;white-space:normal}
 }
+
+/* Put student observation and navigation before optional playback and adult-only preview tools. */
+.em-geology-screen.is-theater .em-geology-art{margin:8px 0}
+.em-geology-stage-teacher .em-local-preview,.em-geology-draft-pack .em-local-preview{margin:6px 0 12px}
+#ef-museum-dialog .em-geology-stage-teacher summary,#ef-museum-dialog .em-geology-stage-teacher button{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.em-geology-stage-teacher input{max-width:100%;box-sizing:border-box;min-height:48px}
+.em-geology-stage-teacher [data-em-geology-teacher-status]{overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-stage-teacher[hidden],#ef-museum-dialog .em-geology-art-frame.is-unavailable+[hidden]{display:none!important}
