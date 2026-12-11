@@ -1355,6 +1355,11 @@
       entrance=window.EarthEntrance.mount({
         scenes:SCENES,sites,attractions:ATTRACTIONS,films:cinemaLib?.FILMS||{},storage:localStorageSafe(),session,
         photos:()=>photoOn,setPhotos:photoSetting,
+        albumRecords:keys=>{
+          const scoped=(Array.isArray(keys)?keys.slice(0,12):[]).filter(k=>byKey.has(k)&&Object.hasOwn(ATTRACTIONS,k));
+          const observations=museum?.albumRecords(scoped)||{};
+          return Object.fromEntries(scoped.map(k=>[k,{visited:passport.visits[k]?.date||null,observed:observations[k]?.observed||null,note:observations[k]?.note||"",favorite:observations[k]?.favorite===true}]));
+        },
         state:()=>{const st=expedition?.stats();return {ready:!!api.getMap(),mapStatus:api.mapStatus?.()||"loading",museum:!!museum,scale:!!museum&&!!window.EarthScale,expedition:!!expedition,cinema:!!cinemaLib?.KEYS?.length,catalog:sites.length,
           progress:{rank:st?.rank.name||"はじめての旅人",visits:Object.keys(passport.visits).length,visitKeys:Object.keys(passport.visits),observedKeys:museum?.stats().keys||[],completed:st?.completed||0,total:st?.total||16,nextAt:st?.next?.at??null}};},
         launch:id=>{
