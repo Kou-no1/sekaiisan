@@ -34,5 +34,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1 maplibre-gl@5.24.1
           npx playwright install --with-deps chromium
+      - name: Focused photograph readiness check
+        run: node --test --test-name-pattern="mock photograph PNG|geology park visual entrance" flight/browser-smoke.cjs
       - name: Chromium smoke tests (network blocked + local MapLibre WebGL)
         run: node --test flight/browser-smoke.cjs
