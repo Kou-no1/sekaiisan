@@ -953,11 +953,23 @@ test("qualitative geology lab supports predictions, five bounded steps, undo, re
 
 test("geology lab worksheet opens from experiment lab and prints two or selected one page in color and mono",async()=>{const x=await newPage(320,740);try{
  const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
- const link=p.locator(em+" [data-em-geology-model-worksheet]");assert.equal(await link.getAttribute("href"),"./flight/pack/geology-experiment.html");assert.equal(await link.getAttribute("target"),"_blank");const href=await link.evaluate(a=>a.href);await p.goto(href);
+ const link=p.locator(em+" [data-em-geology-model-worksheet]");assert.equal(await link.getAttribute("href"),"./flight/pack/geology-experiment.html");assert.equal(await link.getAttribute("target"),"_blank");const href=await link.evaluate(a=>a.href);
+ const snapshot=()=>p.evaluate(()=>[localStorage,sessionStorage].map(storage=>Object.fromEntries(Array.from({length:storage.length},(_,i)=>storage.key(i)).sort().map(k=>[k,storage.getItem(k)]))));
+ const before=await snapshot();await p.goto(href);assert.deepEqual(await snapshot(),before);
  assert.equal(await p.locator(".sheet").count(),2);assert.equal(await p.locator("svg.model").count(),9);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  const count=pdf=>(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length;
  await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
  await p.emulateMedia({media:"screen"});await p.locator("#mono").click();assert.equal(await p.locator("#mono").getAttribute("aria-pressed"),"true");assert.equal(await p.locator(".sheet").first().evaluate(n=>getComputedStyle(n).filter),"none");assert.equal(await p.locator(".model").first().evaluate(n=>getComputedStyle(n).filter),"grayscale(1)");await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
  for(const mode of ["student","teacher"]){await p.emulateMedia({media:"screen"});await p.locator('[data-print-mode="'+mode+'"]').click();assert.equal(await p.locator(".sheet:visible").count(),2);await p.emulateMedia({media:"print"});assert.equal(await p.locator(".sheet:visible").count(),1);assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),1);}
- await p.emulateMedia({media:"screen"});await p.reload();assert.equal(await p.locator('[data-print-mode="all"]').getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(x.errors,[]);
+ await p.emulateMedia({media:"screen"});assert.deepEqual(await snapshot(),before);await p.reload();assert.equal(await p.locator('[data-print-mode="all"]').getAttribute("aria-pressed"),"true");assert.deepEqual(await snapshot(),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+
+test("geology worksheet in a fresh context never creates storage and works without app initialization",async()=>{const x=await newPage(768,1024);try{
+ const p=x.page;await p.goto(origin+"/flight/pack/geology-experiment.html");
+ assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
+ await p.locator("#mono").click();await p.locator('[data-print-mode="student"]').click();
+ await p.emulateMedia({media:"print"});assert.equal(await p.locator(".sheet:visible").count(),1);
+ await p.emulateMedia({media:"screen"});assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
+ await p.reload();assert.equal(await p.locator('[data-print-mode="all"]').getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
