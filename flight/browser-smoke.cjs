@@ -491,6 +491,41 @@ test("installed park art is explicit, verifies five files, and releases previews
  assert.equal(await images.count(),4);assert.equal(await map.locator("[data-ee-water-art]").count(),0);
  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("compact local artwork loads five small files and only the selected full image, with verified fallback",async()=>{const x=await newPage(390,844,{images:true});try{
+ const p=x.page,crypto=require("node:crypto"),lib=require("./entrance.js"),fixtures=new Map(),requests=[];
+ let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8"),failFull=false;
+ for(const [variant,slots] of [["full",lib.PARK_ART_SLOTS],["compact",lib.PARK_COMPACT_SLOTS]]){
+  for(const [i,m] of Object.values(slots).entries()){
+   const encoded=await p.evaluate(({i,w,h})=>{const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");ctx.fillStyle=["#254b72","#a9d4f0","#12a5b3","#c56b39","#d1b27d"][i];ctx.fillRect(0,0,w,h);return c.toDataURL("image/webp",.8).split(",")[1];},{i,w:m.width,h:m.height});
+   const bytes=Buffer.from(encoded,"base64"),hash=crypto.createHash("sha256").update(bytes).digest("hex");
+   const old=variant==="full"?'bytes:'+m.bytes+',sha256:"'+m.sha256+'"':m.bytes+',"'+m.sha256+'"';
+   const replacement=variant==="full"?'bytes:'+bytes.length+',sha256:"'+hash+'"':bytes.length+',"'+hash+'"';
+   assert.equal(source.split(old).length,2);source=source.replace(old,replacement);fixtures.set(variant+"/"+m.name,bytes);
+  }
+ }
+ await p.route(/\/flight\/entrance\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
+ await p.route(/\/\.park-art-(?:compact-)?preview\/[^/?]+\.webp$/,route=>{
+  const url=new URL(route.request().url()),variant=url.pathname.includes(".park-art-compact-preview/")?"compact":"full",name=url.pathname.split("/").pop(),key=variant+"/"+name;requests.push(key);
+  const bytes=fixtures.get(key);return route.fulfill(bytes?{status:200,contentType:"image/webp",body:failFull&&variant==="full"?Buffer.alloc(bytes.length):bytes}:{status:404,body:"missing"});
+ });
+ await p.goto(origin);await visible(p,ee+"[open]");await p.locator(ee+' [data-ee="park-map-jump"]').click();
+ const controls=p.locator(ee+" [data-ee-park-art-controls]"),map=p.locator(ee+" .ee-park-map"),gateway=p.locator(ee+" [data-ee-scenic-gateway]"),panel=p.locator(ee+" [data-ee-scenic]");
+ const load=async()=>{if(!await controls.evaluate(n=>n.open))await controls.locator("summary").click();await controls.locator('[data-ee="park-compact-load"]').click();await p.waitForFunction(()=>document.querySelector("[data-ee-park-art-batch-status]")?.textContent.includes("照合済み 5枚"));};
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));assert.deepEqual(requests,[]);
+ await load();assert.equal(requests.length,5);assert(requests.every(x=>x.startsWith("compact/")));
+ const pics=map.locator('[data-ee-park-panorama] img,[data-ee-district-art] img');assert.equal(await pics.count(),5);assert.deepEqual(await pics.evaluateAll(ns=>ns.map(n=>n.naturalWidth)),[768,768,768,768,768]);
+ const old=await map.locator("[data-ee-water-art] img").getAttribute("src");
+ await map.locator('[data-ee="art-enter"][data-key="water"]').click();await p.waitForFunction(()=>document.querySelector("[data-ee-scenic-gateway]")?.dataset.artQuality==="full");
+ assert.equal(requests.length,6);assert.equal(requests[5],"full/"+lib.PARK_ART_SLOTS.water.name);assert.equal(await gateway.locator("img").evaluate(n=>n.naturalWidth),1536);
+ assert(await p.evaluate(async u=>fetch(u).then(()=>false,()=>true),old));const fullURL=await gateway.locator("img").getAttribute("src");
+ await panel.locator('[data-ee="attractions-back"]').click();assert(await p.evaluate(async u=>fetch(u).then(()=>false,()=>true),fullURL));
+ failFull=true;await load();const compactURL=await map.locator("[data-ee-canyon-art] img").getAttribute("src");
+ await map.locator('[data-ee="art-enter"][data-key="canyon"]').click();await p.waitForFunction(()=>document.querySelector("[data-ee-gateway-quality]")?.textContent.includes("利用できない"));
+ assert.equal(await gateway.getAttribute("data-art-quality"),"compact");assert.equal(await gateway.locator("img").getAttribute("src"),compactURL);assert.equal(await gateway.locator("img").evaluate(n=>n.naturalWidth),768);
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await gateway.locator("img").count(),0);assert(await p.evaluate(async u=>fetch(u).then(()=>false,()=>true),compactURL));
+ assert.deepEqual(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
 test("batch preview verifies five artworks and transfers only the chosen district into its cinematic gateway",async()=>{const x=await newPage(390,844,{images:true});try{
  const p=x.page,crypto=require("node:crypto"),slots=require("./entrance.js").PARK_ART_SLOTS;
  let source=fs.readFileSync(path.join(root,"flight/entrance.js"),"utf8");const files=[];
