@@ -1110,15 +1110,19 @@
         if(photo&&src){
           const visual=el("span","em-geology-entry-photo");visual.setAttribute("aria-hidden","true");
           const fallback=el("span","em-geology-entry-photo-fallback","現在の写真");
-          // Only three bounded thumbnails. Hidden lazy images may never enter the viewport.
-          const img=el("img","");img.alt="";img.loading="eager";img.decoding="async";img.referrerPolicy="no-referrer";img.hidden=true;
+          // Only three bounded thumbnails. Keep a layout box while loading and avoid a
+          // connection-dependent onload guard: a cached image can resolve before attachment.
+          const img=el("img","");img.alt="";img.loading="eager";img.decoding="async";img.referrerPolicy="no-referrer";
           img.style.objectPosition=photo.position||"50% 50%";
-          img.onload=()=>{if(img.isConnected&&img.naturalWidth>0){img.hidden=false;fallback.hidden=true;}};
-          img.onerror=()=>{img.remove();fallback.textContent="写真を取得できません";};
+          const reveal=()=>{if(img.naturalWidth>0){visual.dataset.photoReady="true";fallback.hidden=true;}};
+          img.onload=reveal;
+          img.onerror=()=>{delete visual.dataset.photoReady;img.remove();fallback.hidden=false;fallback.textContent="写真を取得できません";};
           visual.append(fallback,img);button.append(visual);
-          img.src=window.EarthQuality?.galleryUrl(src,330)||src;
-          const responsive=window.EarthQuality?.cardSources(src);if(responsive)img.srcset=responsive;
           img.sizes="(max-width:620px) 112px, 330px";
+          const responsive=window.EarthQuality?.cardSources(src);if(responsive)img.srcset=responsive;
+          img.src=window.EarthQuality?.galleryUrl(src,330)||src;
+          if(img.complete&&img.naturalWidth>0)reveal();
+          if(typeof img.decode==="function")img.decode().then(reveal,()=>{});
           const credit=el("p","em-geology-entry-credit");credit.append(document.createTextNode("写真（一部表示）："+photo.author+" · "),link(photo.license,photo.licenseUrl),document.createTextNode(" · "),link("出典",photo.source));
           card.append(button,credit);
         }else card.append(button);
