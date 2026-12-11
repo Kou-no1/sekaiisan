@@ -151,8 +151,8 @@ test("teacher pack opens and prints to five A4 pages",async()=>{const x=await ne
 
 test("teacher pack purpose cards and page selection preserve default print and do not save data",async()=>{const x=await newPage(320,844);try{
  const p=x.page;await p.goto(origin+"/flight/pack/preview.html");
- const cards=p.locator(".pack-card");assert.equal(await cards.count(),4);
- for(const [i,href] of ["geology-observation.html","geology-process.html","himeji-evidence.html","stone-land.html"].entries()){assert.equal(await cards.nth(i).getAttribute("href"),href);assert((await cards.nth(i).boundingBox()).height>=48);}
+ const cards=p.locator(".pack-card");assert.equal(await cards.count(),5);
+ for(const [i,href] of ["geology-observation.html","geology-process.html","geology-experiment.html","himeji-evidence.html","stone-land.html"].entries()){assert.equal(await cards.nth(i).getAttribute("href"),href);assert((await cards.nth(i).boundingBox()).height>=48);}
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
  const buttons=p.locator("button[data-pack-page]");assert.equal(await buttons.count(),6);assert.equal(await buttons.nth(0).getAttribute("aria-pressed"),"true");
  const count=pdf=>(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length;
@@ -926,4 +926,16 @@ test("qualitative geology lab supports predictions, five bounded steps, undo, re
  await lab.locator('[data-em-geology-model-mode="glacier"]').click();assert((await count.textContent()).includes("0 / 5"));assert(await lab.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
  await p.locator(em+' [data-em="photo"]').click();await toggle.click();assert.equal(await canvas.count(),0);assert.equal(await action("outline").isVisible(),false);await lab.locator('[data-em-geology-model-mode="glacier"]').click();await action("advance").click();assert((await lab.locator("[data-em-geology-model-observation]").textContent()).includes("U字谷"));
  await lab.locator("[data-em-geology-model-visit]").click();assert.equal(await p.locator(em+' [data-em-geology-step="2"]').getAttribute("aria-pressed"),"true");assert.equal(await p.locator(em+" [data-em-geology-theater-toggle]").getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+
+test("geology lab worksheet opens from experiment lab and prints two or selected one page in color and mono",async()=>{const x=await newPage(320,740);try{
+ const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
+ const link=p.locator(em+" [data-em-geology-model-worksheet]");assert.equal(await link.getAttribute("href"),"./flight/pack/geology-experiment.html");assert.equal(await link.getAttribute("target"),"_blank");const href=await link.evaluate(a=>a.href);await p.goto(href);
+ assert.equal(await p.locator(".sheet").count(),2);assert.equal(await p.locator("svg.model").count(),9);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ const count=pdf=>(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length;
+ await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
+ await p.emulateMedia({media:"screen"});await p.locator("#mono").click();assert.equal(await p.locator("#mono").getAttribute("aria-pressed"),"true");await p.emulateMedia({media:"print"});assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),2);
+ for(const mode of ["student","teacher"]){await p.emulateMedia({media:"screen"});await p.locator('[data-print-mode="'+mode+'"]').click();assert.equal(await p.locator(".sheet:visible").count(),2);await p.emulateMedia({media:"print"});assert.equal(await p.locator(".sheet:visible").count(),1);assert.equal(count(await p.pdf({preferCSSPageSize:true,printBackground:true})),1);}
+ await p.emulateMedia({media:"screen"});await p.reload();assert.equal(await p.locator('[data-print-mode="all"]').getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});

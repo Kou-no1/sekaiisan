@@ -294,3 +294,5 @@
 .em-geology-model-frame p{padding:12px}
 .em-geology-model-content>p{margin:0}
 .em-geology-model-observation{padding:12px;background:#16394a;border-radius:8px;color:#f3e7c9;font-weight:700}
+
+#ef-museum-dialog .em-geology-model-worksheet{display:flex;align-items:center;min-height:48px;margin-top:12px;padding:9px 12px;border:1px solid #a9c9df80;border-radius:9px;color:#d3eeff;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}

@@ -394,6 +394,100 @@
         "adultOnly": true,
         "freeStandaloneWorksheet": true
       }
+    },
+    {
+      "lessonId": "geo-model-lab-01",
+      "worksheetId": "geo-model-lab-01",
+      "answerId": "geo-model-lab-01-answer",
+      "appId": "sekaiisan",
+      "path": "flight/pack/geology-experiment.html",
+      "title": "大地を変えてみよう！",
+      "audience": "小学校高学年・小6理科「土地のつくりと変化」の関連・発展",
+      "formalCurriculumRequired": false,
+      "goal": "火山・流水・氷河の模式断面の変化を予想・操作・観察し、物質の堆積と侵食の違いを説明する",
+      "sequence": [
+        "予想",
+        "操作または紙の前後比較",
+        "観察記録",
+        "考察・資料の限界",
+        "解答・指導"
+      ],
+      "appMode": {
+        "mode": "geology",
+        "submode": "experiment-lab",
+        "models": [
+          "volcano",
+          "river",
+          "glacier"
+        ],
+        "stepRange": [
+          0,
+          5
+        ],
+        "deeplink": null,
+        "publicRouteVerified": false
+      },
+      "print": {
+        "paper": "A4",
+        "pages": 2,
+        "modes": [
+          "color",
+          "monochrome"
+        ],
+        "pageSelection": [
+          "all",
+          "student",
+          "teacher"
+        ],
+        "standaloneWithoutApp": true
+      },
+      "visuals": [
+        {
+          "type": "code-drawn-explanatory-model",
+          "ids": [
+            "volcano",
+            "river",
+            "glacier"
+          ],
+          "source": "flight/museum.js#geologyModelProfile",
+          "steps": [
+            0,
+            5
+          ],
+          "actualScale": false,
+          "answerSeparate": true,
+          "notes": "操作モデルと同じ断面形状。生成原画を代用・複製しない。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "気象庁 富士山",
+          "url": "https://www.data.jma.go.jp/vois/data/tokyo/314_Fujisan/314_index.html",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "NPS Grand Canyon Geology",
+          "url": "https://www.nps.gov/grca/learn/nature/grca-geology.htm",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "NPS Yosemite Geology",
+          "url": "https://www.nps.gov/yose/learn/nature/geology.htm",
+          "checked": "2026-12-10"
+        }
+      ],
+      "qa": {
+        "localPdfRenderColorAndMono": false,
+        "physicalPrint": false,
+        "childTrial": false,
+        "specialistReview": false,
+        "publicRelease": false
+      },
+      "monetization": {
+        "sale": false,
+        "adultOnly": true,
+        "freeStandaloneWorksheet": true
+      }
     }
   ]
 }
