@@ -225,6 +225,7 @@
   const GEOLOGY_PARK_DRAFT=Object.freeze({src:"geology-park-panorama-draft.webp",width:1536,height:1024,bytes:621354,sha256:"9e3fdd255912259dc69a69295ce6caaa995278f4eb17d51ae746d9ef5e1c3d54",status:"draft"});
   const GEOLOGY_THEATER_DRAFT=Object.freeze({src:"geology-theater-draft.webp",width:1536,height:1024,bytes:499758,sha256:"23f0add1c560b35091ba50fb746c113fbe4ed3b61ef4addd8daea372e06c4e87",status:"draft"});
   const GEOLOGY_CROSS_DRAFT=Object.freeze({src:"geology-cross-draft.webp",width:1536,height:1024,bytes:743436,sha256:"3d121a0f79e7815874b9850d2cc9ab5ee1bc05fbabfcd0f85d525c8e491ae59a",status:"draft"});
+  const GEOLOGY_LAB_DRAFT=Object.freeze({src:"geology-lab-draft.webp",width:1536,height:1024,bytes:532456,sha256:"033e7547b93d4d40651cd7b5280cb7467d714174673aa0dffbe35a8f9d7093e8",status:"draft"});
   async function verifyGeologyConceptDraft(file,location,expected,manifest,subtle){
     if(!localGeologyPreviewAllowed(location)||!manifest||manifest.status!=="draft"||manifest.src!==expected.src||manifest.width!==expected.width||manifest.height!==expected.height||!Number.isInteger(manifest.bytes)||manifest.bytes<1||manifest.bytes>12*1024*1024||!(/^[a-f0-9]{64}$/).test(manifest.sha256)||file?.type!=="image/webp")return null;
     return verifyGalleryAsset(file,[manifest],subtle);
@@ -237,6 +238,9 @@
   }
   async function verifyGeologyCrossDraft(file,location,manifest=GEOLOGY_CROSS_DRAFT,subtle=globalThis.crypto?.subtle){
     return verifyGeologyConceptDraft(file,location,GEOLOGY_CROSS_DRAFT,manifest,subtle);
+  }
+  async function verifyGeologyLabDraft(file,location,manifest=GEOLOGY_LAB_DRAFT,subtle=globalThis.crypto?.subtle){
+    return verifyGeologyConceptDraft(file,location,GEOLOGY_LAB_DRAFT,manifest,subtle);
   }
   // Separate, unreviewed teaching drafts. Never load these as formal artwork or fetch their files automatically.
   const GEOLOGY_DRAFTS=Object.freeze([
@@ -910,7 +914,8 @@
       const slots={
         entry:{prefix:"emGeologyEntryArt",manifest:GEOLOGY_PARK_DRAFT,verify:verifyGeologyParkDraft,labelText:"入口原画",alt:"火山・峡谷・氷河の谷を一つの架空の景観にまとめた入口コンセプトアート",caption:"架空のテーマパーク景観｜AI生成イラスト・未公開試作。実在の地点の位置関係や実際の地形を表すものではありません。"},
         theater:{prefix:"emGeologyTheaterArt",manifest:GEOLOGY_THEATER_DRAFT,verify:verifyGeologyTheaterDraft,labelText:"シアター原画",alt:"長い時間の地形変化を想像するための架空の山岳景観",caption:"架空のシアター景観｜AI生成イラスト・未公開試作。実在の地点・年代・地形形成の復元ではありません。"},
-        cross:{prefix:"emGeologyCrossArt",manifest:GEOLOGY_CROSS_DRAFT,verify:verifyGeologyCrossDraft,labelText:"特別展示原画",alt:"さまざまな色の岩層が露出した架空の峡谷の岩壁と川",caption:"架空の岩石景観｜AI生成イラスト・未公開試作。実在の地層・岩石の種類・年代・実測断面を示すものではありません。"}
+        cross:{prefix:"emGeologyCrossArt",manifest:GEOLOGY_CROSS_DRAFT,verify:verifyGeologyCrossDraft,labelText:"特別展示原画",alt:"さまざまな色の岩層が露出した架空の峡谷の岩壁と川",caption:"架空の岩石景観｜AI生成イラスト・未公開試作。実在の地層・岩石の種類・年代・実測断面を示すものではありません。"},
+        lab:{prefix:"emGeologyLabArt",manifest:GEOLOGY_LAB_DRAFT,verify:verifyGeologyLabDraft,labelText:"実験室原画",alt:"穴のある黒い岩石、層状の岩石、結晶の見える岩石、丸い石とルーペを観察台に並べた架空の静物画",caption:"架空の岩石観察イメージ｜AI生成イラスト・未公開試作。実在の標本写真・岩石の同定・採取地点・年代・縮尺を示す資料ではありません。"}
       };
       if(!has(slots,slot))return;
       const {prefix,manifest,verify,labelText,alt,caption:captionText}=slots[slot];
@@ -1034,7 +1039,7 @@
         content.append(modes,predict,count,progress,frame,legend,actions,description,feedback,summary,visit);update();
       }
       toggle.addEventListener("click",()=>{opened=!opened;if(!opened){step=0;prediction=null;}draw();});
-      lab.append(el("span","em-eyebrow","GEOLOGY EXPERIMENT LAB"),el("h3","","地形実験室"),el("p","","予想して、はたらかせて、断面の変化を見つけよう。"),el("p","em-note","実測復元や物理計算ではなく、堆積と侵食の違いを見る簡略モデルです。操作回数は年月・速度・物質量に対応しません。"),toggle,content);const worksheet=link("先生・保護者向け｜地形実験室のA4ワークシート（別タブ）","./flight/pack/geology-experiment.html");worksheet.className="em-geology-model-worksheet";worksheet.dataset.emGeologyModelWorksheet="";lab.append(worksheet);host.append(lab);
+      lab.append(el("span","em-eyebrow","GEOLOGY EXPERIMENT LAB"),el("h3","","地形実験室"),el("p","","予想して、はたらかせて、断面の変化を見つけよう。"),el("p","em-note","実測復元や物理計算ではなく、堆積と侵食の違いを見る簡略モデルです。操作回数は年月・速度・物質量に対応しません。"));renderGeologyEntryArtwork(lab,"lab");lab.append(toggle,content);const worksheet=link("先生・保護者向け｜地形実験室のA4ワークシート（別タブ）","./flight/pack/geology-experiment.html");worksheet.className="em-geology-model-worksheet";worksheet.dataset.emGeologyModelWorksheet="";lab.append(worksheet);host.append(lab);
     }
     function renderGeologyCross(host){
       const exhibit=el("section","em-geology-cross");exhibit.dataset.emGeologyCross="";
@@ -1462,5 +1467,5 @@
     if(!window.EarthExpedition||!api.openMissions)$('[data-em="missions"]').hidden=true;
     return {open,close,openScale:k=>{if(active)openScale(k||null);},active:()=>active,stats:counts,albumRecords};
   }
-  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_PARK_DRAFT,GEOLOGY_THEATER_DRAFT,GEOLOGY_CROSS_DRAFT,verifyGeologyParkDraft,verifyGeologyTheaterDraft,verifyGeologyCrossDraft,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,GEOLOGY_CROSS,geologyCross,GEOLOGY_MODEL_STEPS,GEOLOGY_MODELS,geologyModel,geologyModelProfile,geologyChapter,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
+  return {VERSION,DIMENSIONS,ARCHIVES,GUIDES,GEOLOGY_KEYS,GEOLOGY_ART,GEOLOGY_PARK_DRAFT,GEOLOGY_THEATER_DRAFT,GEOLOGY_CROSS_DRAFT,GEOLOGY_LAB_DRAFT,verifyGeologyParkDraft,verifyGeologyTheaterDraft,verifyGeologyCrossDraft,verifyGeologyLabDraft,GEOLOGY_DRAFTS,GEOLOGY_PAIRS,geologyDraftsFor,verifyGeologyDraft,verifyGeologyPack,localGeologyPreviewAllowed,readInstalledGeologyPack,geologyStageArtStatus,geologyFor,geologyCheck,geologyArtFor,geologyComparison,GEOLOGY_CROSS,geologyCross,GEOLOGY_MODEL_STEPS,GEOLOGY_MODELS,geologyModel,geologyModelProfile,geologyChapter,geologyMission,geologyMissionCheck,GALLERY_PHOTOS,GALLERY_KEYS,GALLERY_ILLUSTRATIONS,galleryEntries,galleryChoice,galleryLenses,galleryPresets,galleryFocusPoints,registeredGalleryAssets,verifyGalleryAsset,filterSites,mediaFor,imageUrl,historyComparison,evidenceQuestion,validPreview,ATLAS_PAIRS,atlasKeys,toggleAtlas,atlasPrompt,zoomStep,readRecords,observationLog,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthMuseum=m;})(typeof window!=='undefined'?window:globalThis);

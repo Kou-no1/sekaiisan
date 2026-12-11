@@ -343,3 +343,12 @@ test("cross exhibition artwork has its own independent draft slot",async()=>{
  assert.equal(draft.width,1536);assert.equal(draft.height,1024);assert.equal(new Set([m.GEOLOGY_PARK_DRAFT,m.GEOLOGY_THEATER_DRAFT,draft].map(d=>d.src)).size,3);assert(!m.GEOLOGY_DRAFTS.some(d=>d.src.endsWith(draft.src)));assert(await m.verifyGeologyCrossDraft(file,local,manifest,webcrypto.subtle));
  assert.equal(await m.verifyGeologyParkDraft(file,local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyTheaterDraft(file,local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyCrossDraft(file,{protocol:"https:",hostname:"manabitane.jp"},manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyCrossDraft({...file,name:m.GEOLOGY_THEATER_DRAFT.src},local,manifest,webcrypto.subtle),null);
 });
+
+
+test("experiment lab concept artwork is distinct from all other concept and formation art slots",async()=>{
+ const {createHash,webcrypto}=require("node:crypto"),draft=m.GEOLOGY_LAB_DRAFT,bytes=Buffer.from("lab fixture"),manifest={...draft,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};
+ const file={name:draft.src,size:bytes.length,type:"image/webp",arrayBuffer:async()=>Uint8Array.from(bytes).buffer},local={protocol:"http:",hostname:"127.0.0.1"};
+ const drafts=[m.GEOLOGY_PARK_DRAFT,m.GEOLOGY_THEATER_DRAFT,m.GEOLOGY_CROSS_DRAFT,draft];assert.equal(new Set(drafts.map(d=>d.src)).size,4);assert.equal(new Set(drafts.map(d=>d.sha256)).size,4);assert(drafts.every(d=>d.width===1536&&d.height===1024&&d.status==="draft"));assert(!m.GEOLOGY_DRAFTS.some(d=>d.src.endsWith(draft.src)));assert(await m.verifyGeologyLabDraft(file,local,manifest,webcrypto.subtle));
+ for(const verify of [m.verifyGeologyParkDraft,m.verifyGeologyTheaterDraft,m.verifyGeologyCrossDraft])assert.equal(await verify(file,local,manifest,webcrypto.subtle),null);
+ assert.equal(await m.verifyGeologyLabDraft(file,{protocol:"https:",hostname:"manabitane.jp"},manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyLabDraft({...file,name:m.GEOLOGY_CROSS_DRAFT.src},local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyLabDraft({...file,arrayBuffer:async()=>new Uint8Array(bytes.length).buffer},local,manifest,webcrypto.subtle),null);
+});
