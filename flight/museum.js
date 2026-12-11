@@ -1077,7 +1077,8 @@
         if(photo&&src){
           const visual=el("span","em-geology-entry-photo");visual.setAttribute("aria-hidden","true");
           const fallback=el("span","em-geology-entry-photo-fallback","現在の写真");
-          const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.hidden=true;
+          // Only three bounded thumbnails. Hidden lazy images may never enter the viewport.
+          const img=el("img","");img.alt="";img.loading="eager";img.decoding="async";img.referrerPolicy="no-referrer";img.hidden=true;
           img.style.objectPosition=photo.position||"50% 50%";
           img.onload=()=>{if(img.isConnected&&img.naturalWidth>0){img.hidden=false;fallback.hidden=true;}};
           img.onerror=()=>{img.remove();fallback.textContent="写真を取得できません";};
