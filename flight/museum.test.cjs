@@ -352,3 +352,11 @@ test("experiment lab concept artwork is distinct from all other concept and form
  for(const verify of [m.verifyGeologyParkDraft,m.verifyGeologyTheaterDraft,m.verifyGeologyCrossDraft])assert.equal(await verify(file,local,manifest,webcrypto.subtle),null);
  assert.equal(await m.verifyGeologyLabDraft(file,{protocol:"https:",hostname:"manabitane.jp"},manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyLabDraft({...file,name:m.GEOLOGY_CROSS_DRAFT.src},local,manifest,webcrypto.subtle),null);assert.equal(await m.verifyGeologyLabDraft({...file,arrayBuffer:async()=>new Uint8Array(bytes.length).buffer},local,manifest,webcrypto.subtle),null);
 });
+
+
+test("geology concept batch plans exact filenames independently of selection order and rejects duplicates",()=>{
+ const files=Object.values(m.GEOLOGY_CONCEPT_DRAFTS).map(d=>({name:d.src,type:"image/webp"}));
+ const plan=m.planGeologyConceptFiles([...files].reverse());assert.deepEqual(plan.accepted.map(x=>x.slot),["lab","cross","theater","entry"]);assert.equal(plan.rejected.length,0);
+ const wrong={name:"fuji-1.webp",type:"image/webp"},duplicate=m.planGeologyConceptFiles([files[0],files[0],files[1],wrong]);assert.deepEqual(duplicate.accepted.map(x=>x.slot),["theater"]);assert.equal(duplicate.rejected.length,3);
+ assert.equal(m.planGeologyConceptFiles([{...files[2],type:"image/png"}]).rejected.length,1);assert.equal(m.planGeologyConceptFiles([null]).rejected.length,1);assert.equal(m.planGeologyConceptFiles([...files,wrong]),null);assert.equal(m.planGeologyConceptFiles(null),null);assert.deepEqual(m.planGeologyConceptFiles([]),{accepted:[],rejected:[]});
+});

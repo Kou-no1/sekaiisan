@@ -325,3 +325,8 @@
 /* Keep the geology park's explicit entry actions comfortably tappable on narrow screens. */
 #ef-museum-dialog [data-em-geology-entry] [data-em-geology-entry-site],
 #ef-museum-dialog [data-em-geology-entry] [data-em-geology-entry-route]{min-height:76px!important;min-block-size:76px!important;flex-shrink:0}
+
+/* Bulk concept-art loader: independent from the 12 formation-image slots. */
+.em-geology-concept-pack{min-width:0;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-concept-pack summary,#ef-museum-dialog .em-geology-concept-pack button,#ef-museum-dialog .em-geology-concept-pack input{min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.em-geology-concept-pack [data-em-geology-concept-count]{font-weight:700;color:#ffe7b7}
