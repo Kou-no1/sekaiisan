@@ -546,7 +546,7 @@
       $("[data-em-result]").textContent=rows.length.toLocaleString("ja-JP")+" 件"+(saved?"":" ｜ 記録を保存できない端末です");
       grid.replaceChildren();
       if(filter==="atlas")renderAtlas();
-      if(filter==="geology"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","EARTH GEOLOGY PARK"),el("strong","","地形探究パーク"),el("p","","山や谷は、どうして今の形になったのかな？ 3つの体験から自由に探究しよう。富士山は文化遺産、ほか2地点は自然遺産です。"));const availability=el("p","em-note");availability.dataset.emGeologyReleaseNote="";const officialCount=GEOLOGY_KEYS.reduce((n,k)=>n+GEOLOGY[k].steps.filter((_,i)=>geologyArtFor(k,i)).length,0);availability.textContent=officialCount===0?"形成イラストは準備中です。現在の写真・形成過程の説明・実験室の模式図で学べます。":"正式登録した形成イラスト："+officialCount+" / 12枚。未登録の段階は説明から学べます。";lead.append(availability);renderGeologyConceptPack(lead);renderGeologyEntry(lead);let refreshCross=()=>{};if(api.photos())renderGeologySessionPack(lead,()=>refreshCross());refreshCross=renderGeologyCross(lead);renderGeologyModel(lead);grid.append(lead);}
+      if(filter==="geology"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","EARTH GEOLOGY PARK"),el("strong","","地形探究パーク"),el("p","","山や谷は、どうして今の形になったのかな？ 3つの体験から自由に探究しよう。富士山は文化遺産、ほか2地点は自然遺産です。"));const availability=el("p","em-note");availability.dataset.emGeologyReleaseNote="";const officialCount=GEOLOGY_KEYS.reduce((n,k)=>n+GEOLOGY[k].steps.filter((_,i)=>geologyArtFor(k,i)).length,0);availability.textContent=officialCount===0?"形成イラストは準備中です。現在の写真・形成過程の説明・実験室の模式図で学べます。":"正式登録した形成イラスト："+officialCount+" / 12枚。未登録の段階は説明から学べます。";lead.classList.add("em-geology-park-intro");lead.append(availability);renderGeologyEntry(lead);const refreshCross=renderGeologyCross(lead);renderGeologyModel(lead);if(api.photos()){const teacherTools=el("section","em-geology-teacher-tools");teacherTools.dataset.emGeologyTeacherTools="";teacherTools.append(el("h3","","先生・保護者向け 素材管理"));renderGeologyConceptPack(teacherTools);renderGeologySessionPack(teacherTools,()=>refreshCross());lead.append(teacherTools);}grid.append(lead);}
       if(filter==="gallery"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","HERITAGE DEEP GALLERY"),el("strong","","ひとつの遺産を、いろんな角度から。"),el("p","","4つの特別展示。全景・建築・細部の実写写真、歴史資料、登録済み再現画を切り替え、拡大や比較をしよう。"));renderAssetPackControls(lead);grid.append(lead);}
       if(filter==="history"){const lead=el("div","em-history-intro");lead.append(el("span","em-eyebrow","TIME TRAVEL THEATER"),el("strong","","時代をこえて、歴史の手がかりを探そう"),el("p","","4つの遺産の現在・昔の記録・建造された時代を比較しよう。地球儀を読み込まなくても楽しめます。"));grid.append(lead);}
       for(const s of rows.slice(0,limit)){
@@ -1069,7 +1069,26 @@
       }
       for(const k of GEOLOGY_KEYS){
         const button=el("button","em-geology-entry-site");button.type="button";button.dataset.emGeologyEntrySite=k;button.disabled=!byKey.has(k);
-        button.append(el("strong","",labels[k]),el("span","",geologyFor(k).theme),el("small","","4章のシアターへ →"));button.addEventListener("click",()=>enter(k));sitesGrid.append(button);
+        const card=el("article","em-geology-entry-card");card.dataset.emGeologyEntryCard=k;
+        const photo=mediaFor(scenes,time,art,k,"now",api.photos()),src=imageUrl(photo);
+        const copy=el("div","em-geology-entry-copy");
+        const discovery={fuji:"火山はどう成長する？","w-75":"川はどう谷を刻む？","w-308":"氷河はどう谷を広げる？"};
+        copy.append(el("strong","",labels[k]),el("span","em-geology-entry-question",discovery[k]),el("small","em-geology-entry-cta","4章のシアターへ →"));
+        if(photo&&src){
+          const visual=el("span","em-geology-entry-photo");visual.setAttribute("aria-hidden","true");
+          const fallback=el("span","em-geology-entry-photo-fallback","現在の写真");
+          const img=el("img","");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.hidden=true;
+          img.style.objectPosition=photo.position||"50% 50%";
+          img.onload=()=>{if(img.isConnected&&img.naturalWidth>0){img.hidden=false;fallback.hidden=true;}};
+          img.onerror=()=>{img.remove();fallback.textContent="写真を取得できません";};
+          visual.append(fallback,img);button.append(visual);
+          img.src=window.EarthQuality?.galleryUrl(src,330)||src;
+          const responsive=window.EarthQuality?.cardSources(src);if(responsive)img.srcset=responsive;
+          img.sizes="(max-width:620px) 112px, 330px";
+          const credit=el("p","em-geology-entry-credit");credit.append(document.createTextNode("写真（一部表示）："+photo.author+" · "),link(photo.license,photo.licenseUrl),document.createTextNode(" · "),link("出典",photo.source));
+          card.append(button,credit);
+        }else card.append(button);
+        button.append(copy);button.addEventListener("click",()=>enter(k));sitesGrid.append(card);
       }
       renderGeologyEntryArtwork(host);renderGeologyEntryArtwork(hero,"theater");hero.append(sitesGrid);entry.append(hero);
       const routes=el("div","em-geology-entry-routes");
@@ -1081,7 +1100,7 @@
         button.append(el("small","em-eyebrow",number),el("strong","",title),el("span","",body),el("small","","体験を開く →"));
         button.addEventListener("click",()=>{const target=host.querySelector(selector);if(!target)return;if(target.getAttribute("aria-expanded")!=="true")target.click();target.scrollIntoView({block:"center",behavior:"instant"});target.focus({preventScroll:true});});routes.append(button);
       }
-      entry.append(routes,el("p","em-note","どこから始めても大丈夫。画像がなくても解説・実験の文章で学べます。形成原画は照合済み素材があるときだけ表示します。"));host.append(entry);
+      entry.append(routes,el("p","em-note","好きな体験から始めよう。見る・比べる・試すの3つの学びを楽しめます。"));host.append(entry);
     }
     function renderGeologyModel(host){
       const lab=el("section","em-geology-model");lab.dataset.emGeologyModel="";
