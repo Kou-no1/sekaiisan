@@ -1120,11 +1120,11 @@
             if(!img.isConnected||!api.photos())return;
             const reveal=()=>{
               if(!img.isConnected||!api.photos()||!img.naturalWidth)return;
-              visual.dataset.photoReady="true";fallback.hidden=true;
+              delete visual.dataset.photoFailed;visual.dataset.photoReady="true";fallback.hidden=true;
             };
             const fail=()=>{
               if(!img.isConnected)return;
-              delete visual.dataset.photoReady;img.remove();fallback.hidden=false;fallback.textContent="写真を取得できません";
+              delete visual.dataset.photoReady;visual.dataset.photoFailed="true";img.remove();fallback.hidden=false;fallback.textContent="写真を取得できません";
             };
             img.addEventListener("load",reveal,{once:true});
             img.addEventListener("error",fail,{once:true});
@@ -1137,7 +1137,7 @@
         }else card.append(button);
         button.append(copy);button.addEventListener("click",()=>enter(k));sitesGrid.append(card);
       }
-      renderGeologyEntryArtwork(host);renderGeologyEntryArtwork(hero,"theater");hero.append(sitesGrid);entry.append(hero);
+      hero.append(sitesGrid);renderGeologyEntryArtwork(hero,"theater");entry.append(hero);
       const routes=el("div","em-geology-entry-routes");
       for(const [id,number,title,body,selector] of [
         ["compare","02 · SPECIAL EXHIBITION","3つの力をくらべる","火山・流水・氷河の共通点と違いを見つける。","[data-em-geology-cross-toggle]"],
@@ -1147,7 +1147,7 @@
         button.append(el("small","em-eyebrow",number),el("strong","",title),el("span","",body),el("small","","体験を開く →"));
         button.addEventListener("click",()=>goGeologyActivity(id));routes.append(button);
       }
-      entry.append(routes,el("p","em-note","好きな体験から始めよう。見る・比べる・試すの3つの学びを楽しめます。"));host.append(entry);
+      entry.append(routes,el("p","em-note","好きな体験から始めよう。見る・比べる・試すの3つの学びを楽しめます。"));host.append(entry);renderGeologyEntryArtwork(host);
     }
     function renderGeologyModel(host){
       const lab=el("section","em-geology-model");lab.dataset.emGeologyModel="";
@@ -1212,7 +1212,7 @@
         content.append(modes,predict,count,progress,frame,legend,actions,description,feedback,summary,visit,geologyJourneyNav([["compare","3つの力をくらべる →",geologyPairForSite(model.site)],["entry","地形探究パークの入口へ",null]]));update();
       }
       toggle.addEventListener("click",()=>{opened=!opened;if(!opened){step=0;prediction=null;}draw();});
-      lab.append(el("span","em-eyebrow","GEOLOGY EXPERIMENT LAB"),el("h3","","地形実験室"),el("p","","予想して、はたらかせて、断面の変化を見つけよう。"),el("p","em-note","実測復元や物理計算ではなく、堆積と侵食の違いを見る簡略モデルです。操作回数は年月・速度・物質量に対応しません。"));renderGeologyEntryArtwork(lab,"lab");lab.append(toggle,content);const worksheet=link("先生・保護者向け｜地形実験室のA4ワークシート（別タブ）","./flight/pack/geology-experiment.html");worksheet.className="em-geology-model-worksheet";worksheet.dataset.emGeologyModelWorksheet="";lab.append(worksheet);host.append(lab);
+      lab.append(el("span","em-eyebrow","GEOLOGY EXPERIMENT LAB"),el("h3","","地形実験室"),el("p","","予想して、はたらかせて、断面の変化を見つけよう。"),el("p","em-note","実測復元や物理計算ではなく、堆積と侵食の違いを見る簡略モデルです。操作回数は年月・速度・物質量に対応しません。"));lab.append(toggle,content);renderGeologyEntryArtwork(lab,"lab");const worksheet=link("先生・保護者向け｜地形実験室のA4ワークシート（別タブ）","./flight/pack/geology-experiment.html");worksheet.className="em-geology-model-worksheet";worksheet.dataset.emGeologyModelWorksheet="";lab.append(worksheet);host.append(lab);
     }
     function renderGeologyCross(host){
       const exhibit=el("section","em-geology-cross");exhibit.dataset.emGeologyCross="";
@@ -1237,10 +1237,10 @@
           if(api.photos()&&(local||registered)){
             const expected=local?.manifest||registered,image=el("img","");image.alt=expected.alt;image.hidden=true;image.decoding="async";
             const status=el("p","em-note","原画を読み込んでいます…");status.dataset.emGeologyCrossImageStatus="";
-            image.onerror=()=>{if(!frame.isConnected)return;image.hidden=true;status.textContent="原画を表示できません。説明で比較しよう。";};
+            image.onerror=()=>{if(!frame.isConnected)return;image.hidden=true;frame.classList.add("is-unavailable");status.textContent="原画を表示できません。説明で比較しよう。";};
             image.onload=()=>{if(!frame.isConnected||!api.photos())return;if(image.naturalWidth!==expected.width||image.naturalHeight!==expected.height){image.onerror();return;}image.hidden=false;status.textContent=local?"端末内試作・ファイル照合済み・内容未監修":"登録済み教材イメージ（実測図ではない）";};
             frame.append(image);pane.append(frame,status,el("p","em-note",expected.credit));if(local&&expected.notes)pane.append(el("p","em-note",expected.notes));image.src=local?local.url:registered.src;
-          }else{frame.append(el("p","em-note",api.photos()?"形成原画は未読込。説明から考えよう。":"画像OFF｜説明から考えよう。"));pane.append(frame);}
+          }else{frame.classList.add("is-unavailable");frame.append(el("p","em-note",api.photos()?"形成原画は未読込。説明から考えよう。":"画像OFF｜説明から考えよう。"));pane.append(frame);}
           pane.append(el("p","",g.steps[stage][1]),el("p","em-note","観察の手がかり："+clue));
           const enter=el("button","", "この地形の形成シアターへ →");enter.type="button";enter.dataset.emGeologyCrossVisit=siteKey;enter.disabled=!site;
           enter.addEventListener("click",()=>{if(!site)return;choose(siteKey,"geology");const stageButton=$('[data-em-geology-step="'+stage+'"]');stageButton?.click();const theater=$("[data-em-geology-theater-toggle]");theater?.click();theater?.focus({preventScroll:true});theater?.scrollIntoView({block:"center",behavior:"instant"});});
@@ -1257,7 +1257,7 @@
         content.append(buttons,el("p","em-note","生成原画は模式イメージです。地点間で視点・縮尺・年代はそろっていません。画像の寸法や形だけから、実際の変化量を測ることはできません。"),panes,question,reveal,answer,geologyJourneyNav([["entry","地形探究パークの入口へ",null]]));
       }
       toggle.addEventListener("click",()=>{opened=!opened;revealed=false;draw();});
-      exhibit.append(el("span","em-eyebrow","SPECIAL EXHIBITION"),heading,el("p","","火山・流水・氷河。3つの世界遺産を横断して、大地をつくる力を比べよう。"));renderGeologyEntryArtwork(exhibit,"cross");exhibit.append(toggle,content);host.append(exhibit);
+      exhibit.append(el("span","em-eyebrow","SPECIAL EXHIBITION"),heading,el("p","","火山・流水・氷河。3つの世界遺産を横断して、大地をつくる力を比べよう。"));exhibit.append(toggle,content);renderGeologyEntryArtwork(exhibit,"cross");host.append(exhibit);
       return ()=>{if(opened&&exhibit.isConnected)draw();};
     }
     function renderGeologySessionPack(host,onChange=()=>{}){
@@ -1471,7 +1471,7 @@
           image.src=local?local.url:registered.src;
           zoom.addEventListener("click",()=>{if(playing)stop();const enlarged=zoom.getAttribute("aria-pressed")!=="true";zoom.setAttribute("aria-pressed",String(enlarged));zoom.textContent=enlarged?"全体に戻す":"2倍で見る";frame.classList.toggle("is-zoomed",enlarged);if(!enlarged)frame.scrollLeft=frame.scrollTop=0;});
           controls.append(zoom);status.textContent="イラストを読み込んでいます…";
-        }else{frame.append(el("p","em-note","この段階の教材イラストは準備中。形成過程の解説と現在の写真で観察しよう。"));status.textContent="画像未登録（準備中）";}
+        }else{frame.classList.add("is-unavailable");controls.hidden=true;frame.append(el("p","em-note","この段階の教材イラストは準備中。形成過程の解説と現在の写真で観察しよう。"));status.textContent="画像未登録（準備中）";}
         artHost.append(frame,controls,status);
         if(local?.matchedDraft&&local.manifest?.notes)artHost.append(el("p","em-uncertain",local.manifest.notes),el("p","em-note",local.manifest.credit+"｜専門監修前"));
         const teacher=el("details","em-local-preview");teacher.open=!!local;teacher.append(el("summary","","先生用｜この段階の試作イラストを選ぶ"),el("p","em-note","PNG・JPEG・WebP、12MB以下。段階ごとに一時表示できます。未検証の素材を正式な資料として扱わないでください。"));

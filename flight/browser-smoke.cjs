@@ -1640,14 +1640,19 @@ test("geology park visual entrance prioritizes activities, uses credited photos 
   assert((await card.locator(".em-geology-entry-credit a").last().getAttribute("href")).startsWith("https://commons.wikimedia.org/"));
  }
  assert.deepEqual(new Set(requests),expected);assert(responses.every(r=>r.status===200));assert(await entry.evaluate(n=>n.scrollWidth<=n.clientWidth+2));assert(await tools.evaluate(n=>!!(document.querySelector("[data-em-geology-entry]").compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)));
- assert.equal(await entry.locator("button").first().getAttribute("data-em-geology-entry-site"),"fuji");
+ assert.equal(await entry.locator("[data-em-geology-entry-site], [data-em-geology-entry-route]").first().getAttribute("data-em-geology-entry-site"),"fuji");
+ const beforeControls=await entry.evaluate(n=>{const primary=n.querySelector("[data-em-geology-entry-site]"),teacher=n.querySelector("[data-em-geology-theater-art]");return !teacher||!!(primary.compareDocumentPosition(teacher)&Node.DOCUMENT_POSITION_FOLLOWING);});assert(beforeControls);
+ assert(await entry.locator("[data-em-geology-entry-site]").first().isVisible());
  await p.locator(em+' [data-em="photo"]').click();assert.equal(await cards.locator("img").count(),0);assert.equal(await cards.locator(".em-geology-entry-credit").count(),0);assert.equal(await tools.count(),0);
  await entry.locator('[data-em-geology-entry-route="experiment"]').click();assert.equal(await p.locator(em+" [data-em-geology-model-toggle]").getAttribute("aria-expanded"),"true");assert.equal(await p.locator(em+" [data-em-geology-model-canvas]").count(),0);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}}
  const x=await newPage(320,740);try{
  const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="filter"][data-key="geology"]').click();
  const entry=p.locator(em+" [data-em-geology-entry]");
- for(const card of await entry.locator("[data-em-geology-entry-card]").all()){await card.scrollIntoViewIfNeeded();await card.locator(".em-geology-entry-photo-fallback").filter({hasText:"写真を取得できません"}).waitFor({state:"visible"});assert((await card.locator("button").textContent()).includes("シアターへ"));}
+ for(const card of await entry.locator("[data-em-geology-entry-card]").all()){
+  await card.scrollIntoViewIfNeeded();await card.locator(".em-geology-entry-photo-fallback").filter({hasText:"写真を取得できません"}).waitFor({state:"visible"});
+  const failed=card.locator("[data-photo-failed=true]");assert.equal(await failed.count(),1);assert((await failed.boundingBox()).height<=48);assert((await card.locator("button").textContent()).includes("シアターへ"));
+ }
  await entry.locator('[data-em-geology-entry-site="fuji"]').click();assert.equal(await p.locator(em+" [data-em-geology-theater-toggle]").getAttribute("aria-pressed"),"true");assert.deepEqual(x.errors,[]);
  }finally{await x.close();}
 });
@@ -1684,8 +1689,8 @@ test("geology capture actual learning screens for visual review",{skip:!process.
  for(const [tag,width,height] of [["phone",390,844],["tablet",768,1024],["desktop",1440,900]]){
   const x=await newPage(width,height);try{
    const p=x.page;
-   const capture=async(id,title,target)=>{
-    await target.evaluate(n=>n.scrollIntoView({block:"center",behavior:"instant"}));
+   const capture=async(id,title,target,position="center")=>{
+    await target.evaluate((n,block)=>n.scrollIntoView({block,behavior:"instant"}),position);
     await p.evaluate(()=>document.fonts.ready);
     const filename=tag+"-"+id+".png";await p.screenshot({path:path.join(dir,filename),animations:"disabled",caret:"hide"});
     shots.push({filename,title,viewport:{width,height},media:actual?"verified local draft artwork where present; external photos blocked":"actual UI and canvas; external photos blocked; no draft artwork",records:"fresh isolated context"});
@@ -1707,7 +1712,7 @@ test("geology capture actual learning screens for visual review",{skip:!process.
      assert.equal(await frame.locator("img").evaluate(n=>n.naturalWidth),1536);await capture("art-"+slot,"照合済みの未公開演出原画 "+slot,frame);
     }
    }
-   await capture("01-entry","地形探究パークの入口",entry.locator('[data-em-geology-entry-site="fuji"]'));
+   await capture("01-entry","地形探究パークの入口",p.locator(em+" .em-geology-park-intro > strong"),"start");
    await capture("02-route","比較・実験への入口",entry.locator('[data-em-geology-entry-route="experiment"]'));
    await entry.locator('[data-em-geology-entry-site="w-308"]').click();await g.locator('[data-em-geology-step="2"]').click();
    assert.equal(await g.locator("[data-em-geology-theater-toggle]").getAttribute("aria-pressed"),"true");

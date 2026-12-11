@@ -359,3 +359,20 @@
 #ef-museum-dialog .em-geology-journey-actions button,#ef-museum-dialog [data-em-geology-cross-experiment]{min-height:48px;min-width:0;white-space:normal;overflow-wrap:anywhere}
 #ef-museum-dialog .em-geology-journey-actions button:focus-visible,#ef-museum-dialog [data-em-geology-cross-experiment]:focus-visible{outline:3px solid #ffe7b7;outline-offset:2px}
 @media(max-width:620px){.em-geology-journey-actions{grid-template-columns:minmax(0,1fr)}}
+
+/* Visual review follow-up: missing photographs should not occupy a full photograph slot. */
+#ef-museum-dialog .em-geology-entry-card .em-geology-entry-site:has([data-photo-failed="true"]){flex-direction:column;justify-content:flex-start}
+.em-geology-entry-photo[data-photo-failed="true"]{order:2;flex:0 0 auto;width:100%;max-width:none;min-height:0;aspect-ratio:auto;border:0;border-top:1px solid #bdd9e033;background:transparent}
+.em-geology-entry-photo[data-photo-failed="true"] .em-geology-entry-photo-fallback{padding:4px 8px;line-height:1.4;font-size:11px!important}
+.em-geology-entry-art .em-local-preview{padding:8px 10px;margin:6px 0;background:#102b3d}
+#ef-museum-dialog .em-geology-entry-art summary{display:list-item;padding:12px 2px;line-height:1.5;font-size:12px;color:#c9dce9}
+#ef-museum-dialog .em-geology-screen .em-geology-art-frame.is-unavailable,#ef-museum-dialog .em-geology-cross-image.is-unavailable{min-height:0;background:#10283b}
+.em-geology-art-frame.is-unavailable p,.em-geology-cross-image.is-unavailable p{padding:7px 9px;margin:0;text-align:left}
+.em-geology-cross-image.is-unavailable{display:block}
+@media(max-width:420px){
+ #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:8px 12px}
+ #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav>div:first-child{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:3px 8px}
+ #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav strong{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+ #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav-actions button{min-width:0;min-height:48px;white-space:normal}
+}
