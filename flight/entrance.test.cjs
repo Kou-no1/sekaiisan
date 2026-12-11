@@ -221,3 +221,28 @@ test("park art installer checks all five before writing, is idempotent and refus
   assert(!fs.readdirSync(root).some(n=>n.startsWith(".park-art-preview-install-")));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test("compact preview has five independent bounded manifests and never fetches from the full directory",async()=>{
+ const crypto=require("node:crypto"),full=e.PARK_ART_SLOTS,compact=e.PARK_COMPACT_SLOTS;
+ assert.deepEqual(Object.keys(compact),Object.keys(full));
+ assert.equal(Object.values(compact).reduce((n,m)=>n+m.bytes,0),1029254);
+ for(const [k,m] of Object.entries(compact)){assert.equal(m.name,full[k].name);assert.equal(m.width,768);assert.equal(m.height,512);assert.equal(m.status,"draft-candidate");assert(m.bytes<full[k].bytes);assert.notEqual(m.sha256,full[k].sha256);}
+ const bytes=Buffer.from("compact"),m={...compact.water,bytes:bytes.length,sha256:crypto.createHash("sha256").update(bytes).digest("hex")},calls=[];
+ const result=await e.readInstalledParkArt({protocol:"http:",hostname:"127.0.0.1"},async(url)=>{calls.push(url);return new Response(bytes);},{water:m},undefined,"compact");
+ assert.equal(result.files.length,1);assert.deepEqual(calls,["./.park-art-compact-preview/"+m.name]);
+ assert.equal(await e.readInstalledParkArt({protocol:"http:",hostname:"127.0.0.1"},async()=>{throw Error("not called");},{water:m},undefined,"invalid"),null);
+});
+test("compact installer writes separate ignored directory without touching full originals",()=>{
+ const os=require("node:os"),crypto=require("node:crypto"),{install}=require("./install-park-art-preview.cjs");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"park-compact-install-"));
+ try{
+  const root=path.join(dir,"repo"),source=path.join(dir,"source"),full=path.join(root,".park-art-preview");fs.mkdirSync(root);fs.mkdirSync(source);fs.mkdirSync(full);
+  fs.writeFileSync(path.join(full,"sentinel"),"keep");fs.writeFileSync(path.join(root,".gitignore"),"/.park-art-compact-preview/\n/.park-art-compact-preview-install-*/\n");
+  const slots={};for(const [i,[key,m]] of Object.entries(e.PARK_COMPACT_SLOTS).entries()){
+    const bytes=Buffer.alloc(34);bytes.write("RIFF",0,"ascii");bytes.writeUInt32LE(26,4);bytes.write("WEBPVP8X",8,"ascii");bytes.writeUInt32LE(10,16);bytes.writeUIntLE(m.width-1,24,3);bytes.writeUIntLE(m.height-1,27,3);bytes.writeUInt32LE(i,30);
+    slots[key]={...m,bytes:bytes.length,sha256:crypto.createHash("sha256").update(bytes).digest("hex")};fs.writeFileSync(path.join(source,m.name),bytes);
+  }
+  const result=install(source,root,slots,"compact");assert.equal(result.destination,path.join(root,".park-art-compact-preview"));assert.equal(result.count,5);
+  assert.equal(install(source,root,slots,"compact").state,"already-installed");assert.equal(fs.readFileSync(path.join(full,"sentinel"),"utf8"),"keep");
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

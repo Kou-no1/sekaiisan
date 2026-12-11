@@ -380,3 +380,8 @@
 #ef-entrance-dialog .ee-brand{min-width:0;overflow-wrap:anywhere}
 #ef-entrance-dialog [tabindex="-1"]{scroll-margin-block:12px}
 @media(max-width:380px){.ee-head-actions{max-width:100%;flex-wrap:wrap}}
+
+/* Quality indicator is text, not color alone. Keep both artwork modes uncropped. */
+.ee-gateway-quality{padding:0 14px 12px;margin:0;color:#e7dfcf;overflow-wrap:anywhere}
+.ee-park-art-batch [data-ee="park-compact-load"]{background:#ecd5a7;color:#17384b;border-color:#fff2ce;min-height:48px}
+.ee-park-art-batch [data-ee="park-installed-load"]{min-height:48px}
