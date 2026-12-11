@@ -97,3 +97,32 @@ test("park art batch routes only known unique filenames to five independent slot
  assert.deepEqual(e.planParkArtBatch(Array(11).fill(files[0])),{entries:[],rejected:11});
  assert.deepEqual(e.planParkArtBatch([{name:"../"+slots.park.name}]),{entries:[],rejected:1});
 });
+
+test("district soundscapes are original bounded deterministic eight-second samples",()=>{
+ const keys=Object.keys(e.DISTRICT_ATMOSPHERES),hashes=new Set();
+ assert.deepEqual(keys,["mountain","water","canyon","stone"]);
+ for(const key of keys){
+  const data=e.districtSoundSamples(key,8000);
+  assert(data instanceof Float32Array);assert.equal(data.length,64000);assert.equal(data[0],0);
+  let peak=0;for(const n of data){assert(Number.isFinite(n));peak=Math.max(peak,Math.abs(n));}
+  assert(peak>.01&&peak<=.221);assert(Math.abs(data[data.length-1])<.001);
+  hashes.add(require("node:crypto").createHash("sha256").update(Buffer.from(data.buffer)).digest("hex"));
+ }
+ assert.equal(hashes.size,4);assert.deepEqual(e.districtSoundSamples("water",8000),e.districtSoundSamples("water",8000));
+ assert.equal(e.districtSoundSamples("unknown",8000),null);assert.equal(e.districtSoundSamples("stone",96000),null);
+});
+test("district sound context starts only on explicit play, ends and closes, and cancels pending resume",async()=>{
+ const contexts=[];let finishResume;
+ class Audio{
+  constructor(){this.state="suspended";this.closed=0;this.started=0;this.stopped=0;this.destination={};contexts.push(this);}
+  resume(){return new Promise(resolve=>{finishResume=()=>{this.state="running";resolve();};});}
+  createBuffer(ch,len,rate){assert.equal(ch,1);assert.equal(rate,22050);assert.equal(len,176400);const a=new Float32Array(len);return {getChannelData:()=>a};}
+  createBufferSource(){const ctx=this;return this.source={connect(){},disconnect(){},start(){ctx.started++;},stop(){ctx.stopped++;},onended:null};}
+  close(){this.closed++;this.state="closed";return Promise.resolve();}
+ }
+ const engine=e.makeDistrictSound({AudioContext:Audio});assert.equal(contexts.length,0);
+ let ended=0;const first=engine.play("mountain",()=>ended++);assert.equal(contexts.length,1);finishResume();assert(await first);
+ assert.equal(contexts[0].started,1);contexts[0].source.onended();assert.equal(ended,1);assert.equal(contexts[0].closed,1);
+ const second=engine.play("water",()=>ended++);const finish=finishResume;engine.stop();finish();assert.equal(await second,false);assert.equal(contexts[1].started,0);assert.equal(contexts[1].closed,1);assert.equal(ended,1);
+ assert.equal(await engine.play("unknown"),false);assert.equal(await e.makeDistrictSound({}).play("stone"),false);
+});
