@@ -23,7 +23,7 @@ test("historical comparison gallery is available without WebGL and preserves gra
 
 test("atlas is map-independent and offered in recommended learning without modifying older preferences",()=>{assert(e.availability("atlas",{ready:false,museum:true}));assert(!e.availability("atlas",{ready:true,museum:false}));assert(e.studyAvailable("atlas-observe",{ready:false,museum:true}));for(const g of ["g2","g5","g6","older"])assert(e.studyUnits(g).some(u=>u.id==="atlas-observe"));assert.equal(e.normalizeStudy({grade:"g6",last:"history-compare"}).last,"history-compare");});
 
-test("park zones preserve thirteen direct destinations plus the separate feature cinema",()=>{assert.deepEqual(e.PARK_ZONES.map(z=>z.id),["fly","observe","explore"]);const all=e.PARK_ZONES.flatMap(z=>e.parkCards(z.id));assert.equal(all.length,13);assert.equal(new Set(all.map(a=>a.id)).size,13);for(const a of e.ATTRACTIONS)assert(all.some(x=>x.id===a.id));for(const a of all){assert(a.cta);assert(e.availability(a.id,{ready:true,museum:true,cinema:true,expedition:true,scale:true}));if(a.photo)assert(e.safeScene(f.SCENES[a.photo]));}assert.deepEqual(e.parkCards("unknown"),[]);assert(e.parkCards("observe").every(a=>e.availability(a.id,{ready:false,museum:true,cinema:true,scale:true})));});
+test("park zones preserve fourteen direct destinations plus the separate feature cinema",()=>{assert.deepEqual(e.PARK_ZONES.map(z=>z.id),["fly","observe","explore"]);const all=e.PARK_ZONES.flatMap(z=>e.parkCards(z.id));assert.equal(all.length,14);assert.equal(new Set(all.map(a=>a.id)).size,14);for(const a of e.ATTRACTIONS)assert(all.some(x=>x.id===a.id));for(const a of all){assert(a.cta);assert(e.availability(a.id,{ready:true,museum:true,cinema:true,expedition:true,scale:true}));if(a.photo)assert(e.safeScene(f.SCENES[a.photo]));}assert.deepEqual(e.parkCards("unknown"),[]);assert(e.parkCards("observe").every(a=>e.availability(a.id,{ready:false,museum:true,cinema:true,scale:true})));});
 
 test("multi-angle gallery is available without WebGL",()=>{assert(e.availability("gallery",{ready:false,museum:true}));assert(!e.availability("gallery",{ready:true,museum:false}));assert(e.parkCards("observe").some(a=>a.id==="gallery"));});
 
@@ -246,3 +246,5 @@ test("compact installer writes separate ignored directory without touching full 
   assert.equal(install(source,root,slots,"compact").state,"already-installed");assert.equal(fs.readFileSync(path.join(full,"sentinel"),"utf8"),"keep");
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test("geology is a direct map-independent park attraction and requires the museum",()=>{const cards=e.parkCards("observe");assert.equal(cards.filter(a=>a.id==="geology").length,1);assert(e.availability("geology",{ready:false,museum:true}));assert(!e.availability("geology",{ready:true,museum:false}));assert.equal(cards.find(a=>a.id==="geology").no,"14");});

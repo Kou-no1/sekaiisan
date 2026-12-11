@@ -409,7 +409,7 @@ test("entrance round trips release inactive images and preserve navigation focus
    const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
    const home=p.locator(ee+" .ee-hero"),map=p.locator(ee+" .ee-park-map"),photo=home.locator("[data-ee-photo] img"),grid=p.locator(ee+" [data-ee-grid]"),study=p.locator(ee+" [data-ee-study]"),scenic=p.locator(ee+" [data-ee-scenic]"),collection=p.locator(ee+" [data-ee-collection]");
    const before=await p.evaluate(()=>JSON.stringify(localStorage));
-   assert.equal(await photo.count(),1);assert.equal(await grid.locator(".ee-card-action").count(),13);assert(await grid.locator("img").count()>0);
+   assert.equal(await photo.count(),1);assert.equal(await grid.locator(".ee-card-action").count(),14);assert(await grid.locator("img").count()>0);
    const overflow=async()=>{assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));};
    const checkHomeReleased=async()=>{assert.equal(await photo.count(),0);assert.equal(await grid.locator("img").count(),0);assert.equal(await map.locator(".ee-park-scene-photo img").count(),0);};
    for(const b of await p.locator(ee+" .ee-head-actions button").all())assert((await b.boundingBox()).height>=48);
@@ -424,7 +424,7 @@ test("entrance round trips release inactive images and preserve navigation focus
    await map.locator('[data-ee="collection-open"]').click();await collection.waitFor({state:"visible"});await checkHomeReleased();await overflow();
    await collection.locator('[data-ee="album-toggle"]').click();assert.equal(await collection.locator("[data-collection-key]").count(),0);await checkHomeReleased();
    await collection.locator('[data-ee="collection-back"]').click();assert.equal(await collection.locator("img").count(),0);
-   assert.equal(await p.evaluate(()=>document.activeElement.dataset.ee),"collection-open");assert.equal(await photo.count(),1);assert.equal(await grid.locator(".ee-card-action").count(),13);await overflow();
+   assert.equal(await p.evaluate(()=>document.activeElement.dataset.ee),"collection-open");assert.equal(await photo.count(),1);assert.equal(await grid.locator(".ee-card-action").count(),14);await overflow();
    assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
   }finally{await x.close();}
  }
@@ -940,8 +940,8 @@ test("atlas compares two credited photos independently and preserves museum reco
 test("atlas high resolution failure falls back to standard and narrow comparison stays within viewport",async()=>{const x=await newPage(320,568,{images:true});try{const p=x.page;await p.route("**/3840px-*",r=>r.abort());await p.goto(origin);await p.locator(ee+' [data-key="atlas"]').click();await p.locator(em+' [data-em="atlas-preset"][data-key="valleys"]').click();const a=p.locator(em+' [data-em-atlas-pane="w-308"]');await visible(p,em+' [data-em-atlas-pane="w-308"] img:not([hidden])');await a.locator("[data-em-atlas-quality]").click();await p.waitForFunction(()=>document.querySelector('[data-em-atlas-pane="w-308"] [data-em-atlas-status]')?.textContent.startsWith("高精細取得失敗・標準表示："));assert.equal(await a.locator("[data-em-atlas-quality]").getAttribute("aria-pressed"),"false");assert.equal(await p.locator(em+" [data-em-atlas]").evaluate(n=>n.scrollWidth<=n.clientWidth+2),true);assert.deepEqual(x.errors,[]);}finally{await x.close();}});
 
 test("park zones organize all attractions and allow returning from museum and missions without WebGL",async()=>{const x=await newPage(390,844,{images:true});try{
- const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");assert.equal(await p.locator(ee+" [data-ee-zone]").count(),3);assert.equal(await p.locator(ee+" [data-ee-zone] .ee-card-action").count(),13);
- await p.locator(ee+' [data-ee="zone"][data-zone="observe"]').click();assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-zone-observe");assert.equal(await p.locator(ee+' [data-ee-zone="observe"] .ee-card-action').count(),6);
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");assert.equal(await p.locator(ee+" [data-ee-zone]").count(),3);assert.equal(await p.locator(ee+" [data-ee-zone] .ee-card-action").count(),14);
+ await p.locator(ee+' [data-ee="zone"][data-zone="observe"]').click();assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-zone-observe");assert.equal(await p.locator(ee+' [data-ee-zone="observe"] .ee-card-action').count(),7);
  await p.locator(ee+' [data-key="atlas"]').click();await visible(p,em+"[open]");await p.locator(em+' [data-em="park"]').click();await visible(p,ee+"[open]");assert.equal(await p.locator(em).isVisible(),false);
  await p.locator(ee+' [data-ee="zone"][data-zone="explore"]').click();await p.locator(ee+' [data-ee-zone="explore"] [data-key="expedition"]').click();await visible(p,ex+"[open]");await p.locator(ex+' [data-ex="park"]').click();await visible(p,ee+"[open]");assert.equal(await p.locator(ex).isVisible(),false);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
@@ -1479,6 +1479,19 @@ test("geology worksheet in a fresh context never creates storage and works witho
  await p.emulateMedia({media:"screen"});assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
  await p.reload();assert.equal(await p.locator('[data-print-mode="all"]').getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+
+test("direct geology attraction opens from the park without WebGL and returns without new records",async()=>{for(const [width,height] of [[320,740],[768,1024]]){const x=await newPage(width,height);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");await wait(p,()=>document.querySelector("[data-ee-ready]").textContent.includes("準備できませんでした"));
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ const button=p.locator(ee+' [data-ee-zone="observe"] [data-ee="launch"][data-key="geology"]');
+ assert.equal(await button.count(),1);assert(await button.isEnabled());assert((await button.boundingBox()).height>=48);
+ await button.click();await visible(p,em+"[open]");
+ const entry=p.locator(em+" [data-em-geology-entry]");await entry.waitFor({state:"visible"});assert.equal(await entry.locator("[data-em-geology-entry-site]").count(),3);assert.equal(await entry.locator("[data-em-geology-entry-route]").count(),2);
+ assert.equal(await p.locator(em+' [data-em="filter"][data-key="geology"]').getAttribute("aria-pressed"),"true");
+ await entry.locator('[data-em-geology-entry-site="fuji"]').click();assert.equal(await p.locator(em+" [data-em-geology-theater-toggle]").getAttribute("aria-pressed"),"true");
+ await p.locator(em+' [data-em="park"]').click();await visible(p,ee+"[open]");assert.equal(await p.locator(em).isVisible(),false);assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}}});
 
 
 test("geology park entry opens theater, comparison and lab directly without forcing an order or saving",async()=>{const x=await newPage(320,740);try{

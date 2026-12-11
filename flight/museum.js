@@ -1596,10 +1596,11 @@
     }
     function choose(k,t="now"){if(!byKey.has(k))return;releaseGeologyArt();if(t!=="geology")releaseGeologySessionArt();releaseGalleryLocal();geologyStage=0;geologyChoice=null;geologyPair=null;key=k;tab=t;galleryId="overview";galleryCompare=null;scale=1;high=false;display=false;render();scroll().scrollTop=0;focusHeading();}
     function open(k=null,t="now"){
-      if(active){if(k)choose(k,t);else if(t==="film"||t==="compare"||t==="atlas"||t==="gallery"){key=null;filter=t==="film"?"film":t==="atlas"?"atlas":t==="gallery"?"gallery":"history";limit=24;$("[data-em-search]").value="";render();scroll().scrollTop=0;focusHeading();}return true;}
+      const entryFilter=t==="compare"?"history":["film","atlas","gallery","geology"].includes(t)?t:null;
+      if(active){if(k)choose(k,t);else if(entryFilter){key=null;filter=entryFilter;limit=24;$("[data-em-search]").value="";render();scroll().scrollTop=0;focusHeading();}return true;}
       if(typeof dlg.showModal!=="function")return false;
       scaleActive=false;
-      active=true;geologyStage=0;geologyChoice=null;geologyPair=null;priorFocus=document.activeElement;key=byKey.has(k)?k:null;tab=t;filter=t==="film"?"film":t==="compare"?"history":t==="atlas"?"atlas":t==="gallery"?"gallery":"photo";atlasSelection=[];galleryId="overview";galleryCompare=null;limit=24;scale=1;high=false;display=false;$("[data-em-search]").value="";
+      active=true;geologyStage=0;geologyChoice=null;geologyPair=null;priorFocus=document.activeElement;key=byKey.has(k)?k:null;tab=t;filter=entryFilter||"photo";atlasSelection=[];galleryId="overview";galleryCompare=null;limit=24;scale=1;high=false;display=false;$("[data-em-search]").value="";
       const host=document.fullscreenElement||document.body;if(dlg.parentNode!==host)host.append(dlg);
       try{dlg.showModal();}catch(e){active=false;if(dlg.parentNode!==document.body)document.body.append(dlg);return false;}
       render();scroll().scrollTop=0;focusHeading();return true;
