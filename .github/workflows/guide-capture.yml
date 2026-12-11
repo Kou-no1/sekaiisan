@@ -1,0 +1,40 @@
+name: Guide screen review
+on:
+  pull_request:
+    paths:
+      - 'flight/guide.html'
+      - 'flight/guide-video.*'
+      - 'flight/browser-smoke.cjs'
+      - 'flight/entrance.js'
+      - 'flight/entrance.css'
+      - '.github/workflows/guide-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: guide-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and Japanese fonts
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1 maplibre-gl@5.24.1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Capture actual development UI (image OFF, synthetic records)
+        env:
+          PARK_GUIDE_CAPTURE_DIR: ${{ runner.temp }}/guide-capture-review
+        run: node --test --test-name-pattern="guide capture real interface review" flight/browser-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guide-capture-review
+          path: ${{ runner.temp }}/guide-capture-review/
+          if-no-files-found: error
+          retention-days: 7
