@@ -255,6 +255,34 @@ test("park map reflects existing passport and museum stamps without duplicating 
 
 
 
+
+test("learning guide is reachable from the entrance and usable at three widths without altering records",async()=>{
+ for(const [width,height] of [[320,760],[768,900],[1440,900]]){
+  const x=await newPage(width,height);try{
+   const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+   const link=p.locator(ee+" .ee-guide-link"),before=await p.evaluate(()=>JSON.stringify(localStorage));
+   assert.equal(await link.getAttribute("href"),"flight/guide.html");
+   assert.equal(await link.getAttribute("target"),"_blank");
+   assert((await link.boundingBox()).height>=48);
+   const popupPromise=p.waitForEvent("popup");await link.click();const guide=await popupPromise;
+   await guide.waitForLoadState("domcontentloaded");
+   assert(new URL(guide.url()).pathname.endsWith("/flight/guide.html"));
+   assert((await guide.locator("h1").textContent()).includes("発見"));
+   assert((await guide.locator(".notice").first().textContent()).includes("開発候補版"));
+   for(const id of ["children","families","teachers"]){
+     await guide.locator('.roles a[href="#'+id+'"]').click();
+     assert.equal(new URL(guide.url()).hash,"#"+id);assert(await guide.locator("#"+id).isVisible());
+   }
+   assert(await guide.locator("main").evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+   assert(await guide.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   assert.equal(await guide.locator('a[href="pack/preview.html"]').count(),1);
+   assert.equal(await guide.locator('a[href="../index.html"]').count(),1);
+   assert.equal(await guide.evaluate(()=>JSON.stringify(localStorage)),before);
+   await guide.close();assert(await p.locator(ee).isVisible());assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
+   assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+ }
+});
 test("entrance round trips release inactive images and preserve navigation focus at three viewport sizes",async()=>{
  for(const [width,height] of [[320,760],[768,900],[1440,900]]){
   const x=await newPage(width,height,{images:true});try{
