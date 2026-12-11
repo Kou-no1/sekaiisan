@@ -190,6 +190,13 @@
    stone:Object.freeze({label:"建築・文明",alt:"世界各地の建築をモチーフにした架空の文明エリア景観",caption:"AI生成・架空の建築・文明エリア景観（開発試作）。実在する建築の形・細部・年代・位置関係・縮尺・歴史的景観を示す資料ではありません。"})
  });
  const PARK_ART_SLOTS=Object.freeze({park:PARK_ART_DRAFT,...PARK_DISTRICT_DRAFTS});
+ const PARK_COMPACT_SLOTS=Object.freeze(Object.fromEntries([
+   ["park",178770,"3853ce7c027619a2e466d5af67b94dac869ce78f45dbfa65ab436eb0cdde11ba"],
+   ["mountain",201768,"daf62c5dc8b6351046ffa39e650a5dcd00a6fd98c6755caa1bdc17cdc3c06f5f"],
+   ["water",208164,"f1809b1b2fea23b67386b54ad00aadf88d5bb13c901f69544b31df9fbcd9554a"],
+   ["canyon",211738,"940f78c0bc8c6cbd88f92e77fe4cfd54bb660db6f38a52aeb96e1f48b6a9b5d8"],
+   ["stone",228814,"5b1284afc34f002b9884b6587d92154dc7969b082a71aeb6a48a81aa4ee33020"]
+ ].map(([key,bytes,sha256])=>[key,Object.freeze({name:PARK_ART_SLOTS[key].name,width:768,height:512,bytes,sha256,status:"draft-candidate"})])));
  function planParkArtBatch(files,slots=PARK_ART_SLOTS){
    const list=Array.from(files||[]),entries=[],seen=new Set();let rejected=0;
    if(!list.length||list.length>10)return {entries,rejected:list.length};
@@ -206,14 +213,14 @@
    try{const bytes=await file.arrayBuffer();if(bytes.byteLength!==manifest.bytes)return false;const hash=Array.from(new Uint8Array(await subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");return hash===manifest.sha256;}catch(e){return false;}
  }
  // Read only explicitly installed, bounded local files. The ordinary public entrance never requests them.
- async function readInstalledParkArt(location,fetcher,slots=PARK_ART_SLOTS,signal){
-   if(!parkPreviewAllowed(location)||typeof fetcher!=="function"||!globalThis.crypto?.subtle||typeof File!=="function")return null;
+ async function readInstalledParkArt(location,fetcher,slots=PARK_ART_SLOTS,signal,variant="full"){
+   if(!["full","compact"].includes(variant)||!parkPreviewAllowed(location)||typeof fetcher!=="function"||!globalThis.crypto?.subtle||typeof File!=="function")return null;
    const files=[];let rejected=0;
    for(const m of Object.values(slots)){
      if(signal?.aborted)return null;
      try{
        if(!/^park-[a-z]+-draft\.webp$/.test(m.name)||!Number.isInteger(m.bytes)||m.bytes<=0||m.bytes>2*1024*1024)throw Error("invalid manifest");
-       const response=await fetcher("./.park-art-preview/"+m.name,{cache:"no-store",credentials:"same-origin",redirect:"error",signal});
+       const response=await fetcher((variant==="compact"?"./.park-art-compact-preview/":"./.park-art-preview/")+m.name,{cache:"no-store",credentials:"same-origin",redirect:"error",signal});
        if(!response.ok)throw Error("missing asset");
        const length=response.headers?.get("content-length");
        if(length!=null&&Number(length)!==m.bytes)throw Error("size mismatch");
@@ -291,9 +298,9 @@
     <main class="ee-scroll">
       <section class="ee-hero" aria-label="世界の風景"><div class="ee-hero-photo" data-ee-photo></div><div class="ee-hero-content"><p class="ee-kicker">THE WORLD IS YOUR CLASSROOM</p><h1 id="ee-title" tabindex="-1">地球を、飛ぼう。</h1><p class="ee-lead">空から世界遺産へ。きみだけの発見を集めよう。</p><div class="ee-study-entry"><button type="button" data-ee="study-open" class="ee-study-main"><strong>学年から探検をえらぶ →</strong><span data-ee-study-entry-note>なんねんせい？ おすすめの旅を見つけよう</span></button><button type="button" data-ee="study-resume" hidden></button></div><div class="ee-feature"><p class="ee-feature-label">おすすめのアトラクション</p><button type="button" data-ee="launch" data-key="cinema" aria-describedby="ee-feature-note" class="ee-primary ee-feature-button"><strong>絶景フライトシアターへ →</strong><span>富士山・イグアスの滝・ヨセミテ</span></button><p id="ee-feature-note" class="ee-film-note">離陸から到着まで、3つの絶景をめぐる旅。実写映像・写真・地球儀で観賞（通信・設定によって写真や地図になります）</p></div><div class="ee-hero-actions"><button type="button" data-ee="launch" data-key="flight" class="ee-secondary">ほかの空の旅を選ぶ →</button><button type="button" data-ee="launch" data-key="museum" class="ee-secondary">写真を見て発見する →</button><button type="button" data-ee="attractions-open" class="ee-secondary">絶景アトラクションを選ぶ →</button><button type="button" data-ee="park-map-jump" class="ee-secondary">パークマップを見る ↓</button></div><div class="ee-zone-nav" role="group" aria-label="テーマパークのエリアをえらぶ" data-ee-zone-nav></div><p class="ee-ready" data-ee-ready role="status"></p></div><div class="ee-hero-bottom"><div class="ee-hero-credit" data-ee-credit></div><div class="ee-hero-nav" data-ee-hero-nav><button type="button" data-ee="prev" aria-label="前の風景">‹</button><span data-ee-hero-index aria-live="polite"></span><button type="button" data-ee="next" aria-label="次の風景">›</button></div></div></section>
       <section class="ee-journey" aria-label="探検の記録"><div class="ee-rank"><small>EXPLORER RANK</small><strong data-ee-rank>はじめての旅人</strong><span data-ee-rank-note></span></div><div class="ee-stat"><strong data-ee-visits>0</strong><small>訪れた遺産</small></div><div class="ee-stat"><strong data-ee-missions>0 / 16</strong><small>ミッション</small></div><div class="ee-stat"><strong data-ee-catalog></strong><small>世界遺産データ</small></div></section>
-      <section class="ee-park-map" aria-labelledby="ee-park-map-title"><p class="ee-kicker">YOUR ADVENTURE MAP</p><h2 id="ee-park-map-title" tabindex="-1">パークマップ</h2><p class="ee-zone-note">園内案内図（世界の位置や距離を表す地図ではありません）。エリアを選んで自由に探検しよう。</p><figure class="ee-park-panorama" data-ee-park-panorama hidden><div data-ee-park-art-image></div><figcaption>AI生成・架空のパーク景観（開発試作）。実際の世界遺産の位置・縮尺・建築の正確な再現ではありません。実写写真とは別の演出用原画です。</figcaption></figure><details class="ee-park-art-preview" data-ee-park-art-controls hidden><summary>開発用：背景原画を試し表示</summary><p class="ee-note">登録した試作WebPを端末内で照合します。公開用素材ではなく、送信・保存は行いません。</p><div class="ee-park-art-batch"><label>5枚のWebPをまとめて選ぶ<input type="file" multiple accept="image/webp,.webp" data-ee-park-art-batch></label><p class="ee-note">素材パックのZIPを展開してWebPを選択してください。照合した原画だけ表示します。</p><button type="button" data-ee="park-installed-load">設置済みの原画5枚を読み込む</button><p class="ee-note">ローカル開発用フォルダに設置した原画を読み込みます。自動読み込みはしません。</p><p class="ee-note" role="status" data-ee-park-art-batch-status>一括読込：未実施</p></div><label>パーク背景原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-park-art-file></label><button type="button" data-ee="park-art-clear" disabled>原画を外す</button><p class="ee-note" role="status" data-ee-park-art-status>原画未読込</p><label>山・氷河エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-mountain-art-file></label><button type="button" data-ee="mountain-art-clear" disabled>山岳原画を外す</button><p class="ee-note" role="status" data-ee-mountain-art-status>山岳原画未読込</p><label>海・滝エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-water-art-file></label><button type="button" data-ee="water-art-clear" disabled>海・滝原画を外す</button><p class="ee-note" role="status" data-ee-water-art-status>海・滝原画未読込</p><label>大峡谷エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-canyon-art-file></label><button type="button" data-ee="canyon-art-clear" disabled>大峡谷原画を外す</button><p class="ee-note" role="status" data-ee-canyon-art-status>大峡谷原画未読込</p><label>建築・文明エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-stone-art-file></label><button type="button" data-ee="stone-art-clear" disabled>建築・文明原画を外す</button><p class="ee-note" role="status" data-ee-stone-art-status>建築・文明原画未読込</p></details><nav class="ee-park-map-network" aria-label="パークの体験エリア"><div class="ee-park-map-hub"><span class="ee-kicker">YOU ARE HERE</span><strong>冒険のエントランス</strong><span>ここから3つのエリアへ</span></div><div class="ee-park-map-branches" data-ee-map-zones></div></nav><section class="ee-park-scenic" aria-labelledby="ee-park-scenic-title"><h3 id="ee-park-scenic-title">12の絶景をめぐろう</h3><p class="ee-note">飛行での観賞完了と展示での観察スタンプは別の記録です。発見した絶景はどちらか一方でも数えます。</p><div class="ee-park-map-progress" data-ee-map-progress></div><button type="button" class="ee-collection-entry" data-ee="collection-open"><span class="ee-kicker">MY HERITAGE COLLECTION</span><strong>絶景コレクションをひらく →</strong><span data-ee-collection-entry-count></span></button><section class="ee-park-story" aria-labelledby="ee-park-story-title"><p class="ee-kicker">THE FOUR CHAPTERS</p><h3 id="ee-park-story-title">地球の4つの発見を集めよう</h3><p class="ee-note">各章で1地点以上、飛行での観賞完了または展示の観察スタンプを集めよう。これまでの記録も使えるよ。好きな章から自由に進めます。</p><p class="ee-story-progress" data-ee-story-progress></p><div class="ee-story-chapters" data-ee-story-chapters></div><div class="ee-story-finale" data-ee-story-finale hidden><strong>4つの発見がつながった！</strong><p>山・水・谷・建築をくらべて、同じところや違うところを一つずつ話してみよう。</p><p class="ee-note">章の発見は記録を集めた目安です。問いに正解したことや学習内容を理解したことを判定するものではありません。</p></div></section><div class="ee-park-map-areas" data-ee-map-areas></div><div class="ee-park-map-next" data-ee-map-next></div><p class="ee-note">すべての体験を最初から利用できます。順番・クリアは必須ではありません。</p></section></section>
+      <section class="ee-park-map" aria-labelledby="ee-park-map-title"><p class="ee-kicker">YOUR ADVENTURE MAP</p><h2 id="ee-park-map-title" tabindex="-1">パークマップ</h2><p class="ee-zone-note">園内案内図（世界の位置や距離を表す地図ではありません）。エリアを選んで自由に探検しよう。</p><figure class="ee-park-panorama" data-ee-park-panorama hidden><div data-ee-park-art-image></div><figcaption>AI生成・架空のパーク景観（開発試作）。実際の世界遺産の位置・縮尺・建築の正確な再現ではありません。実写写真とは別の演出用原画です。</figcaption></figure><details class="ee-park-art-preview" data-ee-park-art-controls hidden><summary>開発用：背景原画を試し表示</summary><p class="ee-note">登録した試作WebPを端末内で照合します。公開用素材ではなく、送信・保存は行いません。</p><div class="ee-park-art-batch"><label>5枚のWebPをまとめて選ぶ<input type="file" multiple accept="image/webp,.webp" data-ee-park-art-batch></label><p class="ee-note">素材パックのZIPを展開してWebPを選択してください。照合した原画だけ表示します。</p><button type="button" data-ee="park-compact-load">軽量版5枚で試す</button><button type="button" data-ee="park-installed-load">高精細版5枚で試す</button><p class="ee-note">軽量版は一覧用。原画でエリアに入ったときだけ高精細版を照合します。未設置・不一致なら軽量版のまま表示します。</p><p class="ee-note">ローカル開発用フォルダに設置した原画を読み込みます。自動読み込みはしません。</p><p class="ee-note" role="status" data-ee-park-art-batch-status>一括読込：未実施</p></div><label>パーク背景原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-park-art-file></label><button type="button" data-ee="park-art-clear" disabled>原画を外す</button><p class="ee-note" role="status" data-ee-park-art-status>原画未読込</p><label>山・氷河エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-mountain-art-file></label><button type="button" data-ee="mountain-art-clear" disabled>山岳原画を外す</button><p class="ee-note" role="status" data-ee-mountain-art-status>山岳原画未読込</p><label>海・滝エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-water-art-file></label><button type="button" data-ee="water-art-clear" disabled>海・滝原画を外す</button><p class="ee-note" role="status" data-ee-water-art-status>海・滝原画未読込</p><label>大峡谷エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-canyon-art-file></label><button type="button" data-ee="canyon-art-clear" disabled>大峡谷原画を外す</button><p class="ee-note" role="status" data-ee-canyon-art-status>大峡谷原画未読込</p><label>建築・文明エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-stone-art-file></label><button type="button" data-ee="stone-art-clear" disabled>建築・文明原画を外す</button><p class="ee-note" role="status" data-ee-stone-art-status>建築・文明原画未読込</p></details><nav class="ee-park-map-network" aria-label="パークの体験エリア"><div class="ee-park-map-hub"><span class="ee-kicker">YOU ARE HERE</span><strong>冒険のエントランス</strong><span>ここから3つのエリアへ</span></div><div class="ee-park-map-branches" data-ee-map-zones></div></nav><section class="ee-park-scenic" aria-labelledby="ee-park-scenic-title"><h3 id="ee-park-scenic-title">12の絶景をめぐろう</h3><p class="ee-note">飛行での観賞完了と展示での観察スタンプは別の記録です。発見した絶景はどちらか一方でも数えます。</p><div class="ee-park-map-progress" data-ee-map-progress></div><button type="button" class="ee-collection-entry" data-ee="collection-open"><span class="ee-kicker">MY HERITAGE COLLECTION</span><strong>絶景コレクションをひらく →</strong><span data-ee-collection-entry-count></span></button><section class="ee-park-story" aria-labelledby="ee-park-story-title"><p class="ee-kicker">THE FOUR CHAPTERS</p><h3 id="ee-park-story-title">地球の4つの発見を集めよう</h3><p class="ee-note">各章で1地点以上、飛行での観賞完了または展示の観察スタンプを集めよう。これまでの記録も使えるよ。好きな章から自由に進めます。</p><p class="ee-story-progress" data-ee-story-progress></p><div class="ee-story-chapters" data-ee-story-chapters></div><div class="ee-story-finale" data-ee-story-finale hidden><strong>4つの発見がつながった！</strong><p>山・水・谷・建築をくらべて、同じところや違うところを一つずつ話してみよう。</p><p class="ee-note">章の発見は記録を集めた目安です。問いに正解したことや学習内容を理解したことを判定するものではありません。</p></div></section><div class="ee-park-map-areas" data-ee-map-areas></div><div class="ee-park-map-next" data-ee-map-next></div><p class="ee-note">すべての体験を最初から利用できます。順番・クリアは必須ではありません。</p></section></section>
       <section class="ee-attractions"><p class="ee-kicker">CHOOSE YOUR ADVENTURE</p><h2 id="ee-zones-title">パークのエリアをえらぼう</h2><p class="ee-zone-note">上の絶景フライトシアターに加えて、13の体験から自由に探検しよう。</p><div class="ee-zone-list" data-ee-grid></div></section>
-      <section class="ee-scenic" data-ee-scenic hidden aria-labelledby="ee-scenic-title"><button type="button" data-ee="attractions-back">← パーク入口へ</button><p class="ee-kicker">EARTH FLIGHT · SCENIC ATTRACTIONS</p><h1 id="ee-scenic-title" tabindex="-1">行きたい絶景を選ぼう</h1><p class="ee-scenic-lead">ひとつの世界遺産へ出発。地球儀のフライトと、地図なしで見られる展示から選べるよ。</p><figure class="ee-scenic-gateway" data-ee-scenic-gateway hidden><div class="ee-scenic-gateway-view" data-ee-gateway-view></div><figcaption data-ee-gateway-caption></figcaption></figure><div class="ee-scenic-filters" role="group" aria-label="景色の種類" data-ee-scenic-filters></div><section class="ee-district-atmosphere" data-ee-district-atmosphere hidden aria-label="エリアの音と光"><div class="ee-district-atmosphere-copy"><p class="ee-kicker">AREA SOUNDSCAPE</p><h2 data-ee-atmosphere-title></h2><p data-ee-atmosphere-description></p><p class="ee-note">オリジナル合成音・約8秒。現地録音ではありません。</p></div><div class="ee-atmosphere-controls"><button type="button" data-ee="district-sound" aria-pressed="false">エリアの音を聞く</button><p class="ee-note" role="status" data-ee-atmosphere-status>音：OFF</p></div></section><section class="ee-story-prompt" data-ee-story-prompt hidden aria-label="冒険ストーリー"><div data-ee-story-prompt-copy></div><button type="button" data-ee="story-next" hidden>次の章へ →</button></section><p class="ee-note" role="status" data-ee-scenic-count></p><p class="ee-note" data-ee-scenic-ready role="status"></p><div class="ee-scenic-grid" data-ee-scenic-grid></div><p class="ee-note">実写は撮影時の記録です。飛行は地球儀・写真の演出で、実際の航空経路ではありません。映像は設定や通信によって写真・地図になります。</p></section>
+      <section class="ee-scenic" data-ee-scenic hidden aria-labelledby="ee-scenic-title"><button type="button" data-ee="attractions-back">← パーク入口へ</button><p class="ee-kicker">EARTH FLIGHT · SCENIC ATTRACTIONS</p><h1 id="ee-scenic-title" tabindex="-1">行きたい絶景を選ぼう</h1><p class="ee-scenic-lead">ひとつの世界遺産へ出発。地球儀のフライトと、地図なしで見られる展示から選べるよ。</p><figure class="ee-scenic-gateway" data-ee-scenic-gateway hidden><div class="ee-scenic-gateway-view" data-ee-gateway-view></div><figcaption data-ee-gateway-caption></figcaption><p class="ee-note ee-gateway-quality" data-ee-gateway-quality role="status"></p></figure><div class="ee-scenic-filters" role="group" aria-label="景色の種類" data-ee-scenic-filters></div><section class="ee-district-atmosphere" data-ee-district-atmosphere hidden aria-label="エリアの音と光"><div class="ee-district-atmosphere-copy"><p class="ee-kicker">AREA SOUNDSCAPE</p><h2 data-ee-atmosphere-title></h2><p data-ee-atmosphere-description></p><p class="ee-note">オリジナル合成音・約8秒。現地録音ではありません。</p></div><div class="ee-atmosphere-controls"><button type="button" data-ee="district-sound" aria-pressed="false">エリアの音を聞く</button><p class="ee-note" role="status" data-ee-atmosphere-status>音：OFF</p></div></section><section class="ee-story-prompt" data-ee-story-prompt hidden aria-label="冒険ストーリー"><div data-ee-story-prompt-copy></div><button type="button" data-ee="story-next" hidden>次の章へ →</button></section><p class="ee-note" role="status" data-ee-scenic-count></p><p class="ee-note" data-ee-scenic-ready role="status"></p><div class="ee-scenic-grid" data-ee-scenic-grid></div><p class="ee-note">実写は撮影時の記録です。飛行は地球儀・写真の演出で、実際の航空経路ではありません。映像は設定や通信によって写真・地図になります。</p></section>
       <section class="ee-collection" data-ee-collection hidden aria-labelledby="ee-collection-title"><button type="button" data-ee="collection-back">← パークマップへ</button><p class="ee-kicker">MY HERITAGE COLLECTION</p><h1 id="ee-collection-title" tabindex="-1">きみの絶景コレクション</h1><p class="ee-note">12の特選遺産を集めよう。飛行観賞と展示観察のどちらかで発見済みになります。まだ発見していない遺産も自由に見られます。</p><div class="ee-collection-summary"><strong data-ee-collection-total></strong><progress data-ee-collection-meter aria-label="発見した特選遺産"></progress><p class="ee-note" data-ee-collection-status role="status"></p></div><button type="button" class="ee-album-switch" data-ee="album-toggle" aria-pressed="false">旅のアルバムを見る →</button><section class="ee-travel-album" data-ee-album hidden aria-labelledby="ee-album-title"><p class="ee-kicker">MY TRAVEL MEMORIES</p><h2 id="ee-album-title" tabindex="-1">わたしの世界旅行アルバム</h2><p class="ee-note">発見した特選遺産の記録を新しい日付順に表示します。初回飛行観賞・展示観察の日付（UTC）で、実際の旅行日ではありません。</p><button type="button" data-ee="album-notes" aria-pressed="false">観察メモを表示する</button><p class="ee-note">観察メモはこの端末内の記録です。共有画面では個人情報に注意してください。書き出しにはメモを含めません。</p><div class="ee-album-grid" data-ee-album-grid></div><button type="button" data-ee="album-export">旅の記録を書き出す（TXT）</button><p class="ee-note" role="status" data-ee-album-status></p><p class="ee-note">保存するのは遺産名・日付・見どころ・写真の出典のみです。</p></section><section class="ee-collection-awards" aria-labelledby="ee-collection-awards-title"><p class="ee-kicker">EXPLORER SOUVENIRS</p><h2 id="ee-collection-awards-title">旅の記念スタンプ</h2><p class="ee-note">各エリアで1地点以上を発見すると、そのエリアの記念スタンプがそろいます。</p><div class="ee-award-stamps" data-ee-award-stamps></div><h2>探検の記念証</h2><p class="ee-note">発見の記録をもとにしたアプリ内の記念証です。学力や資格を認定するものではありません。名前の入力・保存はありません。</p><div class="ee-certificates" data-ee-certificates></div><p class="ee-note" data-ee-certificate-status role="status"></p></section><div class="ee-collection-filters" role="group" aria-label="発見状況を選ぶ" data-ee-collection-filters></div><div class="ee-collection-grid" data-ee-collection-grid></div><button type="button" data-ee="collection-legacy">全遺産・操縦・時代のパスポートへ →</button><p class="ee-note" data-ee-collection-legacy-note></p><p class="ee-note">実写は撮影時の記録です。発見は既存の学習記録を集計したものです。</p></section>
        <section class="ee-study" data-ee-study hidden aria-labelledby="ee-study-title"><button type="button" data-ee="study-back">← 自由に探検する</button><p class="ee-kicker">CHOOSE YOUR LEARNING ADVENTURE</p><h1 id="ee-study-title" tabindex="-1">なんねんせい？</h1><p class="ee-study-lead">学年にあわせて、おすすめの探検をえらぼう。どの学年でも、すべての体験を自由に楽しめるよ。</p><div class="ee-grade-grid" role="group" aria-label="学年・学習段階" data-ee-grades></div><div class="ee-study-recommend" data-ee-recommend hidden><h2 tabindex="-1" data-ee-study-heading></h2><p data-ee-study-description></p><div class="ee-study-grid" data-ee-study-cards></div><p class="ee-note">これらは学年別のおすすめ体験・発展学習です。学校の正式な単元や学習時期を指定するものではありません。</p><p class="ee-note" data-ee-study-source></p></div><p class="ee-note" data-ee-learn-ready role="status"></p><p class="ee-note" data-ee-study-save></p><button type="button" data-ee="study-clear">学年の選択を消す</button></section>
       <footer class="ee-footer"><div><label class="ee-pref"><input type="checkbox" data-ee-pref> 次回から地球儀を先に開く</label><p class="ee-note" data-ee-pref-note>入口は地球儀の「冒険のエントランス」からいつでも開けます。</p></div><button type="button" data-ee="launch" data-key="globe">地球儀に戻る</button></footer>
@@ -371,16 +378,16 @@
      if(!district||!session?.img||!labels||!homeVisible()||!api.photos())return;
      district.querySelector("[data-ee-district-art]")?.remove();
      const figure=el("figure","ee-park-panorama ee-park-area-art");
-     figure.dataset.eeDistrictArt=theme;figure.setAttribute("data-ee-"+theme+"-art","");
+     figure.dataset.eeDistrictArt=theme;figure.dataset.artQuality=session.variant;figure.setAttribute("data-ee-"+theme+"-art","");
      const enter=el("button","ee-art-enter","原画でエリアに入る →");enter.type="button";enter.dataset.ee="art-enter";enter.dataset.key=theme;
-     figure.append(session.img,el("figcaption","",labels.caption),enter);
+     figure.append(session.img,el("figcaption","",labels.caption+" "+(session.variant==="compact"?"一覧用軽量版（768px）。":"高精細版（1536px）。")),enter);
      district.querySelector(".ee-park-area")?.after(figure);
    }
-   async function loadDistrictArt(theme,file){
+   async function loadDistrictArt(theme,file,variant="full"){
      if(!Object.hasOwn(PARK_DISTRICT_DRAFTS,theme)||!active||!parkPreviewAllowed(window.location)||!api.photos()||scenicOpen||studying||collectionOpen||!file)return false;
-     const manifest=PARK_DISTRICT_DRAFTS[theme],labels=DISTRICT_ART_TEXT[theme];
+     const manifest=(variant==="compact"?PARK_COMPACT_SLOTS:PARK_ART_SLOTS)[theme],labels=DISTRICT_ART_TEXT[theme];
      releaseDistrictArt(theme,labels.label+"原画を照合中…");
-     const session={url:null,img:null};districtArtSessions.set(theme,session);
+     const session={url:null,img:null,variant};districtArtSessions.set(theme,session);
      const valid=()=>active&&districtArtSessions.get(theme)===session&&api.photos()&&!scenicOpen&&!studying&&!collectionOpen;
      if(!await parkArtMatches(file,manifest)){if(valid())releaseDistrictArt(theme,"ファイル名・容量・SHA-256が"+labels.label+"原画と一致しません。");return false;}
      if(!valid())return false;
@@ -395,29 +402,29 @@
    function cancelArtBatch(){
      installedArtAbort?.abort();installedArtAbort=null;batchToken++;$("[data-ee-park-art-batch]").value="";$("[data-ee-park-art-batch-status]").textContent="一括読込：未実施";
    }
-   async function loadParkArtBatch(files,extraRejected=0){
+   async function loadParkArtBatch(files,extraRejected=0,variant="full"){
      if(!active||!parkPreviewAllowed(window.location)||!api.photos()||scenicOpen||studying||collectionOpen)return;
      cancelArtBatch();const token=batchToken,status=$("[data-ee-park-art-batch-status]");
-     const plan=planParkArtBatch(files),entries=plan.entries,rejected=plan.rejected+extraRejected;
+     const slots=variant==="compact"?PARK_COMPACT_SLOTS:PARK_ART_SLOTS,plan=planParkArtBatch(files,slots),entries=plan.entries,rejected=plan.rejected+extraRejected;
      if(!entries.length){status.textContent="一括読込：対象なし／不一致 "+rejected+"枚（選択は10ファイルまで）";return;}
      status.textContent="一括照合中…";
      // At most five independently bounded files; parallel reads cannot overwrite another slot.
-     const results=await Promise.all(entries.map(({key,file})=>key==="park"?loadParkArt(file):loadDistrictArt(key,file)));
+     const results=await Promise.all(entries.map(({key,file})=>key==="park"?loadParkArt(file,variant):loadDistrictArt(key,file,variant)));
      if(token!==batchToken||!active||scenicOpen||studying||collectionOpen||!api.photos())return;
      const count=results.filter(Boolean).length;
      status.textContent="一括読込：照合済み "+count+"枚／不一致・重複 "+(entries.length-count+rejected)+"枚";
    }
-   async function loadInstalledParkArt(){
+   async function loadInstalledParkArt(variant="full"){
      if(!homeVisible()||!parkPreviewAllowed(window.location)||!api.photos())return;
      cancelArtBatch();releaseParkArt();releaseAllDistrictArt();
      const token=batchToken,controller=new AbortController();installedArtAbort=controller;
      const status=$("[data-ee-park-art-batch-status]");status.textContent="設置済みの原画を照合中…";
-     let result=null;try{result=await readInstalledParkArt(window.location,window.fetch.bind(window),PARK_ART_SLOTS,controller.signal);}catch(e){}
+     let result=null;try{result=await readInstalledParkArt(window.location,window.fetch.bind(window),variant==="compact"?PARK_COMPACT_SLOTS:PARK_ART_SLOTS,controller.signal,variant);}catch(e){}
      if(token!==batchToken||controller.signal.aborted||!homeVisible()||!api.photos())return;
      installedArtAbort=null;
      if(!result){status.textContent="設置済みの原画を読めませんでした。WebPを選択してください。";return;}
      if(!result.files.length){status.textContent="設置済みの原画は照合できませんでした（不一致 "+result.rejected+"枚）。";return;}
-     await loadParkArtBatch(result.files,result.rejected);
+     await loadParkArtBatch(result.files,result.rejected,variant);
    }
    function setDistrictSoundUI(on,message){
      soundActive=on;const b=$('[data-ee="district-sound"]');
@@ -444,8 +451,8 @@
      else setDistrictSoundUI(false,"音を再生できませんでした。画像・文字で探検できます。");
    }
    function releaseGateway(){
-     if(gateway){URL.revokeObjectURL(gateway.url);gateway=null;}
-     const figure=$("[data-ee-scenic-gateway]");figure.hidden=true;delete figure.dataset.theme;$("[data-ee-gateway-view]").replaceChildren();$("[data-ee-gateway-caption]").textContent="";
+     if(gateway){const old=gateway;gateway=null;old.abort?.abort();if(old.pendingUrl)URL.revokeObjectURL(old.pendingUrl);URL.revokeObjectURL(old.url);}
+     const figure=$("[data-ee-scenic-gateway]");figure.hidden=true;delete figure.dataset.theme;delete figure.dataset.artQuality;$("[data-ee-gateway-view]").replaceChildren();$("[data-ee-gateway-caption]").textContent="";$("[data-ee-gateway-quality]").textContent="";
    }
    function renderGateway(){
      const figure=$("[data-ee-scenic-gateway]");
@@ -456,31 +463,53 @@
        content.append(el("span","ee-kicker","WELCOME TO THE AREA"),el("strong","",ATTRACTION_FILTERS.find(([key])=>key===gateway.theme)[1]+"エリア"),el("span","","ここから実写の世界遺産へ"));
        view.replaceChildren(gateway.img,content);
      }
-     figure.dataset.theme=gateway.theme;figure.hidden=false;$("[data-ee-gateway-caption]").textContent=info.caption;
+     figure.dataset.theme=gateway.theme;figure.dataset.artQuality=gateway.variant;figure.hidden=false;$("[data-ee-gateway-caption]").textContent=info.caption;$("[data-ee-gateway-quality]").textContent=gateway.message||(gateway.variant==="compact"?"一覧用軽量版（768px）":"高精細版（1536px）");
+   }
+   async function upgradeGateway(target){
+     if(gateway!==target||target.variant!=="compact"||!scenicOpen||!api.photos()||!parkPreviewAllowed(window.location))return;
+     const controller=new AbortController();target.abort=controller;target.message="高精細版を照合中…";renderGateway();
+     const valid=()=>gateway===target&&!controller.signal.aborted&&active&&scenicOpen&&scenicFilter===target.theme&&api.photos();
+     let result=null;
+     try{result=await readInstalledParkArt(window.location,window.fetch.bind(window),{[target.theme]:PARK_ART_SLOTS[target.theme]},controller.signal);}catch(e){}
+     if(!valid())return;
+     try{
+       if(!result?.files.length)throw Error("missing full artwork");
+       const file=result.files[0],manifest=PARK_ART_SLOTS[target.theme];
+       const url=URL.createObjectURL(file);target.pendingUrl=url;
+       const img=el("img","");img.alt=DISTRICT_ART_TEXT[target.theme].alt;img.src=url;await img.decode();
+       if(!valid())return;
+       if(img.naturalWidth!==manifest.width||img.naturalHeight!==manifest.height)throw Error("wrong dimensions");
+       const old=target.url;target.url=url;target.pendingUrl=null;target.img=img;target.variant="full";target.message="高精細版（1536px）・照合済み試作";target.abort=null;
+       renderGateway();URL.revokeObjectURL(old);
+     }catch(e){
+       if(!valid())return;
+       if(target.pendingUrl){URL.revokeObjectURL(target.pendingUrl);target.pendingUrl=null;}
+       target.abort=null;target.message="高精細版を利用できないため、照合済み軽量版（768px）を表示しています。";renderGateway();
+     }
    }
    function enterDistrictWithArt(theme){
      if(!homeVisible()||!parkPreviewAllowed(window.location)||!api.photos()||!Object.hasOwn(PARK_DISTRICT_DRAFTS,theme))return;
      const session=districtArtSessions.get(theme);if(!session?.img||!session.url)return;
      releaseGateway();districtArtSessions.delete(theme);
-     gateway={theme,url:session.url,img:session.img};
-     scenicReturn={action:"park-area",key:theme};scenicFilter=theme;showScenic(true,true);
+     gateway={theme,url:session.url,img:session.img,variant:session.variant};
+     scenicReturn={action:"park-area",key:theme};scenicFilter=theme;showScenic(true,true);if(gateway?.variant==="compact")upgradeGateway(gateway);
    }
    function syncParkArt(){
      const allowed=parkPreviewAllowed(window.location)&&api.photos()&&!scenicOpen&&!studying&&!collectionOpen;
      $("[data-ee-park-art-controls]").hidden=!allowed;
      if(!allowed){cancelArtBatch();releaseParkArt();releaseAllDistrictArt();}if(!api.photos()||!scenicOpen)releaseGateway();
    }
-   async function loadParkArt(file){
+   async function loadParkArt(file,variant="full"){
      if(!active||!parkPreviewAllowed(window.location)||!api.photos()||scenicOpen||studying||collectionOpen||!file)return false;
-     releaseParkArt("ファイル照合中…");const token=parkArtToken;
+     releaseParkArt("ファイル照合中…");const token=parkArtToken,manifest=(variant==="compact"?PARK_COMPACT_SLOTS:PARK_ART_SLOTS).park;
      const valid=()=>active&&parkArtToken===token&&api.photos()&&!scenicOpen&&!studying&&!collectionOpen;
-     if(!await parkArtMatches(file)){if(valid())releaseParkArt("ファイル名・容量・SHA-256が試作原画と一致しません。");return false;}
+     if(!await parkArtMatches(file,manifest)){if(valid())releaseParkArt("ファイル名・容量・SHA-256が試作原画と一致しません。");return false;}
      if(!valid())return false;
      try{
        parkArtUrl=URL.createObjectURL(file);const img=el("img","");img.alt="世界の景観を一つに組み合わせた架空のパーク背景画";img.src=parkArtUrl;await img.decode();
        if(!valid())return false;
-       if(img.naturalWidth!==PARK_ART_DRAFT.width||img.naturalHeight!==PARK_ART_DRAFT.height){releaseParkArt("原画の寸法が一致しません。");return false;}
-       $("[data-ee-park-art-image]").append(img);$("[data-ee-park-panorama]").hidden=false;
+       if(img.naturalWidth!==manifest.width||img.naturalHeight!==manifest.height){releaseParkArt("原画の寸法が一致しません。");return false;}
+       img.dataset.artQuality=variant;$("[data-ee-park-art-image]").append(img);$("[data-ee-park-panorama]").hidden=false;
        $('[data-ee="park-art-clear"]').disabled=false;$("[data-ee-park-art-status]").textContent="ファイル照合済み・未公開試作（端末内表示）";return true;
      }catch(e){if(valid())releaseParkArt("原画を表示できませんでした。");return false;}
    }
@@ -835,6 +864,7 @@
       case "park-zone":case "zone":{const z=PARK_ZONES.find(z=>z.id===b.dataset.zone);if(z){const h=$("#ee-zone-"+z.id);h?.scrollIntoView({block:"start",behavior:"instant"});h?.focus({preventScroll:true});}break;}
       case "art-enter":enterDistrictWithArt(b.dataset.key);break;
       case "park-installed-load":loadInstalledParkArt();break;
+      case "park-compact-load":loadInstalledParkArt("compact");break;
       case "park-art-clear":cancelArtBatch();releaseParkArt();break;
       case "mountain-art-clear":cancelArtBatch();releaseDistrictArt("mountain");break;
       case "water-art-clear":cancelArtBatch();releaseDistrictArt("water");break;
@@ -889,5 +919,5 @@
   dlg.addEventListener("keydown",e=>e.stopPropagation());
   return {open,close,maybeOpen,active:()=>active};
  }
- return {VERSION,HERO_KEYS,ATTRACTIONS,CINEMA_ENTRY,FILM_GALLERY_ENTRY,HISTORY_GALLERY_ENTRY,ATLAS_ENTRY,GALLERY_ENTRY,TOUR_ENTRY,PARK_ZONES,PARK_EXTRAS,parkCards,ROUTE_ENTRIES,STORY_ENTRIES,STUDY_KEY,GRADES,STUDY_UNITS,normalizeStudy,readStudy,studyUnits,studyAvailable,PREF,SEEN,shouldOpen,availability,safeScene,ATTRACTION_FILTERS,attractionCatalog,attractionAvailable,scenicProgress,nextScenic,COLLECTION_FILTERS,scenicCollection,travelAlbum,albumDate,albumSummary,COLLECTION_AWARD_THEMES,COLLECTION_CERTIFICATES,collectionAwards,drawCollectionCertificate,PARK_STORY_CHAPTERS,parkStoryProgress,PARK_ART_DRAFT,PARK_MOUNTAIN_DRAFT,PARK_WATER_DRAFT,PARK_CANYON_DRAFT,PARK_STONE_DRAFT,PARK_DISTRICT_DRAFTS,PARK_ART_SLOTS,planParkArtBatch,parkPreviewAllowed,parkArtMatches,readInstalledParkArt,DISTRICT_ATMOSPHERES,DISTRICT_SOUND_SECONDS,districtSoundSamples,makeDistrictSound,nextHero,mount};
+ return {VERSION,HERO_KEYS,ATTRACTIONS,CINEMA_ENTRY,FILM_GALLERY_ENTRY,HISTORY_GALLERY_ENTRY,ATLAS_ENTRY,GALLERY_ENTRY,TOUR_ENTRY,PARK_ZONES,PARK_EXTRAS,parkCards,ROUTE_ENTRIES,STORY_ENTRIES,STUDY_KEY,GRADES,STUDY_UNITS,normalizeStudy,readStudy,studyUnits,studyAvailable,PREF,SEEN,shouldOpen,availability,safeScene,ATTRACTION_FILTERS,attractionCatalog,attractionAvailable,scenicProgress,nextScenic,COLLECTION_FILTERS,scenicCollection,travelAlbum,albumDate,albumSummary,COLLECTION_AWARD_THEMES,COLLECTION_CERTIFICATES,collectionAwards,drawCollectionCertificate,PARK_STORY_CHAPTERS,parkStoryProgress,PARK_ART_DRAFT,PARK_MOUNTAIN_DRAFT,PARK_WATER_DRAFT,PARK_CANYON_DRAFT,PARK_STONE_DRAFT,PARK_DISTRICT_DRAFTS,PARK_ART_SLOTS,PARK_COMPACT_SLOTS,planParkArtBatch,parkPreviewAllowed,parkArtMatches,readInstalledParkArt,DISTRICT_ATMOSPHERES,DISTRICT_SOUND_SECONDS,districtSoundSamples,makeDistrictSound,nextHero,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthEntrance=m;})(typeof window!=='undefined'?window:globalThis);
