@@ -343,3 +343,26 @@
 #ef-entrance-dialog [data-ee="certificate-save"]:not(:disabled){background:#ecd5a9;color:#17384b;border-color:#fff2d0;font-weight:800}
 @media(max-width:760px){.ee-award-stamps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.ee-certificates{grid-template-columns:1fr}.ee-collection-awards{padding:10px}.ee-award-seal{width:min(100%,96px)}.ee-certificate-preview{min-height:146px}}
+
+/* Travel memory album: alternate view of existing discoveries, no duplicate hidden photos. */
+#ef-entrance-dialog .ee-album-switch{display:block;width:100%;min-height:52px;margin:14px 0;padding:10px 14px;text-align:left;font-weight:800;background:#e9d3a5;color:#17384b;border-color:#fff2d0}
+#ef-entrance-dialog .ee-album-switch[aria-pressed="true"]{background:#24465b;color:#fff;border-color:#e9d3a5}
+.ee-travel-album{margin:16px 0 20px;padding:clamp(12px,3vw,24px);border:1px solid #a6bfcd;border-radius:18px;background:#10283c;overflow-wrap:anywhere}
+.ee-travel-album h2{font-size:clamp(23px,4vw,32px);line-height:1.4;margin:6px 0 12px;color:#f3dca9}
+#ef-entrance-dialog [data-ee="album-notes"],#ef-entrance-dialog [data-ee="album-export"]{min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#ef-entrance-dialog [data-ee="album-export"]:not(:disabled){background:#e9d3a5;color:#17384b;border-color:#fff2d0;font-weight:800}
+.ee-album-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+.ee-album-card{display:flex;flex-direction:column;min-width:0;border:1px solid #a8bfcd;border-radius:14px;overflow:hidden;background:#172e41}
+.ee-album-photo{aspect-ratio:16/10;display:grid;place-items:center;background:linear-gradient(145deg,#305772,#172e41);color:#e9d3a5;overflow:hidden}
+.ee-album-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.ee-album-photo span{padding:12px;text-align:center;font-weight:700;overflow-wrap:anywhere}
+.ee-album-body{display:flex;flex-direction:column;gap:9px;flex:1;padding:14px;min-width:0}
+.ee-album-body h3{font-size:clamp(18px,2.5vw,23px);margin:0;color:#f6e0b6;line-height:1.4}
+.ee-album-body p{margin:0}
+.ee-album-dates{display:grid;gap:4px;padding:9px;border-left:3px solid #d7bf8b;background:#102638;font-size:13px;font-variant-numeric:tabular-nums}
+.ee-album-favorite{color:#f0d19c;font-weight:700;font-size:13px}
+.ee-album-note{padding:11px;background:#263e4e;border:1px solid #8ca4b6;border-radius:8px;font-size:14px}
+.ee-album-note p{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+#ef-entrance-dialog .ee-album-body button{min-height:48px;width:100%;margin-top:auto;white-space:normal;overflow-wrap:anywhere}
+.ee-album-body .ee-card-credit{padding:0;font-size:10px}
+@media(max-width:650px){.ee-album-grid{grid-template-columns:1fr;gap:12px}.ee-album-body{padding:11px}}
