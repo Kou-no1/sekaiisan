@@ -654,7 +654,7 @@ test("learning guide is reachable from the entrance and usable at three widths w
  for(const [width,height] of [[320,760],[768,900],[1440,900]]){
   const x=await newPage(width,height);try{
    const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
-   const link=p.locator(ee+" .ee-guide-link"),before=await p.evaluate(()=>JSON.stringify(localStorage));
+   const link=p.locator(ee+' a[href="flight/guide.html"]'),before=await p.evaluate(()=>JSON.stringify(localStorage));
    assert.equal(await link.getAttribute("href"),"flight/guide.html");
    assert.equal(await link.getAttribute("target"),"_blank");
    assert((await link.boundingBox()).height>=48);
@@ -2290,7 +2290,7 @@ test("discovery review searches and filters saved sheets without modifying their
 test("civilization comparison opens from the entrance and works without map or external media",async()=>{const x=await newPage(320,760);try{
  const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");const link=p.locator(ee+" [data-ee-civilization]");assert.equal(await link.getAttribute("href"),"flight/civilization.html");assert.equal(await link.getAttribute("target"),"_blank");
  await p.evaluate(()=>localStorage.setItem("sekaiisan-museum-v1","TEST_KEEP"));
- await p.goto(origin+"/flight/civilization.html");await visible(p,"[data-cv-content] .cv-card");
+ await p.goto(origin+"/flight/civilization.html");await visible(p,'[data-cv-site="w-668"]');
  assert.equal(await p.locator("[data-cv-era]").count(),3);assert.equal(await p.locator("[data-cv-site]").count(),2);
  await p.locator('[data-cv-note="similar"]').fill("祈りの建築");
  await p.locator('[data-cv-era="c15"]').click();assert.equal(await p.locator("[data-cv-site]").count(),2);assert((await p.locator('[data-cv-site="w-439"]').textContent()).includes("瀋陽"));
@@ -2300,4 +2300,24 @@ test("civilization comparison opens from the entrance and works without map or e
  const dl=p.waitForEvent("download");await p.locator("[data-cv-export]").click();const file=await dl;assert(fs.readFileSync(await file.path(),"utf8").includes("祈りの建築"));
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),"TEST_KEEP");assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await p.setViewportSize({width:1440,height:900});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+test("architecture exploration preserves session discoveries, compares three models and leaves saved records untouched",async()=>{const x=await newPage(320,760);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+ const link=p.locator(ee+" [data-ee-architecture]");assert.equal(await link.getAttribute("href"),"flight/architecture.html");assert.equal(await link.getAttribute("target"),"_blank");
+ await p.evaluate(()=>localStorage.setItem("sekaiisan-museum-v1","TEST_KEEP"));const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ await p.goto(origin+"/flight/architecture.html");await visible(p,"[data-ar-total]");
+ assert.equal(await p.locator("[data-ar-site]").count(),3);assert.equal(await p.locator("[data-ar-part]").count(),3);
+ await p.locator('[data-ar-part="shape"]').click();await p.locator('[data-ar-part="shape"]').click();assert((await p.locator("[data-ar-total]").textContent()).includes("1 / 9"));
+ await p.locator('[data-ar-level="plus"]').click();await p.locator('[data-ar-level="plus"]').click();
+ assert.deepEqual(await p.locator("[data-ar-width]").evaluateAll(ns=>ns.map(n=>n.dataset.arWidth)),["64","82","100"]);
+ await p.locator('[data-ar-shape="straight"]').click();assert.deepEqual(await p.locator("[data-ar-width]").evaluateAll(ns=>ns.map(n=>n.dataset.arWidth)),["100","100","100"]);
+ await p.locator('[data-ar-site="himeji"]').click();await p.locator('[data-ar-part="wood"]').click();await p.locator('[data-ar-layer="wood"]').click();assert((await p.locator('[data-ar-component="wood"]').textContent()).includes("建物を支える"));
+ await p.locator('[data-ar-site="machu"]').click();await p.locator('[data-ar-part="water"]').click();for(let i=0;i<3;i++)await p.locator("[data-ar-rain]").click();
+ assert(await p.locator("[data-ar-rain]").isDisabled());assert((await p.locator('[data-ar-water="remaining"]').textContent()).includes("3 個"));
+ await p.locator('[data-ar-outlet="no"]').click();assert((await p.locator('[data-ar-water="remaining"]').textContent()).includes("9 個"));
+ await p.locator('[data-ar-answer="2"]').click();assert((await p.locator("[data-ar-feedback]").textContent()).includes("正解"));
+ await p.locator('[data-ar-site="giza"]').click();assert((await p.locator("[data-ar-total]").textContent()).includes("3 / 9"));assert.equal(await p.locator("[data-ar-width]").count(),3);
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await p.setViewportSize({width:1440,height:900});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
