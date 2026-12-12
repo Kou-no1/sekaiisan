@@ -29,7 +29,7 @@ function auditPublic(data){
  for(const name of data.keys())if(!known.has(name))errors.push("Unexpected public runtime: "+name);
  for(const page of PUBLIC_FILES.filter(p=>p.endsWith(".html"))){
   const bytes=data.get(page);if(!Buffer.isBuffer(bytes))continue;
-  const html=bytes.toString("utf8");
+  const html=bytes.toString("utf8").replace(/<!--[\s\S]*?-->/g,"").replace(/(<script\b[^>]*>)[\s\S]*?<\/script\s*>/gi,"$1</script>").replace(/(<style\b[^>]*>)[\s\S]*?<\/style\s*>/gi,"$1</style>");
   // Static quoted attributes only; dynamic runtime links and remote availability use separate tests.
   for(const tag of html.matchAll(/<(a|link|script|img|source|video|audio|iframe)\b[^>]*>/gi)){
    for(const attr of tag[0].matchAll(/(?:^|\s)(href|src)\s*=\s*(["'])(.*?)\2/gi)){

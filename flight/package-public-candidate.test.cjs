@@ -15,6 +15,7 @@ test("public candidate separates all local-only review tools and retains all lea
 test("audit covers all static HTML runtime references, blocks missing dependencies, stale revisions and local-only leaks",()=>{
  const bytes=new Map(PUBLIC_FILES.map(n=>[n,fs.readFileSync(path.join(root,n))]));
  const result=auditPublic(bytes);assert(result.ok,result.errors.join("\n"));assert(result.htmlPages>=12);assert(result.localReferences>=40);
+ const inline=new Map(bytes);inline.set("flight/guide.html",Buffer.concat([bytes.get("flight/guide.html"),Buffer.from('<script>const example=\'<a href="dynamic-only.html">\';</script><!-- <a href="comment-only.html"> -->')]));assert(auditPublic(inline).ok);
  const missing=new Map(bytes);missing.delete("flight/learning-ui.js");assert(!auditPublic(missing).ok);
  const stale=new Map(bytes);stale.set("flight/learning-ui.css",Buffer.from("changed"));assert(auditPublic(stale).errors.some(s=>s.includes("stale or absent asset revision")));
  const leaked=new Map(bytes);leaked.set("flight/muse-review.html",Buffer.from("local"));assert(!auditPublic(leaked).ok);
