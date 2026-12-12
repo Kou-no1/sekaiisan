@@ -236,6 +236,78 @@ test("scenery handoff preserves paused explanations after image opt-out and clea
  }finally{await x.close();}
 });
 
+test("observation view preserves decoded media, playback position and current documentary sources",async()=>{
+ const x=await newPage(1000,820,{map:true,images:true,films:true,motion:true});try{
+  const p=x.page;await holdFirstVideoFrame(p);let mediaRequests=0;p.on("request",r=>{if(/\.vp9\.webm$/.test(r.url()))mediaRequests++;});
+  await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();
+  const flight=p.locator("#ef-root"),wide=flight.locator('[data-ef="wide"]'),info=flight.locator('[data-ef="observe-info"]'),panel=flight.locator("#ef-observe-panel"),bar=flight.locator("[data-ef-observe-bar]"),pause=flight.locator('[data-ef="pause"]');
+  await flight.locator('[data-ef="arrive-view"]').click();await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="photo"&&window.__heldFilmFrames.some(f=>f.args&&!f.cancelled));
+  // The fixture is only two seconds long: open and focus in one task while its decoded frame is held.
+  assert(await p.evaluate(()=>{const root=document.querySelector("#ef-root");root.querySelector('[data-ef="wide"]').click();root.querySelector('[data-ef="observe-info"]').click();const source=root.querySelector("[data-ef-photo-credit] a");source.focus();return source===document.activeElement&&!root.querySelector("#ef-observe-panel").hidden&&root.querySelector("[data-ef-observe-state]").textContent.includes("写真");}));
+  assert.equal(await p.evaluate(()=>window.__deliverFilmFrames(false)),1);await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="film");
+  assert(await panel.locator("[data-ef-film-credit] a").first().evaluate(n=>n===document.activeElement));assert((await bar.locator("[data-ef-observe-state]").textContent()).includes(require("./cinema.js").FILMS.fuji.kind));
+  const unchanged=await p.evaluate(()=>{
+   const root=document.querySelector("#ef-root"),v=root.querySelector("video"),image=root.querySelector("[data-ef-scene] img"),before={time:v.currentTime,paused:v.paused,step:root.querySelector("[data-ef-step]").textContent};
+   root.querySelector('[data-ef="observe-close"]').click();root.querySelector('[data-ef="wide"]').click();
+   root.querySelector('[data-ef="wide"]').click();root.querySelector('[data-ef="observe-info"]').click();root.querySelector('[data-ef="observe-close"]').click();root.querySelector('[data-ef="wide"]').click();
+   return {sameVideo:v===root.querySelector("video"),sameImage:image===root.querySelector("[data-ef-scene] img"),time:v.currentTime>=before.time,paused:v.paused===before.paused,step:root.querySelector("[data-ef-step]").textContent===before.step};
+  });
+  assert(Object.values(unchanged).every(Boolean));await pause.click();
+  const before=await p.evaluate(()=>{window.__observeVideo=document.querySelector("#ef-root video");window.__observeImage=document.querySelector("[data-ef-scene] img");return {time:window.__observeVideo.currentTime,storage:JSON.stringify(Object.entries(localStorage).sort())};}),requests=mediaRequests;
+  await wide.click();assert.equal(await wide.textContent(),"通常表示へ");assert(await bar.isVisible());assert.equal(await flight.locator(".ef-hud").isVisible(),false);assert.equal(await panel.isVisible(),false);
+  assert((await bar.locator("[data-ef-observe-name]").textContent()).includes("富士山"));assert((await bar.locator("[data-ef-observe-state]").textContent()).includes("一時停止中"));
+  await info.click();assert.equal(await info.getAttribute("aria-controls"),"ef-observe-panel");assert.equal(await info.getAttribute("aria-expanded"),"true");assert(await panel.isVisible());
+  assert.equal(await panel.locator("[data-ef-observation]").textContent(),require("./cinema.js").FILMS.fuji.caption);assert(await panel.locator("[data-ef-attraction]").isVisible());
+  assert.equal(await panel.locator("[data-ef-film-credit] a").first().getAttribute("href"),require("./cinema.js").FILMS.fuji.source);assert((await panel.locator("[data-ef-film-credit]").textContent()).includes("Nesnad"));assert.equal(await panel.locator("[data-ef-photo-credit]").isVisible(),false);
+  await panel.locator('[data-ef="observe-close"]').click();assert.equal(await panel.isVisible(),false);assert.equal(await info.getAttribute("aria-expanded"),"false");assert(await info.evaluate(n=>n===document.activeElement));
+  await wide.click();assert.equal(await bar.isVisible(),false);assert(await panel.isVisible());assert(await flight.locator(".ef-hud").isVisible());
+  const after=await p.evaluate(()=>({time:window.__observeVideo.currentTime,sameVideo:window.__observeVideo===document.querySelector("#ef-root video"),sameImage:window.__observeImage===document.querySelector("[data-ef-scene] img"),paused:window.__observeVideo.paused,storage:JSON.stringify(Object.entries(localStorage).sort())}));
+  assert(after.sameVideo&&after.sameImage&&after.paused);assert(Math.abs(after.time-before.time)<.001);assert.equal(after.storage,before.storage);assert.equal(mediaRequests,requests);assert.equal(await pause.textContent(),"再開");
+  await wide.click();await info.click();await panel.locator("[data-ef-film-credit] a").first().focus();await p.evaluate(()=>window.__observeVideo.dispatchEvent(new Event("error")));await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="photo");
+  assert(await panel.locator("[data-ef-photo-credit] a").first().evaluate(n=>n===document.activeElement));assert.equal(await panel.locator("[data-ef-film-credit]").isVisible(),false);assert((await bar.locator("[data-ef-observe-state]").textContent()).includes("写真"));assert(await p.evaluate(()=>window.__observeImage===document.querySelector("[data-ef-scene] img")));assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before.storage);assert.equal(await pause.textContent(),"再開");assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
+
+test("observation view supports keyboard disclosure, exclusive settings and clean replay or route changes",async()=>{
+ const x=await newPage(1000,820,{map:true,images:true,motion:true});try{
+  const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();
+  const flight=p.locator("#ef-root"),wide=flight.locator('[data-ef="wide"]'),info=flight.locator('[data-ef="observe-info"]'),panel=flight.locator("#ef-observe-panel"),bar=flight.locator("[data-ef-observe-bar]"),pause=flight.locator('[data-ef="pause"]'),settings=flight.locator("[data-ef-flight-settings]"),settingsToggle=flight.locator('[data-ef="flight-settings"]');
+  await pause.click();const saved=await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));await wide.click();await info.focus();await p.keyboard.press("Enter");
+  assert(await panel.isVisible());assert.equal(await info.getAttribute("aria-expanded"),"true");assert.equal(await panel.locator("[data-ef-observation]").isVisible(),false);assert.equal(await panel.locator("[data-ef-story]").isVisible(),false);assert.equal(await panel.locator("[data-ef-photo-credit]").isVisible(),false);
+  await panel.locator('[data-ef="observe-close"]').focus();await p.keyboard.press("Escape");assert.equal(await panel.isVisible(),false);assert(await flight.isVisible());assert(await info.evaluate(n=>n===document.activeElement));assert.equal(await pause.textContent(),"再開");
+  await info.click();await settingsToggle.click();assert(await settings.isVisible());assert.equal(await panel.isVisible(),false);assert.equal(await info.getAttribute("aria-expanded"),"false");
+  await info.click();assert(await panel.isVisible());assert.equal(await settings.isVisible(),false);assert.equal(await settingsToggle.getAttribute("aria-expanded"),"false");
+  await panel.locator('[data-ef="observe-close"]').click();await flight.locator('[data-ef="arrive-view"]').click();await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="photo");await pause.click();
+  assert((await bar.locator("[data-ef-observe-state]").textContent()).includes("写真"));await info.click();assert(await panel.locator("[data-ef-observation]").isVisible());
+  await flight.locator('[data-ef="replay-view"]').click();assert.equal(await info.getAttribute("aria-expanded"),"false");assert.equal(await panel.isVisible(),false);assert(await bar.isVisible());assert.equal(await wide.getAttribute("aria-pressed"),"true");
+  await pause.click();await info.click();await flight.locator('[data-ef="next"]').click();assert.equal(await panel.isVisible(),false);assert.equal(await info.getAttribute("aria-expanded"),"false");assert.equal(await wide.getAttribute("aria-pressed"),"true");
+  assert((await bar.locator("[data-ef-observe-name]").textContent()).includes("イグアス"));assert((await bar.locator("[data-ef-observe-state]").textContent()).includes("2 / 3"));
+  await pause.click();await info.click();assert.equal(await panel.locator("[data-ef-observation]").isVisible(),false);assert.equal(await panel.locator("[data-ef-photo-credit]").isVisible(),false);assert.equal(await panel.locator("[data-ef-film-credit]").isVisible(),false);
+  await settingsToggle.click();await flight.locator('[data-ef-view="flying"] [data-ef="lobby"]').click();assert(await flight.locator('[data-ef-view="lobby"]').isVisible());assert.equal(await bar.isVisible(),false);assert.equal(await flight.evaluate(n=>n.classList.contains("ef-observe-open")||n.classList.contains("ef-wide")),false);
+  assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),saved);await p.keyboard.press("Escape");assert.equal(await flight.isVisible(),false);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
+
+test("observation view remains readable across screen sizes and keeps image-off explanations available",async()=>{
+ const captures=[];
+ for(const [tag,width,height] of [["small",320,568],["phone",390,844],["landscape",844,390],["desktop",1440,900]]){const x=await newPage(width,height,{map:true,images:true});try{
+  const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="photo");
+  const flight=p.locator("#ef-root"),wide=flight.locator('[data-ef="wide"]'),info=flight.locator('[data-ef="observe-info"]'),panel=flight.locator("#ef-observe-panel"),bar=flight.locator("[data-ef-observe-bar]"),pause=flight.locator('[data-ef="pause"]'),dock=flight.locator(".ef-controls");
+  await pause.click();await wide.click();const before=await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+  const inside=async(locator,label,minHeight=0)=>{const b=await locator.boundingBox();assert(b&&b.x>=-1&&b.y>=-1&&b.x+b.width<=width+1&&b.y+b.height<=height+1&&b.height>=minHeight,label+" outside "+width+"×"+height+": "+JSON.stringify(b));return b;};
+  const barBox=await inside(bar,"summary");await inside(info,"source trigger",48);for(const b of await dock.locator(".ef-primary-controls button:visible").all())await inside(b,"primary action",48);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+  const capture=async state=>{if(!process.env.PARK_OBSERVE_CAPTURE_DIR||tag==="small")return;const dir=path.resolve(process.env.PARK_OBSERVE_CAPTURE_DIR);fs.mkdirSync(dir,{recursive:true});const filename=tag+"-observation-"+state+".png";await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:path.join(dir,filename),animations:"allow",caret:"hide"});captures.push({filename,width,height,state,paused:true});};
+  await capture("closed");await info.click();const panelBox=await inside(panel,"observation panel"),dockBox=await dock.boundingBox();assert(panelBox.y>=barBox.y+barBox.height-2,"panel overlaps summary at "+width);assert(panelBox.y+panelBox.height<=dockBox.y+2,"panel overlaps dock at "+width);
+  await inside(panel.locator('[data-ef="observe-close"]'),"close action",48);assert(await panel.locator("[data-ef-observation]").isVisible());assert.equal(await panel.evaluate(n=>n.scrollWidth>n.clientWidth+2),false);
+  await panel.locator("[data-ef-photo-credit] a").last().scrollIntoViewIfNeeded();await inside(panel.locator('[data-ef="observe-close"]'),"sticky close action",48);await capture("open");
+  await flight.locator('[data-ef="flight-settings"]').click();await flight.locator('[data-ef="museum-current"]').click();await p.locator(em+' [data-em="photo"]').click();await p.locator(em+' [data-em="close"]').click();
+  assert.equal(await pause.textContent(),"再開");assert((await bar.locator("[data-ef-observe-state]").textContent()).includes("地球儀"));await info.click();assert(await panel.locator("[data-ef-observation]").isVisible());assert.equal(await panel.locator("[data-ef-photo-credit]").isVisible(),false);assert.equal(await flight.locator("[data-ef-scene] img,video").count(),0);
+  assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);await panel.locator('[data-ef="observe-close"]').click();await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.equal(await bar.isVisible(),false);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}}
+ if(captures.length)fs.writeFileSync(path.join(path.resolve(process.env.PARK_OBSERVE_CAPTURE_DIR),"manifest.json"),JSON.stringify({kind:"development observation view review",media:"local MapLibre with a synthetic 1x1 photograph; external scenery and map tiles blocked; reduced motion",publicationReady:false,captures},null,2)+"\n");
+});
+
 test("compact flight controls keep primary actions visible and settings optional across screen orientations",async()=>{for(const [width,height] of [[320,740],[844,390],[1024,820]]){const x=await newPage(width,height,{map:true,images:true});try{
  const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();
  const root=p.locator("#ef-root"),dock=root.locator(".ef-controls"),primary=dock.locator(".ef-primary-controls"),settings=dock.locator("[data-ef-flight-settings]"),toggle=dock.locator('[data-ef="flight-settings"]');
