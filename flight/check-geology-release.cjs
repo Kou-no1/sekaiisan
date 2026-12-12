@@ -33,7 +33,7 @@ function auditCandidate(tracked,formation=m.GEOLOGY_DRAFTS,concepts=m.GEOLOGY_CO
    const candidateAsset=/^flight\/assets\/geology\/.*\.(?:webp|png|jpe?g|avif)$/i.test(name);
    const filename=parts.at(-1).toLowerCase();
    const museLocal=parts.some(p=>/^\.muse-(?:preview|intake)(?:$|-)/i.test(p));
-   const museDraft=/^flight\/assets\/muse(?:\/|$)/i.test(name)||musePrefixes.some(prefix=>filename.startsWith(prefix))||filename==="sekaiisan-muse-review.json";
+   const museDraft=/^flight\/assets\/muse(?:\/|$)/i.test(name)||musePrefixes.some(prefix=>filename.startsWith(prefix))||["sekaiisan-muse-review.json","sekaiisan-muse-technical.json"].includes(filename);
    if(local||candidateAsset||museLocal||museDraft||blocked.has(filename))errors.push("Unapproved or local-only asset is tracked: "+raw);
  }
  return {ok:errors.length===0,errors,formationDrafts:draftList.length,conceptDrafts:conceptList.length,officialCount:Array.isArray(official)?official.length:null,trackedCount:tracked.length};
