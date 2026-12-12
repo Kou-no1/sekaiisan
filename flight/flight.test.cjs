@@ -55,6 +55,24 @@ test("theater honors night, reduced motion and phase mapping on setting changes"
 
 test("next park suggestions use only actually visited stops and leave skipped sites unclaimed",()=>{const ss=[{key:"fuji",name:"富士山"},{key:"w-86",name:"ギザ"},{key:"w-75",name:"グランドキャニオン"}],films={fuji:{}, "w-75":{}},time={"w-86":{}},scenes={fuji:{}, "w-86":{},"w-75":{}};assert.deepEqual(flight.parkNextChoices(ss,new Set(),scenes,time,films).map(x=>x.id),["missions"]);assert.deepEqual(flight.parkNextChoices(ss,new Set(["w-86","w-75"]),scenes,time,films).map(x=>x.id),["history:w-86","film:w-75","atlas","missions"]);assert.deepEqual(flight.parkNextChoices(ss,new Set(["fuji"]),scenes,time,films).map(x=>x.id),["film:fuji","atlas","missions"]);});
 
+test("comparison handoff keeps two distinct completed photo stops and never invents an unvisited partner",()=>{
+ const stops=["fuji","fuji","w-303","w-86"].map(key=>sites.find(s=>s.key===key));
+ const choice=keys=>flight.parkNextChoices(stops,new Set(keys),flight.SCENES,{},{}).find(a=>a.kind==="atlas");
+ assert.deepEqual(choice(["fuji"]).keys,["fuji"]);
+ assert.deepEqual(choice(["fuji","w-303","w-86"]).keys,["fuji","w-303"]);
+ assert.deepEqual(choice(["w-86"]).keys,["w-86"]);
+ assert.equal(choice([]),undefined);
+});
+test("flight discovery provenance distinguishes displayed media and ignores imported titles or source URLs",()=>{
+ const films=require("./cinema.js").FILMS,photo={kind:"flight",keys:["fuji"],media:"photo",phase:"view"};
+ const context=flight.flightDiscoveryContext({...photo,source:"javascript:bad",title:"偽の出典"},sites,films);
+ assert.deepEqual(context.ref,photo);assert.equal(context.materials[0].source,flight.SCENES.fuji.source);assert.equal(context.materials[0].author,flight.SCENES.fuji.author);assert(!JSON.stringify(context).includes("javascript:"));
+ const filmKey=Object.keys(films)[0],movie=flight.flightDiscoveryContext({...photo,keys:[filmKey],media:"film"},sites,films);
+ assert.equal(movie.materials[0].source,films[filmKey].source);assert(movie.materials[0].kind.includes("映像"));
+ const map=flight.flightDiscoveryContext({...photo,media:"map"},sites,films);assert(map.caution.includes("観賞完了"));assert(!map.materials.some(m=>m.source===flight.SCENES.fuji.source));
+ for(const bad of [null,{...photo,keys:[]},{...photo,keys:["fuji","w-303"]},{...photo,keys:["constructor"]},{...photo,media:"evil"},{...photo,phase:"cross"},{...photo,keys:["himeji"],media:"film"}])assert.equal(flight.flightDiscoveryContext(bad,sites,films),null);
+});
+
 test("all twelve documentary scenes have distinct named attractions and bounded camera profiles",()=>{
  const keys=Object.keys(flight.SCENES);assert.equal(keys.length,12);
  assert.deepEqual(Object.keys(flight.ATTRACTIONS).sort(),keys.slice().sort());

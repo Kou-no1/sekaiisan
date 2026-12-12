@@ -2,7 +2,7 @@
 // Local asset revisions for a release candidate. No storage changes, network requests or deployment.
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const ROOT=path.resolve(__dirname,"..");
-const ASSETS=Object.freeze(["flight/flight.css","flight/museum.css","flight/scale.css","flight/expedition.css","flight/entrance.css","flight/quality.js","flight/entrance.js","flight/expedition.js","flight/scale.js","flight/museum.js","flight/cinema.js","flight/flight.js"]);
+const ASSETS=Object.freeze(["flight/flight.css","flight/museum.css","flight/discovery.css","flight/scale.css","flight/expedition.css","flight/entrance.css","flight/quality.js","flight/entrance.js","flight/expedition.js","flight/scale.js","flight/museum.js","flight/discovery.js","flight/cinema.js","flight/flight.js"]);
 function revision(bytes){
  if(!Buffer.isBuffer(bytes))throw new TypeError("Expected file bytes");
  return crypto.createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex").slice(0,12);

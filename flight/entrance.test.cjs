@@ -15,7 +15,68 @@ test("custom tour entry follows map readiness",()=>{assert.equal(e.TOUR_ENTRY.id
 test("learning grades resolve to implemented recommended activities and credited scenes",()=>{assert.equal(e.GRADES.length,8);assert.equal(new Set(e.STUDY_UNITS.map(u=>u.id)).size,e.STUDY_UNITS.length);for(const g of e.GRADES){assert(e.studyUnits(g.id).length>=3);for(const u of e.studyUnits(g.id)){assert.equal(u.alignmentStatus,"recommended");assert(e.safeScene(f.SCENES[u.photo]));assert(e.studyAvailable(u.id,{ready:true,museum:true,scale:true,expedition:true,cinema:true}));if(u.target.startsWith("route-"))assert(f.ROUTES.some(r=>r.id===u.target.slice(6)));}}assert.deepEqual(e.studyUnits("unknown"),[]);});
 test("study preferences validate grade and last activity",()=>{assert.deepEqual(e.normalizeStudy({grade:"g6",last:"history",name:"private"}),{version:1,grade:"g6",last:"history"});assert.deepEqual(e.normalizeStudy({grade:"g1",last:"history"}),{version:1,grade:"g1",last:null});assert.deepEqual(e.readStudy({getItem:()=>"{broken"}),{version:1,grade:null,last:null});assert.deepEqual(e.readStudy({getItem:()=>JSON.stringify({version:2,grade:"g6",last:"history"})}),{version:1,grade:null,last:null});assert(e.studyAvailable("wonder",{ready:false,museum:true}));assert(!e.studyAvailable("history",{ready:false,museum:true}));});
 
-test("new grade recommendations lead directly to valid story routes while old preferences survive",()=>{for(const u of e.STUDY_UNITS.filter(u=>u.target.startsWith("story-"))){assert(f.storyFor(u.target.slice(6)));assert(e.studyAvailable(u.id,{ready:true}));assert(!e.studyAvailable(u.id,{ready:false}));}assert.equal(e.STUDY_UNITS.length,17);assert.equal(e.normalizeStudy({grade:"g6",last:"history"}).last,"history");assert.equal(e.normalizeStudy({grade:"g5",last:"story-water"}).last,"story-water");});
+test("new grade recommendations lead directly to valid story routes while old preferences survive",()=>{for(const u of e.STUDY_UNITS.filter(u=>u.target.startsWith("story-"))){assert(f.storyFor(u.target.slice(6)));assert(e.studyAvailable(u.id,{ready:true}));assert(!e.studyAvailable(u.id,{ready:false}));}assert.equal(e.STUDY_UNITS.length,19);assert.equal(e.normalizeStudy({grade:"g6",last:"history"}).last,"history");assert.equal(e.normalizeStudy({grade:"g5",last:"story-water"}).last,"story-water");});
+
+test("one grade recommendation is available, explained and leaves the existing choices intact",()=>{
+ const ready=Object.freeze({ready:true,museum:true,scale:true,cinema:true}),before=JSON.stringify(e.GRADES);
+ for(const grade of e.GRADES){
+  const pick=e.recommendStudy(grade.id,ready);
+  assert(pick);assert.equal(pick.unit.id,grade.units[0]);assert(e.studyAvailable(pick.unit.id,ready));
+  assert(pick.reason.includes(grade.title));assert.equal(pick.unit.alignmentStatus,"recommended");
+ }
+ assert.equal(JSON.stringify(e.GRADES),before);assert.equal(e.recommendStudy("unknown",ready),null);
+ assert.equal(e.recommendStudy("g1",{ready:false,museum:false}),null);
+});
+test("unavailable globe recommends a usable photograph or exhibit instead of a blocked flight",()=>{
+ for(const mapStatus of ["loading","failed"]){
+  const state=Object.freeze({ready:false,mapStatus,museum:true,scale:true,cinema:true});
+  for(const grade of e.GRADES){
+   const pick=e.recommendStudy(grade.id,state);
+   assert(pick&&e.studyAvailable(pick.unit.id,state));
+   assert(["museum","atlas","history-gallery","gallery","geology"].includes(pick.unit.target));
+   assert(pick.reason.includes("地球儀を待たず"));assert(grade.units.includes(pick.unit.id));
+  }
+  assert.equal(e.recommendStudy("g3",state).unit.id,"wonder");
+  assert.equal(e.recommendStudy("g5",state).unit.id,"atlas-observe");
+  assert.equal(e.recommendStudy("g6",state).unit.id,"castle");
+ }
+ const availableMapOnly=e.recommendStudy("g3",{ready:false,museum:false});
+ assert.equal(availableMapOnly.unit.id,"map");assert(e.studyAvailable(availableMapOnly.unit.id,{ready:false}));
+});
+test("study launches carry the selected exhibition and comparison without changing old activity ids",()=>{
+ for(const [unit,siteKey] of [["wonder","fuji"],["shapes","himeji"],["castle","himeji"]]){
+  assert.deepEqual(e.studyLaunch(unit),{id:"museum",options:{studyUnit:unit,siteKey}});assert(f.SCENES[siteKey]);
+ }
+ assert.deepEqual(e.studyLaunch("atlas-observe"),{id:"atlas",options:{studyUnit:"atlas-observe",keys:["fuji","w-303"]}});
+ assert.deepEqual(e.studyLaunch("japan"),{id:"route-japan",options:{studyUnit:"japan"}});
+ assert.deepEqual(e.studyLaunch("story-water"),{id:"story-nature-water",options:{studyUnit:"story-water"}});
+ assert.equal(e.studyLaunch("unknown"),null);
+ const first=e.studyLaunch("atlas-observe");first.options.keys.push("himeji");
+ assert.deepEqual(e.studyLaunch("atlas-observe").options.keys,["fuji","w-303"]);
+ assert.deepEqual(e.COMPARE_KEYS,["fuji","w-303"]);
+});
+test("expanded learning keeps all legacy version one choices and reads only its own preference key",()=>{
+ const legacy={pre:["wonder","shapes","cinema"],g1:["wonder","shapes","cinema"],g2:["shapes","wonder","sizes","atlas-observe"],g3:["map","japan","wonder"],g4:["japan","map","castle","story-japan","history-compare"],g5:["land","japan","sizes","world","story-water","atlas-observe"],g6:["history","castle","world","time","story-civilization","history-compare","atlas-observe"],older:["history","land","tour","sizes","story-water","story-civilization","history-compare","atlas-observe"]};
+ for(const [grade,units] of Object.entries(legacy))for(const last of units){
+  const calls=[],saved={version:1,grade,last},storage={getItem:key=>{calls.push(key);return JSON.stringify(saved);}};
+  assert.deepEqual(e.readStudy(storage),saved);assert.deepEqual(calls,["sekaiisan-study-nav-v1"]);
+ }
+ assert.deepEqual(e.normalizeStudy({grade:"g6",last:"history",purpose:"private",name:"private"}),{version:1,grade:"g6",last:"history"});
+});
+test("geology and multi-angle observation are optional recommended learning with existing launch targets",()=>{
+ for(const [unit,target,grades] of [["gallery-observe","gallery",["g4","g6","older"]],["geology-observe","geology",["g5","g6","older"]]]){
+  for(const grade of grades){const u=e.studyUnits(grade).find(u=>u.id===unit);assert(u);assert.equal(u.alignmentStatus,"recommended");}
+  assert(e.studyAvailable(unit,{ready:false,museum:true}));assert(!e.studyAvailable(unit,{ready:true,museum:false}));
+  assert.deepEqual(e.studyLaunch(unit),{id:target,options:{studyUnit:unit}});
+ }
+});
+test("discovery sheet is a map-independent utility, including its empty state, outside fourteen park attractions",()=>{
+ assert.equal(e.DISCOVERY_ENTRY.id,"discovery");
+ assert(e.availability("discovery",{ready:false,museum:false,discovery:true,discoveryCount:0}));
+ assert(e.availability("discovery",{ready:false,discovery:true,discoveryCount:4}));
+ assert(!e.availability("discovery",{ready:true,museum:true}));assert(!e.availability("discovery",{discovery:false}));
+ const attractions=e.PARK_ZONES.flatMap(z=>e.parkCards(z.id));assert.equal(attractions.length,14);assert(!attractions.some(a=>a.id==="discovery"));
+});
 
 test("film gallery is independent of WebGL but requires museum and film catalog",()=>{assert(e.availability("film-gallery",{ready:false,museum:true,cinema:true}));assert(!e.availability("film-gallery",{ready:true,museum:false,cinema:true}));assert(!e.availability("film-gallery",{ready:true,museum:true,cinema:false}));});
 

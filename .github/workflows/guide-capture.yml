@@ -11,6 +11,8 @@ on:
       - 'flight/museum.css'
       - 'flight/flight.js'
       - 'flight/flight.css'
+      - 'flight/discovery.js'
+      - 'flight/discovery.css'
       - '.github/workflows/guide-capture.yml'
   workflow_dispatch:
 permissions:
@@ -56,6 +58,10 @@ jobs:
         env:
           PARK_FLIGHT_CAPTURE_DIR: ${{ runner.temp }}/guide-capture-review/flight
         run: node --test --test-name-pattern="flight capture actual theater phases" flight/browser-smoke.cjs
+      - name: Capture discovery editor and A4 output (external media blocked, synthetic text)
+        env:
+          PARK_DISCOVERY_REVIEW_DIR: ${{ runner.temp }}/guide-capture-review/discovery
+        run: node --test --test-name-pattern="discovery responsive editor and color monochrome A4" flight/browser-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

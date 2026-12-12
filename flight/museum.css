@@ -396,3 +396,12 @@
 .em-geology-destination-cta{color:#ffe7b7;font-weight:700}
 #ef-museum-dialog .em-geology-destination:focus-visible{outline:3px solid #ffe7b7;outline-offset:2px}
 @media(max-width:480px){.em-geology-destination-grid{grid-template-columns:minmax(0,1fr)}#ef-museum-dialog .em-geology-destination{min-height:88px}}
+
+/* One consistent finish to an observation, comparison or experiment. */
+.em-discovery-actions{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px;min-width:0;margin:14px 0;padding:14px;border:1px solid #e8ce9566;border-radius:12px;background:#243d46;overflow-wrap:anywhere}
+.em-discovery-actions>.em-note{margin:0;color:#e8eff3}
+#ef-museum-dialog [data-em-discovery]{min-height:48px;min-width:0;max-width:100%;padding:12px 20px;white-space:normal;background:#f3ddb0;color:#172d38;border-color:#f3ddb0;font-weight:800}
+#ef-museum-dialog .em-discovery-worksheet{display:flex;align-items:center;min-height:48px;max-width:100%;padding:8px 0;color:#e8eff3;text-decoration:underline;text-underline-offset:3px;line-height:1.5;overflow-wrap:anywhere}
+#ef-museum-dialog [data-em-discovery]:focus-visible,#ef-museum-dialog .em-discovery-worksheet:focus-visible{outline:3px solid #ffe7b7;outline-offset:3px}
+#ef-museum-dialog .em-discovery-actions[hidden],#ef-museum-dialog .em-discovery-actions>[hidden]{display:none!important}
+@media(max-width:480px){.em-discovery-actions{padding:12px;justify-items:stretch}#ef-museum-dialog [data-em-discovery]{width:100%}}

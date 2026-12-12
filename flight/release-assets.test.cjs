@@ -4,7 +4,7 @@ const {ASSETS,revision,stamp,run}=require("./stamp-release-assets.cjs");
 const fixture=()=>ASSETS.map(name=>'<script src="'+name+'?v=1.26.0"></script>').join("\n")+'\n<div id="legacy-data">unchanged</div>';
 test("release asset stamping is deterministic, changes only revision strings, and rejects missing or duplicate references",()=>{
  const input=fixture(),read=name=>Buffer.from("asset:"+name),first=stamp(input,read);
- assert.equal(first.changed,true);assert.equal(Object.keys(first.revisions).length,12);
+ assert.equal(first.changed,true);assert.equal(Object.keys(first.revisions).length,14);
  assert.equal(first.html.replace(/&amp;rev=[0-9a-f]{12}/g,""),input);
  assert.equal(stamp(first.html,read).changed,false);
  const changed=stamp(first.html,name=>Buffer.from("asset:"+name+(name==="flight/museum.js"?" updated":"")));
@@ -25,8 +25,8 @@ test("release cache check never writes until explicitly requested",()=>{
   assert.equal(run(root,true).written,true);assert.equal(run(root,false).ok,true);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
-test("current release candidate index matches all twelve tracked JS and CSS files",()=>{
+test("current release candidate index matches all fourteen tracked JS and CSS files",()=>{
  const result=run(path.resolve(__dirname,".."),false);
  assert.equal(result.ok,true,"Run node flight/stamp-release-assets.cjs --write before final candidate verification");
- assert.equal(Object.keys(result.revisions).length,12);
+ assert.equal(Object.keys(result.revisions).length,14);
 });

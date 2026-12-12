@@ -22,6 +22,7 @@ async function newPage(width,height,opts={}){
  return {page,errors,messages,close:()=>context.close()};
 }
 const ee="#ef-entrance-dialog",em="#ef-museum-dialog",ex="#ef-expedition-dialog";
+const ed="#ef-discovery-dialog";
 test("mock photograph PNG is decodable by Chromium",async()=>{const x=await newPage(320,400);try{
  const data="data:image/png;base64,"+pixel.toString("base64");
  const size=await x.page.evaluate(async src=>{const img=new Image();img.src=src;await img.decode();return [img.naturalWidth,img.naturalHeight];},data);
@@ -348,7 +349,7 @@ test("grade recommendations are optional, usable without WebGL and persist only 
  const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");const entry=p.locator(ee+' [data-ee="study-open"]');const rect=await entry.boundingBox();assert(rect.height>=48&&rect.y>=0&&rect.y+rect.height<=568);await entry.click();
  const nav=p.locator(ee+" [data-ee-study]");await nav.locator('[data-ee="study-grade"][data-key="g6"]').click();
  assert((await nav.locator("[data-ee-study-heading]").textContent()).includes("小6"));assert(await nav.locator('[data-ee="study-start"][data-key="castle"]').isEnabled());assert(await nav.locator('[data-ee="study-start"][data-key="history"]').isDisabled());
- await nav.locator('[data-ee="study-start"][data-key="castle"]').click();await visible(p,em+"[open]");await p.locator(em+' [data-em="close"]').click();
+ assert.equal(await nav.locator("[data-ee-recommended]").count(),1);assert.equal(await nav.locator("[data-ee-recommended]").getAttribute("data-key"),"castle");await nav.locator('[data-ee="study-start"][data-key="castle"]').click();await visible(p,em+"[open]");assert((await p.locator(em+" [data-em-detail] h2").textContent()).includes("姫路城"));await p.locator(em+' [data-em="close"]').click();
  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-study-nav-v1"))),{version:1,grade:"g6",last:"castle"});
  await p.reload();await visible(p,"#ef-entrance-entry");if(!await p.locator(ee).isVisible())await p.locator("#ef-entrance-entry").click();
  assert((await entry.textContent()).includes("小6"));assert(await p.locator(ee+' [data-ee="study-resume"]').isEnabled());await entry.click();
@@ -1242,6 +1243,8 @@ test("story completion can visit mission board and return; park exit confirmatio
  const note=p.locator("[data-ef-story-note]").first();await note.fill("メモを残している");
  await p.locator('#ef-root [data-ef="park-next"][data-ef-key="missions"]').click();await visible(p,ex+"[open]");await p.locator(ex+' [data-ex="close"]').click();assert.equal(await note.inputValue(),"メモを残している");
  const park=p.locator('#ef-root [data-ef="park"]');p.once("dialog",d=>d.dismiss());await park.click();assert.equal(await note.inputValue(),"メモを残している");assert(await p.locator('#ef-root [data-ef-view="done"]').isVisible());
+ for(const action of ["passport","lobby","exit"]){p.once("dialog",d=>d.dismiss());await p.locator('#ef-root [data-ef="'+action+'"]:visible').first().click();assert.equal(await note.inputValue(),"メモを残している");assert(await p.locator('#ef-root [data-ef-view="done"]').isVisible());}
+ p.once("dialog",d=>d.dismiss());await p.keyboard.press("Escape");assert.equal(await note.inputValue(),"メモを残している");
  p.once("dialog",d=>d.accept());await park.click();await visible(p,ee+"[open]");assert.equal(await p.locator("#ef-root").isVisible(),false);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
 
@@ -2110,3 +2113,87 @@ test("geology capture actual learning screens for visual review",{skip:!process.
  const cards=shots.map(s=>'<figure><a href="'+esc(s.filename)+'"><img loading="lazy" src="'+esc(s.filename)+'" alt="'+esc(s.title)+'"></a><figcaption>'+esc(s.title)+' ｜ '+s.viewport.width+'×'+s.viewport.height+'</figcaption></figure>').join("");
  fs.writeFileSync(path.join(dir,"review.html"),'<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>地形探究・実画面レビュー</title><style>body{margin:0;background:#102334;color:#edf5fa;font:16px/1.6 system-ui,sans-serif}main{max-width:1360px;margin:auto;padding:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}figure{margin:0;padding:10px;border:1px solid #7894a7;background:#17394d;border-radius:10px}img{display:block;max-width:100%;height:auto;margin:auto}figcaption{padding:9px 0}h1{color:#ffe2a5}</style><main><h1>地形探究パーク｜実画面レビュー</h1><p>開発版のブラウザ画面。'+esc(manifest.mode)+'。実機・専門監修・公開承認とは別。</p><div class="grid">'+cards+'</div></main></html>');
 });
+
+// End-to-end learning result: context, local data, provenance and paper remain connected.
+test("discovery comparison saves evidence, protects drafts and restores a reviewed backup without replacing older records",async()=>{const x=await newPage(390,844);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+ const legacy={"sekaiisan-museum-v1":JSON.stringify({fuji:{note:"もとのメモ",favorite:true,observed:null}}),"sekaiisan-earth-flight-v1":JSON.stringify({visits:{fuji:{date:"2026-12-01"}},completed:{}}),"sekaiisan-study-nav-v1":JSON.stringify({version:1,grade:"g6",last:"castle"})};
+ await p.evaluate(values=>Object.entries(values).forEach(([k,v])=>localStorage.setItem(k,v)),legacy);
+ await p.locator(ee+' [data-ee="compare-start"]').click();await visible(p,em+"[open]");
+ assert.deepEqual(await p.locator(em+" [data-em-atlas-pane]").evaluateAll(ns=>ns.map(n=>n.dataset.emAtlasPane)),["fuji","w-303"]);
+ await p.locator(em+' [data-em-discovery="atlas"]').click();await visible(p,ed+"[open]");
+ const observation=p.locator(ed+' [data-ed-field="observation"]');const literal='<img src=x onerror="window.bad=1">山と滝の形の違いを見つけた';
+ await observation.fill(literal);await p.locator(ed+' [data-ed-field="reasoning"]').fill("写真の輪郭を手がかりに考えた。実際の大きさは写真だけで比べられない。");
+ p.once("dialog",d=>d.dismiss());await p.keyboard.press("Escape");assert(await p.locator(ed).isVisible());assert.equal(await observation.inputValue(),literal);assert(await p.locator(em).isVisible());
+ p.once("dialog",d=>d.dismiss());await p.evaluate(()=>location.hash="himeji");await p.waitForFunction(()=>location.hash==="");assert.equal(await observation.inputValue(),literal);assert.equal(await p.locator("#cardView").isVisible(),false);
+ await p.locator(ed+' [data-ed="save"]').click();assert((await p.locator(ed+" [data-ed-status]").textContent()).includes("保存しました"));
+ let saved=await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-discovery-v1")));assert.equal(saved.records.length,1);assert.deepEqual(saved.records[0].ref,{kind:"atlas",keys:["fuji","w-303"]});assert.equal(saved.records[0].observation,literal);assert.equal(await p.evaluate(()=>window.bad),undefined);
+ const exportEvent=p.waitForEvent("download");await p.locator(ed+' [data-ed="export-text"]').click();const exported=await exportEvent,report=fs.readFileSync(await exported.path(),"utf8");assert(report.includes(literal));assert(report.includes("commons.wikimedia.org/wiki/File:"));assert(report.includes("Chensiyuan"));
+ await p.locator(ed+' [data-ed="back"]').click();const backupEvent=p.waitForEvent("download");await p.locator(ed+' [data-ed="backup"]').click();const backupFile=await backupEvent,backup=JSON.parse(fs.readFileSync(await backupFile.path(),"utf8"));
+ backup.records[0].observation="重複で上書きしてはいけない";backup.records.push({ref:{kind:"geology-model",modelId:"river",prediction:null,step:0},observation:"流れる水を調べたい",reasoning:"",question:"何を手がかりにできる？",createdAt:"2026-12-12T00:00:00.000Z",updatedAt:"2026-12-12T00:00:00.000Z"});
+ await p.locator(ed+" [data-ed-file]").setInputFiles({name:"backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(backup))});
+ await visible(p,ed+' [data-ed-view="import"]');assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-discovery-v1")).records.length),1);
+ await p.locator(ed+' [data-ed="confirm-import"]').click();saved=await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-discovery-v1")));assert.equal(saved.records.length,2);assert.equal(saved.records[0].observation,literal);
+ await p.locator(ed+" [data-ed-file]").setInputFiles({name:"future.json",mimeType:"application/json",buffer:Buffer.from('{"version":99,"records":[]}')});await p.waitForFunction(()=>document.querySelector('[data-ed-status]').textContent.includes("新しい版"));assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-discovery-v1")).records.length),2);
+ assert.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(legacy)),legacy);
+ await p.locator(ed+' [data-ed="close"]').click();await p.locator(em+' [data-em="park"]').click();await visible(p,ee+"[open]");
+ await p.locator(ee+' [data-ee="launch"][data-key="discovery"]').click();assert.equal(await p.locator(ed+" [data-ed-record]").count(),2);
+ await p.reload();await p.locator("#ef-entrance-entry").click();await p.locator(ee+' [data-ee="launch"][data-key="discovery"]').click();assert.equal(await p.locator(ed+" [data-ed-record]").count(),2);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+test("discovery geology model records an unanswered prediction and restores the exact teaching step without stamps",async()=>{const x=await newPage(768,900);try{
+ const p=x.page;await p.goto(origin);await p.locator(ee+' [data-key="geology"]').click();await p.locator(em+' [data-em-geology-entry-route="experiment"]').click();
+ const lab=p.locator(em+" [data-em-geology-model]");await lab.locator('[data-em-geology-model-mode="river"]').click();for(let i=0;i<2;i++)await lab.locator('[data-em-geology-model-action="advance"]').click();
+ await lab.locator('[data-em-discovery="geology-model"]').click();await visible(p,ed+"[open]");assert((await p.locator(ed+" .ed-clues").textContent()).includes("未選択"));assert((await p.locator(ed+" .ed-clues").textContent()).includes("2 / 5"));
+ await p.locator(ed+' [data-ed-field="observation"]').fill("モデルで変わった場所を見つけた");await p.locator(ed+' [data-ed="save"]').click();
+ const record=await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-discovery-v1")).records[0]);assert.deepEqual(record.ref,{kind:"geology-model",modelId:"river",prediction:null,step:2});
+ await p.locator(ed+' [data-ed="return"]').click();assert.equal(await p.locator(ed).isVisible(),false);assert((await lab.locator("[data-em-geology-model-step]").textContent()).includes("2 / 5"));assert.equal(await lab.locator('[data-em-geology-model-prediction][aria-pressed="true"]').count(),0);
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+test("discovery in a live film explicitly pauses and preserves the current video and source",async()=>{const x=await newPage(1000,820,{map:true,images:true,films:true,motion:true});try{
+ const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();await p.locator('#ef-root [data-ef="arrive-view"]').click();
+ await p.waitForFunction(()=>document.querySelector("#ef-root")?.classList.contains("ef-film-active"));
+ await p.evaluate(()=>window.__discoveryVideo=document.querySelector("#ef-root video"));await p.locator('#ef-root [data-ef="discovery-current"]').click();await visible(p,ed+"[open]");
+ assert((await p.locator(ed+" .ed-clues").textContent()).includes("実写映像"));assert.equal(await p.evaluate(()=>window.__discoveryVideo.paused),true);
+ const at=await p.evaluate(()=>window.__discoveryVideo.currentTime);await p.locator(ed+' [data-ed-field="observation"]').fill("映像で見えた山の輪郭");await p.locator(ed+' [data-ed="save"]').click();
+ const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-discovery-v1")).records[0]);assert.deepEqual(saved.ref,{kind:"flight",keys:["fuji"],media:"film",phase:"view"});
+ await p.locator(ed+' [data-ed="return"]').click();assert.equal(await p.evaluate(()=>window.__discoveryVideo===document.querySelector("#ef-root video")),true);assert(Math.abs(await p.evaluate(()=>window.__discoveryVideo.currentTime)-at)<.1);assert.equal(await p.locator('#ef-root [data-ef="pause"]').textContent(),"再開");assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+test("discovery completed-flight comparison opens only the two observed stops",async()=>{const x=await newPage(1000,820,{map:true,images:true,motion:true});try{
+ const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.clock.install();await p.locator(ee+' [data-key="cinema"]').click();
+ for(let i=0;i<2;i++){await p.locator('#ef-root [data-ef="arrive-view"]').click();await p.clock.fastForward(41000);}
+ await p.locator('#ef-root [data-ef="next"]').click();await visible(p,'#ef-root [data-ef-view="done"]');await p.locator('#ef-root [data-ef="park-next"][data-ef-key="atlas"]').click();
+ assert.deepEqual(await p.locator(em+" [data-em-atlas-pane]").evaluateAll(ns=>ns.map(n=>n.dataset.emAtlasPane)),["fuji","w-303"]);await p.locator(em+' [data-em-discovery="atlas"]').click();assert.equal(await p.locator(ed+" .ed-site").count(),2);assert.equal(await p.locator(ed+" .ed-sites").textContent().then(t=>t.includes("ヨセミテ")),false);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+test("discovery responsive editor and color monochrome A4 preserve full learner text",async()=>{const x=await newPage(390,844);try{
+ const p=x.page,dir=process.env.PARK_DISCOVERY_REVIEW_DIR;if(dir)fs.mkdirSync(dir,{recursive:true});await p.goto(origin);await p.locator(ee+' [data-ee="compare-start"]').click();await p.locator(em+' [data-em-discovery="atlas"]').click();
+ const note="山と滝の形の違いを、資料の輪郭から見つけた。".repeat(10),reason="見たことと考えたことを分けた。".repeat(12),question="次は別の場所の写真も比べたい。";
+ for(const [key,value] of Object.entries({observation:note,reasoning:reason,question}))await p.locator(ed+' [data-ed-field="'+key+'"]').fill(value);
+ for(const [width,height] of [[320,568],[390,844],[768,1024],[1440,900],[844,390]]){
+  await p.setViewportSize({width,height});await p.locator(ed+" .ed-scroll").evaluate(n=>n.scrollTop=0);
+  assert(await p.locator(ed+" .ed-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2),"discovery horizontal overflow "+width);
+  assert(await p.locator(ed+' [data-ed="close"]').evaluate(n=>n.getBoundingClientRect().height>=48));assert(await p.locator(ed+" textarea").first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=16));
+  if(dir)await p.screenshot({path:path.join(dir,"discovery-"+width+"x"+height+".png")});
+ }
+ await p.setViewportSize({width:1000,height:900});await p.evaluate(()=>window.print=()=>{window.__discoveryPrinted=true;});
+ for(const mode of ["color","mono"]){
+  if(mode==="mono")await p.locator(ed+' [data-ed="monochrome"]').click();await p.locator(ed+' [data-ed="print"]').click();assert.equal(await p.evaluate(()=>window.__discoveryPrinted),true);
+  await p.emulateMedia({media:"print"});assert.equal(await p.locator('[data-ed-print-field="observation"] .ed-user-text').textContent(),note);assert.equal(await p.locator('[data-ed-print-field="reasoning"] .ed-user-text').textContent(),reason);assert.equal(await p.locator("[data-ed-print] .ed-sketch-box").count(),2);
+  const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true});const pages=(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length;assert(pages>=1&&pages<=6,"bounded A4 pages "+pages);
+  if(dir)fs.writeFileSync(path.join(dir,"discovery-"+mode+".pdf"),pdf);await p.emulateMedia({media:"screen"});await p.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+ }
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+
+test("discovery saved globe evidence returns to its location after reload, with no invented photo evidence",async()=>{const x=await newPage(390,844);try{
+ const p=x.page;await p.addInitScript(()=>localStorage.setItem("sekaiisan-discovery-v1",JSON.stringify({version:1,records:[{ref:{kind:"flight",keys:["fuji"],media:"map",phase:"view"},observation:"地球儀で位置を見つけた",reasoning:"",question:"",createdAt:"2026-12-12T00:00:00.000Z",updatedAt:"2026-12-12T00:00:00.000Z"}]})));
+ await p.goto(origin);await p.locator(ee+' [data-key="discovery"]').click();await p.locator(ed+' [data-ed="edit"]').click();assert((await p.locator(ed+" .ed-clues").textContent()).includes("地球儀"));assert.equal(await p.locator(ed+' .ed-sources a[href*="commons.wikimedia.org"]').count(),0);
+ await p.locator(ed+' [data-ed="return"]').click();await visible(p,"#cardView");assert((await p.locator("#cardView h2").textContent()).includes("富士山"));assert.equal(new URL(p.url()).hash,"#fuji");assert.equal(await p.locator(em).isVisible(),false);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
+test("discovery module unavailable hides its activity actions while original museum remains usable",async()=>{const x=await newPage(390,844);try{
+ const p=x.page;await p.route("**/flight/discovery.js?*",r=>r.abort());await p.goto(origin);const sheet=p.locator(ee+' [data-key="discovery"]');assert.equal(await sheet.isEnabled(),false);
+ await p.locator(ee+' [data-key="museum"]').first().click();await p.locator(em+' [data-em="card"][data-key="fuji"]').click();assert.equal(await p.locator(em+" [data-em-discovery]:visible").count(),0);assert(await p.locator(em+" [data-em-note]").isVisible());assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});

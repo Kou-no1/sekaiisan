@@ -353,3 +353,7 @@
 #ef-root.ef-wide.ef-observe-open #ef-observe-panel .ef-medium,#ef-root.ef-wide.ef-observe-open #ef-observe-panel .ef-photo-credit,#ef-root.ef-wide.ef-observe-open #ef-observe-panel .ef-terrain-credit{font-size:13px;line-height:1.65}
 @media(max-width:600px) and (orientation:portrait){#ef-root.ef-wide .ef-flight:not([hidden]){--ef-observe-top:max(78px,calc(env(safe-area-inset-top) + 70px));--ef-observe-bottom:max(50px,calc(env(safe-area-inset-bottom) + 42px));gap:8px}.ef-observe-bar{width:100%;gap:8px}.ef-observe-summary strong{font-size:15px}}
 @media(max-height:500px) and (orientation:landscape){#ef-root.ef-wide .ef-flight:not([hidden]){--ef-observe-top:max(62px,calc(env(safe-area-inset-top) + 54px));--ef-observe-bottom:max(36px,calc(env(safe-area-inset-bottom) + 31px));--ef-observe-gutter:12px;gap:8px}.ef-observe-bar{max-width:min(640px,100%);padding-block:5px}.ef-observe-summary strong{font-size:15px}.ef-observe-summary span{font-size:12px}}
+
+/* Explicit recording pauses the trip; the observation disclosure stays display-only. */
+#ef-root .ef-discovery-current{display:block;min-height:48px;max-width:100%;margin:12px 0 0;padding:10px 14px;font-size:16px;line-height:1.5;white-space:normal;pointer-events:auto;background:#163e55;border-color:#82b8cd;color:#f3fbff;text-shadow:none}
+#ef-root .ef-discovery-list{min-height:48px;font-size:16px;margin-bottom:12px}
