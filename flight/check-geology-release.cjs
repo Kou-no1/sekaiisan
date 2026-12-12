@@ -3,6 +3,7 @@
 const path=require("node:path"),{execFileSync}=require("node:child_process"),m=require("./museum.js");
 const ROOT=path.resolve(__dirname,"..");
 const {PARK_ART_SLOTS,PARK_COMPACT_SLOTS}=require("./entrance.js");
+const musePrefixes=require("./muse-review.js").SLOTS.map(s=>s.id.toLowerCase()+"-");
 function auditCandidate(tracked,formation=m.GEOLOGY_DRAFTS,concepts=m.GEOLOGY_CONCEPT_DRAFTS,official=m.GEOLOGY_ART){
  const errors=[];
  if(!Array.isArray(tracked)||tracked.some(p=>typeof p!=="string"))throw new TypeError("Expected tracked path array");
@@ -30,7 +31,10 @@ function auditCandidate(tracked,formation=m.GEOLOGY_DRAFTS,concepts=m.GEOLOGY_CO
    const name=raw.replaceAll("\\","/").replace(/^\.\//,""),parts=name.split("/");
    const local=parts.some(p=>/^\.(?:geology(?:-concept)?|park-art(?:-compact)?)-preview(?:$|-install-)/.test(p));
    const candidateAsset=/^flight\/assets\/geology\/.*\.(?:webp|png|jpe?g|avif)$/i.test(name);
-   if(local||candidateAsset||blocked.has(parts.at(-1).toLowerCase()))errors.push("Unapproved or local-only asset is tracked: "+raw);
+   const filename=parts.at(-1).toLowerCase();
+   const museLocal=parts.some(p=>/^\.muse-(?:preview|intake)(?:$|-)/i.test(p));
+   const museDraft=/^flight\/assets\/muse(?:\/|$)/i.test(name)||musePrefixes.some(prefix=>filename.startsWith(prefix))||filename==="sekaiisan-muse-review.json";
+   if(local||candidateAsset||museLocal||museDraft||blocked.has(filename))errors.push("Unapproved or local-only asset is tracked: "+raw);
  }
  return {ok:errors.length===0,errors,formationDrafts:draftList.length,conceptDrafts:conceptList.length,officialCount:Array.isArray(official)?official.length:null,trackedCount:tracked.length};
 }

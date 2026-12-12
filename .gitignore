@@ -13,3 +13,6 @@
 /.geology-concept-preview/
 /.geology-concept-preview-install-*/
 
+# Muse received videos and review output are local only, pending separate approval.
+/.muse-preview/
+/.muse-intake/

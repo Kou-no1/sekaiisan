@@ -7,7 +7,7 @@ const ROOT=path.resolve(__dirname,"..");
 const FILES=Object.freeze(["index.html","favicon.ico","favicon.svg","apple-touch-icon.png",...ASSETS,
  "flight/guide.html","flight/pack/preview.html","flight/pack/geology-observation.html","flight/pack/geology-process.html",
  "flight/pack/geology-experiment.html","flight/pack/himeji-evidence.html","flight/pack/stone-land.html","flight/pack/worksheet-catalog.json",
- "flight/local-preview.md"]);
+ "flight/local-preview.md","flight/muse-review.html","flight/muse-review.js","flight/muse-review.md"]);
 function checkEntries(entries){
  if(!Array.isArray(entries)||entries.length!==FILES.length)throw Error("Incomplete preview file list");
  const byName=new Map(entries.map(e=>[e.name,e]));

@@ -2197,3 +2197,26 @@ test("discovery module unavailable hides its activity actions while original mus
  const p=x.page;await p.route("**/flight/discovery.js?*",r=>r.abort());await p.goto(origin);const sheet=p.locator(ee+' [data-key="discovery"]');assert.equal(await sheet.isEnabled(),false);
  await p.locator(ee+' [data-key="museum"]').first().click();await p.locator(em+' [data-em="card"][data-key="fuji"]').click();assert.equal(await p.locator(em+" [data-em-discovery]:visible").count(),0);assert(await p.locator(em+" [data-em-note]").isVisible());assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+
+test("local Muse intake lists 36 prompts, rejects duplicate files, previews only selected assets and exports review-only data",async()=>{
+ for(const [width,height] of [[320,568],[1440,900]]){
+ const x=await newPage(width,height);try{
+  const p=x.page;await p.goto(origin+"/flight/muse-review.html");await visible(p,"#review-app");
+  assert.equal(await p.locator("[data-slot]").count(),36);assert((await p.locator("#review-count").textContent()).startsWith("0 / 36"));
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.equal(await p.locator("#review-prompt").getAttribute("href"),"https://docs.google.com/document/d/1TAAyYt3welSCHEzecZlaOI3fNC3gMl5tTSMUiNM_cPk/edit?tab=t.dkjcbdk8xvj2");
+  await p.locator('[data-filter="HISTORY"]').click();assert.equal(await p.locator("[data-slot]").count(),12);await p.locator('[data-filter="ALL"]').click();
+  const before=await p.evaluate(()=>JSON.stringify(localStorage));
+  const webp=Buffer.from("UklGRjgAAABXRUJQVlA4ICwAAADwAQCdASoEAAQAAUAmJaACdLoB+AAETAAA/vSIh/5Z8/hs49/996A3gYAAAA==","base64");
+  await p.locator("#review-files").setInputFiles([{name:"SEK-FUJI-FLIGHT-poster.webp",mimeType:"image/webp",buffer:webp},{name:"SEK-W-75-FLIGHT-1080p.mp4",mimeType:"video/mp4",buffer:Buffer.from("not-a-video")},{name:"SEK-W-75-FLIGHT-master.mp4",mimeType:"video/mp4",buffer:Buffer.from("a")},{name:"SEK-W-75-FLIGHT-master.mov",mimeType:"video/quicktime",buffer:Buffer.from("b")}]);
+  assert((await p.locator("#review-intake").textContent()).includes("2件／保留 2件"));assert.equal(await p.locator("#review-rejected li").count(),2);
+  assert((await p.locator("#review-count").textContent()).startsWith("2 / 36"));await p.locator('[data-preview="poster"]').click();
+  await wait(p,()=>document.querySelector("#review-result").textContent.includes("要確認"));
+  assert.equal(await p.locator("#review-media img").count(),1);assert((await p.locator("#review-result").textContent()).includes("4×4"));
+  await p.locator("#review-checks input").first().check();await p.locator('[data-slot="SEK-W-75-FLIGHT"]').click();assert.equal(await p.locator("#review-media img").count(),0);
+  await p.locator('[data-preview="1080p"]').click();await wait(p,()=>document.querySelector("#review-result").textContent.includes("要確認"));assert(await p.locator("#review-media video").evaluate(v=>v.paused&&v.muted));
+  const downloadPromise=p.waitForEvent("download");await p.locator("#review-export").click();const download=await downloadPromise;const report=JSON.parse(fs.readFileSync(await download.path(),"utf8"));
+  assert.equal(report.publicationReady,false);assert.equal(report.received.length,2);assert.equal(report.rejected.length,2);assert(report.received.every(r=>r.metadata?.ok===false));assert.deepEqual(report.review,[{id:"SEK-FUJI-FLIGHT",checked:["shape"]}]);
+  await p.locator("#review-reset").click();assert((await p.locator("#review-count").textContent()).startsWith("0 / 36"));assert.equal(await p.locator("#review-media video").count(),0);assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}}
+});
