@@ -1,0 +1,18 @@
+# Unreviewed local-only geology artwork; never publish with the application.
+/.geology-preview/
+/.geology-preview-install-*/
+
+# Unreviewed local-only park artwork.
+/.park-art-preview/
+/.park-art-preview-install-*/
+
+# Compact local-only review candidates.
+/.park-art-compact-preview/
+/.park-art-compact-preview-install-*/
+# Local-only fictional geology park concept art, separate from formation images.
+/.geology-concept-preview/
+/.geology-concept-preview-install-*/
+
+# Muse received videos and review output are local only, pending separate approval.
+/.muse-preview/
+/.muse-intake/

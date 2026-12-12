@@ -30,3 +30,378 @@
 .em-display .em-scroll{padding:8px 14px;max-width:none}.em-display .em-image{height:clamp(230px,64vh,900px)}.em-display .em-info,.em-display .em-detail-actions{display:none}.em-display .em-detail-heading h2{font-size:24px;margin:3px 0}.em-display .em-detail-heading p{display:none}
 @media(max-width:740px){.em-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.em-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.em-stats>div{padding:9px}.em-card-body{padding:9px}.em-card-body strong{font-size:15px}.em-image{height:clamp(190px,43vh,420px)}.em-nav{gap:5px;padding:9px 10px}.em-nav-actions{gap:4px}#ef-museum-dialog .em-nav-actions button,#ef-museum-dialog .em-tools button{font-size:12px;padding:8px 10px}.em-display .em-image{height:clamp(220px,60vh,700px)}}
 @media(max-height:500px) and (orientation:landscape){.em-nav{padding:5px 12px}.em-display .em-detail-heading,.em-display .em-tabs,.em-display [data-em-detail]>.em-actions,.em-display .em-tag{display:none}.em-display .em-image{height:calc(100dvh - 140px);min-height:150px}.em-image{height:240px}}
+
+/* v1.18.2 Documentary observation gallery. Playback starts only by an explicit action. */
+.em-stats,.em-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+.em-filters{grid-template-columns:repeat(5,minmax(0,1fr))}
+.em-film-frame{padding:clamp(10px,2vw,18px);border:1px solid #a9c9e26b;border-radius:16px;background:#0a1b2c}
+.em-film-frame h3{font-size:clamp(18px,3vw,27px);margin:0 0 12px;overflow-wrap:anywhere}
+.em-film-poster{background:#091625;border-radius:10px;overflow:hidden}
+.em-film-poster img{display:block;width:100%;max-height:55vh;object-fit:contain}
+.em-film-poster .em-credit{margin:6px 10px 10px}
+.em-film-video{display:block;width:100%;max-height:65vh;aspect-ratio:16/9;object-fit:contain;background:#07111c;border-radius:10px}
+.em-film-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.em-film-quality{display:flex;flex-wrap:wrap;gap:8px}
+#ef-museum-dialog .em-film-tools button{min-height:48px;font-size:15px}
+#ef-museum-dialog [data-em="film-play"]{flex:1 1 180px}
+.em-film-frame [data-em-film-status]{min-height:2.4em}
+@media(max-width:740px){.em-stats,.em-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.em-film-tools{display:grid;grid-template-columns:1fr}.em-film-quality{display:grid;grid-template-columns:1fr 1fr}.em-film-poster img{max-height:42vh}.em-film-video{max-height:45vh}.em-film-frame h3{font-size:19px}}
+
+/* v1.20 historical comparison: separate evidence from interpretation */
+.em-history-intro{grid-column:1/-1;padding:16px;background:#173b50;border:1px solid #dec594;border-radius:14px;display:grid;gap:7px}.em-history-intro strong{font-size:21px}.em-history-intro p{font-size:15px;margin:0;line-height:1.65}
+.em-history-era{font-size:12px;line-height:1.5;color:#d7e8f6}.em-history-cta{font-size:16px;font-weight:800;color:#ffe3ac}
+.em-compare{margin:14px 0}.em-compare>h3{font-size:clamp(23px,3vw,32px);margin:8px 0}
+.em-compare-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.em-compare-card{min-width:0;display:flex;flex-direction:column;gap:8px;padding:14px;background:#102c42;border:1px solid #b4cee17d;border-radius:14px;overflow-wrap:anywhere}
+.em-compare-card h3{font-size:18px;line-height:1.4;margin:0;color:#f1dbad}
+.em-compare-card p{font-size:15px;line-height:1.6;margin:0}.em-compare-card .em-note,.em-compare-card .em-credit p{font-size:12px}.em-compare-card button{margin-top:auto}
+.em-compare-image{display:grid;place-items:center;gap:8px;min-height:100px;background:#0a192b;border-radius:10px;padding:8px}.em-compare-image[hidden]{display:none!important}.em-compare-image img{display:block;width:100%;max-height:46vh;object-fit:contain}.em-compare-image strong{font-size:14px;color:#ffdea0}
+.em-uncertain{background:#263e53;padding:10px;border-left:3px solid #f3d9a8;border-radius:7px}
+.em-evidence-options{display:grid;gap:8px}.em-evidence-options button{min-height:56px!important;text-align:left;font-size:16px!important}
+.em-local-preview{border:1px solid #9fbed579;border-radius:12px;padding:13px;margin:14px 0;background:#162f46}.em-local-preview summary{cursor:pointer;min-height:48px;font-weight:700;line-height:1.6}
+@media(max-width:760px){.em-compare-grid{grid-template-columns:1fr}.em-compare-card h3{font-size:19px}.em-compare-card{padding:12px}}
+
+/* v1.21: two-site high-resolution observation lab, independent of WebGL */
+.em-filters{grid-template-columns:repeat(6,minmax(0,1fr))}
+[data-em-atlas][hidden]{display:none!important}
+[data-em-atlas]{background:#143347;border:1px solid #b9d4e67d;border-radius:16px;padding:16px;margin:14px 0 20px}
+.em-atlas-title{font-size:clamp(22px,4vw,32px);line-height:1.35;margin:8px 0;color:#fff}
+.em-atlas-heading{font-size:18px;margin:18px 0 4px;color:#ffe1a6}
+.em-atlas-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#ef-museum-dialog .em-atlas-presets button{min-height:56px;font-size:15px;text-align:left;overflow-wrap:anywhere}
+.em-atlas-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.em-atlas-pane{display:flex;flex-direction:column;gap:9px;min-width:0;background:#0b2236;border:1px solid #b7cde27a;border-radius:12px;padding:12px;overflow-wrap:anywhere}
+.em-atlas-pane h3{font-size:21px;color:#fff;margin:0;line-height:1.35}
+.em-atlas-pane p{margin:0;line-height:1.65}.em-atlas-image{background:#071522;min-height:120px;max-height:48vh;overflow:auto;border-radius:10px;overscroll-behavior:contain}
+.em-atlas-image img{display:block;width:100%;height:auto;max-width:none!important}.em-atlas-image img[hidden]{display:none!important}.em-atlas-image.is-zoomed img{width:200%;max-width:none!important}
+.em-atlas-image>p{padding:12px}.em-atlas-tools{display:flex;flex-wrap:wrap;gap:8px}
+#ef-museum-dialog .em-atlas-tools button{min-height:48px;flex:1 1 120px}
+.em-atlas-cta{font-size:15px;color:#ffe3a8;font-weight:800}.em-atlas-size{font-size:12px;color:#d6eaf7}
+#ef-museum-dialog [data-em="atlas-toggle"][aria-pressed="true"]{border:3px solid #eccc89;background:#1c4259;color:#fff}
+#ef-museum-dialog [data-em="atlas-toggle"]:disabled{opacity:.7}
+@media(max-width:760px){.em-filters,.em-atlas-presets{grid-template-columns:repeat(2,minmax(0,1fr))}.em-atlas-panes{grid-template-columns:1fr}[data-em-atlas]{padding:12px}.em-atlas-image{max-height:44vh}.em-atlas-pane h3{font-size:19px}}
+
+#ef-museum-dialog [data-em="park"]{min-height:48px;border-color:#e1c78d;color:#fff}
+@media(max-width:480px){.em-nav{flex-wrap:wrap}.em-nav>div:first-child{flex:1 1 120px;min-width:0}.em-nav-actions{flex:0 0 auto;flex-wrap:wrap}#ef-museum-dialog .em-nav-actions button{min-height:48px;padding:6px 8px}.em-nav .em-eyebrow{font-size:9px}}
+
+/* v1.23 multi-angle heritage galleries: real photos, archives and reconstruction are distinct. */
+.em-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+.em-deep-gallery{padding:clamp(10px,2vw,17px);margin:14px 0;background:#143047;border:1px solid #a8c9e073;border-radius:16px}
+.em-deep-gallery>h3{font-size:clamp(21px,3vw,30px);line-height:1.4;margin:6px 0 10px}
+.em-gallery-tray{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:14px 0}
+#ef-museum-dialog .em-gallery-card{display:flex;flex-direction:column;gap:6px;text-align:left;overflow:hidden;padding:0;border-radius:10px;min-width:0;background:#10263b;color:#edf5ff}
+#ef-museum-dialog .em-gallery-card[aria-pressed="true"]{border:3px solid #f3d9a8;background:#244961;color:#fff}
+.em-gallery-thumb{width:100%;aspect-ratio:4/3;overflow:hidden;display:grid;place-items:center;background:#0a1b2e;color:#d9e8f5;text-align:center;font-size:13px}
+.em-gallery-thumb img{width:100%;height:100%;object-fit:cover}
+.em-gallery-label{padding:6px 8px 10px;display:grid;gap:4px;line-height:1.4;overflow-wrap:anywhere}
+.em-gallery-label small{font-size:10px;color:#f4dbab}.em-gallery-label strong{font-size:15px}
+.em-gallery-bar{padding:12px;border:1px solid #a8c9e068;background:#10293d;border-radius:12px;margin:12px 0}
+.em-gallery-compare-choices{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#ef-museum-dialog .em-gallery-compare-choices button{min-height:48px;white-space:normal}
+.em-gallery-panels{display:grid;gap:12px}.em-gallery-panels.is-paired{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.em-gallery-primary,.em-gallery-secondary{padding:12px;background:#0c2134;border:1px solid #a8c7dd70;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.em-gallery-primary h3,.em-gallery-secondary h3{font-size:clamp(18px,2.5vw,24px);margin:6px 0}
+.em-gallery-primary .em-frame{margin:8px 0;padding:6px}.em-gallery-primary .em-tools{gap:6px}
+.em-gallery-secondary-image{display:grid;place-items:center;min-height:100px;background:#071727;border-radius:8px;margin:8px 0;overflow:hidden}
+.em-gallery-secondary-image img{width:100%;max-height:48vh;object-fit:contain;display:block}
+.em-gallery-secondary .em-credit{margin:10px 0}
+.em-display .em-gallery-tray,.em-display .em-gallery-bar,.em-display .em-gallery-secondary{display:none}
+.em-display .em-gallery-panels.is-paired{grid-template-columns:1fr}
+@media(max-width:760px){.em-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.em-gallery-tray{grid-template-columns:repeat(2,minmax(0,1fr))}.em-gallery-panels.is-paired{grid-template-columns:1fr}.em-gallery-primary,.em-gallery-secondary{padding:9px}.em-gallery-label strong{font-size:13px}.em-gallery-primary .em-tools button{min-height:44px}}
+
+/* v1.24: permanent source dimensions and local comparison preview. */
+.em-frame [data-em-original-size]{margin:8px 0 2px;font-weight:700;color:#d8eaf6;overflow-wrap:anywhere}.em-frame [data-em-display-size]{margin:2px 0 8px}.em-gallery-local-controls{margin:10px 0 14px}.em-gallery-local-controls input{max-width:100%;box-sizing:border-box}.em-gallery-local-controls [data-em-gallery-local-status]{overflow-wrap:anywhere}
+
+/* v1.25 guided photo / illustration pairs */
+.em-gallery-presets{padding:12px;border:1px solid #dfc28f;background:#1a3d53;border-radius:12px;margin:12px 0}.em-gallery-presets>strong{color:#ffe3ac;font-size:17px}.em-gallery-presets .em-question{margin:12px 0 0}.em-display .em-gallery-presets{display:none}
+
+/* v1.26 verified local art pack and guided crops */
+.em-asset-pack{margin:10px 0;padding:12px;border:1px solid #a2c7de80;border-radius:12px;background:#10283d;min-width:0}.em-asset-pack summary{font-weight:700;cursor:pointer;color:#ffe0a4;min-height:48px;display:flex;align-items:center}.em-asset-pack input{max-width:100%;box-sizing:border-box}.em-asset-pack [data-em-asset-status]{overflow-wrap:anywhere}.em-focus-guide{border:1px solid #a6bed77a;background:#16374e;border-radius:12px;padding:12px;margin:12px 0}.em-focus-guide h4{margin:0 0 8px;color:#ffe4b1;font-size:17px}.em-focus-options{display:flex;flex-wrap:wrap;gap:8px}.em-focus-options button{min-height:48px}.em-display .em-asset-pack{display:none}
+
+/* Independent comparison viewer: preserve the original aspect ratio at every zoom level. */
+.em-gallery-secondary-image.em-secondary-viewer{display:block;overflow:auto;max-height:48vh;overscroll-behavior:contain;min-height:100px}
+.em-secondary-viewer img{display:block;width:100%;height:auto;max-width:none!important;max-height:none!important;object-fit:contain}
+.em-secondary-viewer img[hidden]{display:none!important}
+.em-secondary-viewer>p{padding:12px}
+.em-gallery-secondary .em-atlas-tools{align-items:center}
+#ef-museum-dialog .em-gallery-secondary .em-atlas-tools button{flex:0 1 auto;min-width:44px;min-height:48px}
+#ef-museum-dialog .em-gallery-secondary .em-atlas-tools button[hidden]{display:none!important}
+.em-secondary-zoom{min-width:3.5em;text-align:center;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.em-gallery-secondary-image.em-secondary-viewer{max-height:44vh}}
+
+/* Guided five-lens observation, alongside the freely selectable media cards. */
+.em-gallery-lenses{border:1px solid #b8cce17a;border-radius:14px;padding:12px;background:#112d44;margin:12px 0;min-width:0}
+.em-gallery-lenses h4{margin:0 0 5px;font-size:clamp(17px,2.5vw,21px);color:#ffe4b1}
+.em-lens-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+#ef-museum-dialog .em-lens-buttons button{display:grid;gap:4px;justify-items:center;align-content:center;min-width:0;min-height:58px;padding:6px 2px;text-align:center;overflow-wrap:anywhere}
+.em-lens-buttons small{font-size:11px;color:#e1ce9f;letter-spacing:.05em}
+.em-lens-buttons strong{font-size:clamp(12px,2vw,16px);line-height:1.4}
+#ef-museum-dialog .em-lens-buttons button[aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+.em-gallery-lenses .em-question{margin:10px 0 0}
+.em-display .em-gallery-lenses{display:none}
+@media(max-width:360px){.em-lens-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Geological formation: self-paced, accessible stages and evidence-linked observation. */
+.em-geology{background:#102b40;border:1px solid #b8cce17a;border-radius:16px;padding:clamp(10px,2vw,18px);margin:14px 0;min-width:0;overflow-wrap:anywhere}
+.em-geology>h3{font-size:clamp(22px,3vw,30px);margin:6px 0;color:#ffe4b1}
+.em-geology-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#ef-museum-dialog .em-geology-steps button{display:grid;gap:4px;justify-items:center;align-content:center;min-width:0;min-height:64px;padding:8px 4px;text-align:center;overflow-wrap:anywhere}
+.em-geology-steps small{font-size:12px;color:#ead4a4}
+.em-geology-steps strong{font-size:clamp(13px,2vw,16px);line-height:1.4}
+#ef-museum-dialog .em-geology-steps button[aria-pressed="true"],#ef-museum-dialog .em-geology-choices button[aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+.em-geology-stage{background:#173a51;border-radius:12px;padding:12px;margin:8px 0}
+.em-geology-stage h4{color:#ffe4b1;font-size:20px;margin:6px 0}
+.em-geology-choices{display:grid;gap:8px}
+#ef-museum-dialog .em-geology-choices button{min-height:48px;text-align:left;white-space:normal}
+.em-geology .em-actions button{min-height:48px}
+.em-geology .em-credit p{margin:8px 0;overflow-wrap:anywhere}
+@media(max-width:620px){.em-geology-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Formation illustrations are distinct from the present-day documentary photo. */
+.em-geology-art{margin:16px 0;padding:12px;border:1px solid #b9cfdf80;border-radius:12px;background:#0c2235;min-width:0}
+.em-geology-art h4{margin:0 0 8px;font-size:19px;color:#ffe4b1}
+.em-geology-art-frame{display:block;overflow:auto;background:#071826;min-height:90px;max-height:56vh;border-radius:9px;overscroll-behavior:contain}
+.em-geology-art-frame p{padding:12px;margin:0}
+.em-geology-art-frame img{display:block;width:100%;height:auto;max-width:none!important;max-height:none!important}
+.em-geology-art-frame img[hidden]{display:none!important}
+.em-geology-art-frame.is-zoomed img{width:200%}
+.em-geology-art input{max-width:100%;box-sizing:border-box}
+.em-geology-art [data-em-geology-art-status]{overflow-wrap:anywhere}
+@media(max-width:620px){.em-geology-art-frame{max-height:44vh}}
+
+/* Self-paced geology screening; no animated or automatically started presentation. */
+.em-geology-playback{margin:12px 0;padding:12px;background:#173a51;border:1px solid #b9cfdf80;border-radius:12px}
+.em-geology-playback>strong{font-size:18px;color:#ffe4b1}
+.em-geology-speed{display:flex;flex-wrap:wrap;gap:8px}
+#ef-museum-dialog .em-geology-speed button{min-height:48px;white-space:normal}
+#ef-museum-dialog .em-geology-speed button[aria-pressed="true"],#ef-museum-dialog [data-em-geology-play][aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+.em-geology-playback [data-em-geology-playback-status]{margin-bottom:0}
+
+/* Two-stage comparison: optional, evidence-aware and independent of playback. */
+.em-geology-comparison{margin:14px 0;padding:12px;background:#102a40;border:1px solid #b9cfdf80;border-radius:12px;min-width:0}
+#ef-museum-dialog [data-em-geology-compare-toggle]{min-height:48px;width:100%;text-align:center;white-space:normal;font-weight:700}
+.em-geology-comparison [hidden]{display:none!important}
+.em-geology-pairs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#ef-museum-dialog .em-geology-pairs button{min-height:48px;font-size:15px;font-variant-numeric:tabular-nums;white-space:normal}
+#ef-museum-dialog .em-geology-pairs button[aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+.em-geology-compare-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.em-geology-compare-pane{padding:12px;background:#173a51;border:1px solid #a7c9df50;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.em-geology-compare-pane h4{font-size:18px;color:#ffe4b1;margin:6px 0 10px}
+.em-geology-compare-image{border-radius:8px;overflow:hidden;background:#081a29;min-height:68px;display:grid;place-items:center}
+.em-geology-compare-image img{display:block;width:100%;height:auto;max-width:100%}
+.em-geology-compare-image p{padding:8px;margin:0;text-align:center}
+@media(max-width:620px){.em-geology-compare-panes{grid-template-columns:1fr}.em-geology-compare-pane{padding:10px}}
+
+/* Stage-level availability distinguishes missing art from loaded previews. */
+.em-geology-steps .em-geology-art-state{font-size:11px;font-weight:500;color:#d4e5f0;line-height:1.4;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+.em-geology-steps button[aria-pressed="true"] .em-geology-art-state{color:#fbe3b7}
+.em-geology-art .em-uncertain{margin:8px 0;color:#ffe0a6;line-height:1.6}
+
+/* Documentary theater: no native fullscreen requirement, no extra media request or motion. */
+.em-film-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.em-film-topbar .em-eyebrow{margin:0}
+#ef-museum-dialog [data-em="film-theater"]{min-height:48px;max-width:100%;overflow-wrap:anywhere}
+.em-film-meta{font-size:13px;color:#f0d6a0;margin:-6px 0 12px;overflow-wrap:anywhere}
+.em-film-program{border-top:1px solid #a9c9e26b;padding-top:12px;margin-top:16px}
+.em-film-program-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#ef-museum-dialog .em-film-program-buttons button{min-height:52px;padding:8px;overflow-wrap:anywhere}
+#ef-museum-dialog .em-film-program-buttons button[aria-pressed="true"]{opacity:1;border:2px solid #f6dcab}
+#ef-museum-dialog.em-film-theater{background:#050a10}
+.em-film-theater .em-nav{background:#080d14}
+.em-film-theater .em-scroll{padding:12px 8px max(20px,env(safe-area-inset-bottom));max-width:none}
+.em-film-theater [data-em-detail]>:not(.em-film-frame){display:none!important}
+.em-film-theater .em-film-frame{background:#080d14;border:0;padding:0;max-width:1500px;margin:auto}
+.em-film-theater .em-film-frame h3{font-size:clamp(20px,2.6vw,34px);line-height:1.35;margin:6px 0 12px}
+.em-film-theater .em-film-poster,.em-film-theater .em-film-host{background:#000;border:1px solid #637687;border-radius:8px;overflow:hidden}
+.em-film-theater .em-film-poster img,.em-film-theater .em-film-video{width:100%;max-height:min(68vh,850px);max-height:min(68dvh,850px);object-fit:contain;border-radius:0}
+.em-film-theater .em-film-tools{margin:10px 0;gap:8px}
+.em-film-theater .em-question{margin:10px 0;background:#182a3b;font-size:clamp(15px,1.6vw,20px)}
+.em-film-theater .em-film-frame .em-credit{color:#dce7ef}
+@media(max-width:740px){.em-film-program-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}.em-film-theater .em-film-video,.em-film-theater .em-film-poster img{max-height:56vh;max-height:56dvh}.em-film-theater .em-film-tools{grid-template-columns:1fr 1fr}.em-film-theater .em-film-quality{grid-column:1/-1}.em-film-theater .em-film-meta{font-size:12px}}
+@media(max-height:500px) and (orientation:landscape){.em-film-theater .em-film-video,.em-film-theater .em-film-poster img{max-height:68vh;max-height:68dvh}.em-film-theater .em-film-topbar{margin-bottom:4px}}
+
+/* Geology comparison: explicit side-by-side or single large pane. No geometric overlay. */
+.em-geology-view-controls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-width:0}
+#ef-museum-dialog .em-geology-view-controls button{flex:1 1 128px;min-width:0;min-height:48px;white-space:normal;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-view-controls button[aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+.em-geology-compare-panes.is-single{grid-template-columns:minmax(0,1fr)}
+#ef-museum-dialog [data-em-geology-compare-zoom]{min-height:48px;margin-top:8px;white-space:normal}
+.em-geology-compare-image.is-zoomed{display:block;overflow:auto;max-height:56vh;overscroll-behavior:contain}
+.em-geology-compare-image.is-zoomed img{width:200%;max-width:none!important;max-height:none!important;height:auto}
+@media(max-width:620px){.em-geology-compare-image.is-zoomed{max-height:44vh}}
+
+/* Evidence-based geology missions: no automatic playback or storage. */
+.em-geology-mission{margin:16px 0;padding:14px;background:#102a40;border:1px solid #b9cfdf80;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.em-geology-mission h4{color:#ffe4b1;font-size:20px;margin:0 0 8px}
+.em-geology-mission-tasks{display:grid;gap:12px;margin:12px 0}
+.em-geology-mission-task{padding:12px;background:#173a51;border:1px solid #a7c9df50;border-radius:10px;min-width:0}
+.em-geology-mission-options{display:grid;gap:8px}
+#ef-museum-dialog .em-geology-mission button{min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-mission-options button{text-align:left}
+#ef-museum-dialog .em-geology-mission-options button[aria-pressed="true"]{border:2px solid #ffe0a6;background:#31536b;color:#fff}
+
+/* Formation theater: focus on one full artwork with readable chapter captions. */
+.em-geology-screen{min-width:0;overflow-wrap:anywhere}
+.em-geology-theater-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px;border:1px solid #b9cfdf80;border-radius:12px;background:#102a40}
+.em-geology-theater-title{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 160px}
+.em-geology-theater-title strong{font-size:clamp(18px,3vw,26px);color:#ffe4b1}
+#ef-museum-dialog [data-em-geology-theater-toggle],#ef-museum-dialog [data-em-geology-theater-continue]{min-height:48px;white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.em-geology-screen.is-theater{padding:clamp(8px,2vw,20px);border:1px solid #e1cb956b;border-radius:18px;background:radial-gradient(ellipse at top,#18364c,#071421 70%)}
+.em-geology-chapter{display:grid;gap:8px;padding:14px 6px 4px;min-width:0}
+.em-geology-chapter strong{font-size:clamp(18px,3vw,27px);line-height:1.45;color:#fff1d1}
+.em-geology-chapter progress{width:100%;height:12px;accent-color:#e8cd97}
+.em-geology-chapter p{margin:0}
+.em-geology-screen.is-theater .em-geology-art{padding:6px;background:#081421;border-color:#e1cb955c}
+.em-geology-screen.is-theater .em-geology-art-frame:not(.is-zoomed){max-height:none;min-height:90px;background:#050d17}
+.em-geology-screen.is-theater .em-geology-art-frame:not(.is-zoomed) img{width:100%;height:auto;max-height:min(68vh,780px)!important;object-fit:contain}
+.em-geology-screen.is-theater .em-geology-art-frame.is-zoomed{max-height:68vh}
+.em-geology-screen.is-theater .em-geology-stage{background:#102c40;padding:clamp(12px,2vw,24px)}
+.em-geology-screen.is-theater .em-geology-stage h4{font-size:clamp(20px,3vw,29px)}
+.em-geology-screen.is-theater .em-geology-stage>p:not(.em-question){font-size:clamp(16px,2vw,22px)}
+#ef-museum-dialog .em-geology-stage-actions button{flex:1 1 100px;min-height:48px}
+#ef-museum-dialog [data-em-geology-theater-continue]{width:100%;margin:8px 0 2px}
+@media(max-width:620px){.em-geology-screen.is-theater .em-geology-art-frame:not(.is-zoomed) img{max-height:50vh!important}.em-geology-screen.is-theater .em-geology-art-frame.is-zoomed{max-height:50vh}.em-geology-theater-header button{flex:1 1 140px}}
+
+/* Cross-site special exhibition. Separate source cards and explicit, non-measured comparison. */
+.em-geology-cross{min-width:0;padding:clamp(10px,2vw,20px);background:radial-gradient(ellipse at top,#1b4054,#102636 70%);border:1px solid #e1cb9570;border-radius:14px;overflow-wrap:anywhere}
+.em-geology-cross h3{font-size:clamp(19px,3vw,28px);margin:4px 0 8px;color:#ffe4b1}
+.em-geology-cross-content{min-width:0;margin-top:12px}
+.em-geology-cross-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#ef-museum-dialog .em-geology-cross button{min-height:48px;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-cross-buttons button{padding:8px 4px}
+.em-geology-cross-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.em-geology-cross-pane{display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px;border:1px solid #b9cfdf65;border-radius:12px;background:#0c2235}
+.em-geology-cross-pane h4{color:#ffe4b1;font-size:clamp(18px,2.5vw,23px);margin:0}
+.em-geology-cross-pane p{margin:0}
+.em-geology-cross-image{display:grid;place-items:center;min-height:72px;border-radius:9px;overflow:hidden;background:#071522}
+.em-geology-cross-image img{display:block;width:100%;height:auto;max-height:48vh;object-fit:contain}
+.em-geology-cross-image p{padding:10px;text-align:center}
+.em-geology-cross-answer{padding:12px;border-left:3px solid #e8cd97;border-radius:8px;background:#243f50;color:#fff1d1}
+@media(max-width:620px){.em-geology-cross-panes{grid-template-columns:minmax(0,1fr)}}
+
+/* Interactive qualitative cross-sections, not a substitute for original art. */
+.em-geology-model{min-width:0;padding:clamp(10px,2vw,20px);background:radial-gradient(ellipse at top,#25475a,#102636 72%);border:1px solid #e1cb9570;border-radius:14px;overflow-wrap:anywhere}
+.em-geology-model h3{font-size:clamp(19px,3vw,28px);margin:4px 0 8px;color:#ffe4b1}
+.em-geology-model-content{min-width:0;display:grid;gap:10px;margin-top:12px}
+.em-geology-model-row{display:flex;flex-wrap:wrap;gap:8px}
+#ef-museum-dialog .em-geology-model button{min-height:48px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-model-row button{flex:1 1 140px}
+.em-geology-model-predict{padding:12px;border-radius:10px;background:#0e293c}
+.em-geology-model-predict p{margin:6px 0 10px}
+.em-geology-model progress{width:100%;height:11px;accent-color:#e8cd97}
+.em-geology-model-frame{min-width:0;background:#071522;border-radius:10px;overflow:hidden}
+.em-geology-model-frame canvas{display:block;width:100%;height:auto;max-width:100%}
+.em-geology-model-frame p{padding:12px}
+.em-geology-model-content>p{margin:0}
+.em-geology-model-observation{padding:12px;background:#16394a;border-radius:8px;color:#f3e7c9;font-weight:700}
+
+#ef-museum-dialog .em-geology-model-worksheet{display:flex;align-items:center;min-height:48px;margin-top:12px;padding:9px 12px;border:1px solid #a9c9df80;border-radius:9px;color:#d3eeff;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+
+/* Geology park entry: three clear activity routes, no forced sequence. */
+.em-geology-entry{display:grid;gap:10px;min-width:0;margin:4px 0 10px;overflow-wrap:anywhere}
+.em-geology-entry-feature{min-width:0;padding:clamp(12px,2vw,22px);border:1px solid #e1cb9580;border-radius:14px;background:radial-gradient(ellipse at top right,#31576a,#0b2437 72%)}
+.em-geology-entry h3{font-size:clamp(20px,3vw,29px);margin:3px 0 5px;color:#ffe4b1}
+.em-geology-entry p{margin:5px 0 9px;line-height:1.55}
+.em-geology-entry-sites{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.em-geology-entry-routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#ef-museum-dialog .em-geology-entry-site,#ef-museum-dialog .em-geology-entry-route{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:5px;padding:12px;min-width:0;min-height:88px;max-width:100%;white-space:normal;overflow-wrap:anywhere;border-color:#b8d5e280;background:#14384c;color:#eef6fa}
+#ef-museum-dialog .em-geology-entry-route{min-height:118px;background:#19394c}
+.em-geology-entry-site strong,.em-geology-entry-route strong{font-size:clamp(16px,2.1vw,20px);color:#ffe7b7}
+.em-geology-entry-site span,.em-geology-entry-route span{font-size:13px;font-weight:400}
+.em-geology-entry-site small,.em-geology-entry-route small{font-size:11px}
+@media(max-width:620px){.em-geology-entry-sites,.em-geology-entry-routes{grid-template-columns:minmax(0,1fr)}#ef-museum-dialog .em-geology-entry-site{min-height:76px}}
+
+/* Fictional geology entrance concept art, not a documentary or a formation-stage illustration. */
+.em-geology-entry-art{min-width:0;margin:10px 0 12px}
+.em-geology-entry-art-frame{margin:0 0 8px;border-radius:12px;overflow:hidden;border:1px solid #e1cb956b;background:#071522}
+.em-geology-entry-art-frame img{display:block;width:100%;height:auto;max-height:66vh;object-fit:contain}
+.em-geology-entry-art-frame figcaption{padding:8px 10px;margin:0;color:#e4e8de}
+.em-geology-entry-art .em-local-preview{margin:8px 0 12px}
+
+/* Preview controls and activity navigation are independently touch-accessible. */
+#ef-museum-dialog .em-geology-entry-art button,#ef-museum-dialog .em-geology-entry-art summary{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-entry-art input{min-height:48px;max-width:100%}
+
+/* Keep the geology park's explicit entry actions comfortably tappable on narrow screens. */
+#ef-museum-dialog [data-em-geology-entry] [data-em-geology-entry-site],
+#ef-museum-dialog [data-em-geology-entry] [data-em-geology-entry-route]{min-height:76px!important;min-block-size:76px!important;flex-shrink:0}
+
+/* Bulk concept-art loader: independent from the 12 formation-image slots. */
+.em-geology-concept-pack{min-width:0;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-concept-pack summary,#ef-museum-dialog .em-geology-concept-pack button,#ef-museum-dialog .em-geology-concept-pack input{min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.em-geology-concept-pack [data-em-geology-concept-count]{font-weight:700;color:#ffe7b7}
+
+/* Geology park: activity-first entrance, credited documentary previews and compact touch layout. */
+.em-geology-park-intro{gap:10px;background:#102c40}
+.em-geology-park-intro>strong{font-size:clamp(25px,4vw,38px);line-height:1.3;color:#fff2d3}
+.em-geology-park-intro>[data-em-geology-release-note]{font-size:12px;line-height:1.55}
+.em-geology-entry-card{min-width:0;display:flex;flex-direction:column;gap:5px}
+#ef-museum-dialog .em-geology-entry-card .em-geology-entry-site{width:100%;flex:1 0 auto;padding:0;overflow:hidden;gap:0;background:#15374b}
+.em-geology-entry-photo{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:16/10;overflow:hidden;background:#0b2537;border-bottom:1px solid #bdd9e05c;color:#d4e7f1}
+.em-geology-entry-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.em-geology-entry-photo[data-photo-ready="true"] img{opacity:1}
+.em-geology-entry-photo-fallback{padding:8px;text-align:center;font-size:12px!important}
+.em-geology-entry-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0;padding:13px;flex:1}
+.em-geology-entry-copy strong{line-height:1.35}
+.em-geology-entry-copy .em-geology-entry-question{font-size:14px;line-height:1.5}
+.em-geology-entry-copy .em-geology-entry-cta{color:#ffe6b1;font-weight:700}
+.em-geology-entry .em-geology-entry-credit{font-size:10px;line-height:1.5;margin:0 3px 4px;overflow-wrap:anywhere;color:#c8dce5}
+.em-geology-entry-credit a{color:#d8ecf7;text-decoration:underline;text-underline-offset:2px}
+.em-geology-entry-credit a:focus-visible{outline:2px solid #ffe7b7;outline-offset:3px}
+.em-geology-teacher-tools{min-width:0;margin-top:10px;padding-top:10px;border-top:1px solid #a9c9df66}
+.em-geology-teacher-tools h3{margin:0 0 8px;font-size:16px;color:#ffe4b1}
+@media(max-width:620px){.em-geology-park-intro{padding:12px}.em-geology-entry-feature{padding:10px}.em-geology-entry-sites{gap:10px}#ef-museum-dialog .em-geology-entry-card .em-geology-entry-site{flex-direction:row;align-items:stretch;min-height:88px!important;min-block-size:88px!important}.em-geology-entry-photo{flex:0 0 36%;max-width:112px;aspect-ratio:auto;min-height:88px;border-bottom:none;border-right:1px solid #bdd9e05c}.em-geology-entry-copy{padding:9px 10px}.em-geology-entry-copy strong{font-size:16px}.em-geology-entry-copy .em-geology-entry-question{font-size:13px}.em-geology-entry-route{padding:10px!important;min-height:88px!important}}
+
+/* Contextual links between geology activities; accessible without images. */
+.em-geology-journey{display:grid;gap:8px;min-width:0;margin:12px 0;padding:12px;border:1px solid #b8d5e266;border-radius:12px;background:#102e41;overflow-wrap:anywhere}
+.em-geology-journey>strong{font-size:16px;color:#ffe7b7}
+.em-geology-journey-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+#ef-museum-dialog .em-geology-journey-actions button,#ef-museum-dialog [data-em-geology-cross-experiment]{min-height:48px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-journey-actions button:focus-visible,#ef-museum-dialog [data-em-geology-cross-experiment]:focus-visible{outline:3px solid #ffe7b7;outline-offset:2px}
+@media(max-width:620px){.em-geology-journey-actions{grid-template-columns:minmax(0,1fr)}}
+
+/* Visual review follow-up: missing photographs should not occupy a full photograph slot. */
+#ef-museum-dialog .em-geology-entry-card .em-geology-entry-site:has([data-photo-failed="true"]){flex-direction:column;justify-content:flex-start}
+.em-geology-entry-photo[data-photo-failed="true"]{order:2;flex:0 0 auto;width:100%;max-width:none;min-height:0;aspect-ratio:auto;border:0;border-top:1px solid #bdd9e033;background:transparent}
+.em-geology-entry-photo[data-photo-failed="true"] .em-geology-entry-photo-fallback{padding:4px 8px;line-height:1.4;font-size:11px!important}
+.em-geology-entry-art .em-local-preview{padding:8px 10px;margin:6px 0;background:#102b3d}
+#ef-museum-dialog .em-geology-entry-art summary{display:list-item;padding:12px 2px;line-height:1.5;font-size:12px;color:#c9dce9}
+#ef-museum-dialog .em-geology-screen .em-geology-art-frame.is-unavailable,#ef-museum-dialog .em-geology-cross-image.is-unavailable{min-height:0;background:#10283b}
+.em-geology-art-frame.is-unavailable p,.em-geology-cross-image.is-unavailable p{padding:7px 9px;margin:0;text-align:left}
+.em-geology-cross-image.is-unavailable{display:block}
+@media(max-width:420px){
+ #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:8px 12px}
+ #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav>div:first-child{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:3px 8px}
+ #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav strong{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+ #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #ef-museum-dialog:has([data-em-geology-entry], [data-em-geology]) .em-nav-actions button{min-width:0;min-height:48px;white-space:normal}
+}
+
+/* Put student observation and navigation before optional playback and adult-only preview tools. */
+.em-geology-screen.is-theater .em-geology-art{margin:8px 0}
+.em-geology-stage-teacher .em-local-preview,.em-geology-draft-pack .em-local-preview{margin:6px 0 12px}
+#ef-museum-dialog .em-geology-stage-teacher summary,#ef-museum-dialog .em-geology-stage-teacher button{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.em-geology-stage-teacher input{max-width:100%;box-sizing:border-box;min-height:48px}
+.em-geology-stage-teacher [data-em-geology-teacher-status]{overflow-wrap:anywhere}
+#ef-museum-dialog .em-geology-stage-teacher[hidden],#ef-museum-dialog .em-geology-art-frame.is-unavailable+[hidden]{display:none!important}
+
+/* Direct formation-to-formation exploration: clear touch targets even with photos off. */
+.em-geology-destinations{min-width:0;margin:12px 0;padding:12px;border:1px solid #b8d5e266;border-radius:12px;background:#102e41}
+.em-geology-destinations h4{margin:0 0 8px;color:#ffe7b7;font-size:18px}
+.em-geology-destination-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ef-museum-dialog .em-geology-destination{display:grid;gap:5px;align-content:start;justify-items:start;min-width:0;min-height:100px;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:12px;background:#173d51;color:#f2f6fa;border:1px solid #b8d5e280;border-radius:10px}
+.em-geology-destination strong{font-size:clamp(16px,2.3vw,20px);line-height:1.4}
+.em-geology-destination span{font-size:14px;font-weight:400;line-height:1.4}
+.em-geology-destination-force{font-weight:700;color:#ffe7b7;border-bottom:2px solid currentColor;padding-bottom:2px}
+.em-geology-destination-cta{color:#ffe7b7;font-weight:700}
+#ef-museum-dialog .em-geology-destination:focus-visible{outline:3px solid #ffe7b7;outline-offset:2px}
+@media(max-width:480px){.em-geology-destination-grid{grid-template-columns:minmax(0,1fr)}#ef-museum-dialog .em-geology-destination{min-height:88px}}
+
+/* One consistent finish to an observation, comparison or experiment. */
+.em-discovery-actions{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px;min-width:0;margin:14px 0;padding:14px;border:1px solid #e8ce9566;border-radius:12px;background:#243d46;overflow-wrap:anywhere}
+.em-discovery-actions>.em-note{margin:0;color:#e8eff3}
+#ef-museum-dialog [data-em-discovery]{min-height:48px;min-width:0;max-width:100%;padding:12px 20px;white-space:normal;background:#f3ddb0;color:#172d38;border-color:#f3ddb0;font-weight:800}
+#ef-museum-dialog .em-discovery-worksheet{display:flex;align-items:center;min-height:48px;max-width:100%;padding:8px 0;color:#e8eff3;text-decoration:underline;text-underline-offset:3px;line-height:1.5;overflow-wrap:anywhere}
+#ef-museum-dialog [data-em-discovery]:focus-visible,#ef-museum-dialog .em-discovery-worksheet:focus-visible{outline:3px solid #ffe7b7;outline-offset:3px}
+#ef-museum-dialog .em-discovery-actions[hidden],#ef-museum-dialog .em-discovery-actions>[hidden]{display:none!important}
+@media(max-width:480px){.em-discovery-actions{padding:12px;justify-items:stretch}#ef-museum-dialog [data-em-discovery]{width:100%}}

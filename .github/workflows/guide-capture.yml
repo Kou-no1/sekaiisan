@@ -1,0 +1,71 @@
+name: Guide screen review
+on:
+  pull_request:
+    paths:
+      - 'flight/guide.html'
+      - 'flight/guide-video.*'
+      - 'flight/browser-smoke.cjs'
+      - 'flight/entrance.js'
+      - 'flight/entrance.css'
+      - 'flight/museum.js'
+      - 'flight/museum.css'
+      - 'flight/flight.js'
+      - 'flight/flight.css'
+      - 'flight/discovery.js'
+      - 'flight/discovery.css'
+      - '.github/workflows/guide-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: guide-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Export exact tracked source for reproducible offline review
+        run: git archive --format=zip --output="$RUNNER_TEMP/geology-local-review-source.zip" HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geology-local-review-source
+          path: ${{ runner.temp }}/geology-local-review-source.zip
+          if-no-files-found: error
+          retention-days: 7
+      - name: Install browser and Japanese fonts
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1 maplibre-gl@5.24.1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Capture actual development UI (image OFF, synthetic records)
+        env:
+          PARK_GUIDE_CAPTURE_DIR: ${{ runner.temp }}/guide-capture-review
+        run: node --test --test-name-pattern="guide capture real interface review" flight/browser-smoke.cjs
+      - name: Record real browser operations (review only)
+        env:
+          PARK_GUIDE_RECORD_DIR: ${{ runner.temp }}/guide-capture-review
+        run: node --test --test-name-pattern="guide operation recording in an isolated browser" flight/browser-smoke.cjs
+      - name: Capture actual geology learning screens (external media blocked)
+        env:
+          PARK_GEOLOGY_CAPTURE_DIR: ${{ runner.temp }}/guide-capture-review/geology
+        run: node --test --test-name-pattern="geology capture actual learning screens" flight/browser-smoke.cjs
+      - name: Capture actual flight theater phases (external media blocked)
+        env:
+          PARK_FLIGHT_CAPTURE_DIR: ${{ runner.temp }}/guide-capture-review/flight
+        run: node --test --test-name-pattern="flight capture actual theater phases" flight/browser-smoke.cjs
+      - name: Capture discovery editor and A4 output (external media blocked, synthetic text)
+        env:
+          PARK_DISCOVERY_REVIEW_DIR: ${{ runner.temp }}/guide-capture-review/discovery
+        run: node --test --test-name-pattern="discovery responsive editor and color monochrome A4" flight/browser-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guide-capture-review
+          path: ${{ runner.temp }}/guide-capture-review/
+          if-no-files-found: error
+          retention-days: 7

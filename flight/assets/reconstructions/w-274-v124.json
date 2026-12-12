@@ -1,0 +1,15 @@
+{
+  "src": "flight/assets/reconstructions/w-274-v124.webp",
+  "title": "山の斜面を生かす建築と段々畑",
+  "alt": "マチュ・ピチュを題材にしたAI生成の景観・石垣と地中の断面の解説イラスト",
+  "width": 1536,
+  "height": 1024,
+  "credit": "まなびたね / GPT Images",
+  "sha256": "3fceb31f37f418d2a600ef73e1685a7471356602cbd102709ba659e87a2eac6f",
+  "bytes": 863156,
+  "notes": "山の斜面にある石壁・段状の土地・排水の工夫を説明する教材用の試作です。左下の断面、土や石の層、建物・山の配置、光と植生は模式化・想像を含み、測量図・発掘図・建造当時の復元図ではありません。構造の専門監修前です。",
+  "reference": "https://whc.unesco.org/en/list/274/",
+  "generator": "GPT Images",
+  "kind": "AI生成の構造解説イラスト",
+  "status": "制作済み試作・画像本体別素材・監修前"
+}

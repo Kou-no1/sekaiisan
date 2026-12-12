@@ -1,0 +1,494 @@
+{
+  "schemaVersion": 1,
+  "master": "v2.7",
+  "status": "draft-unpublished",
+  "worksheets": [
+    {
+      "lessonId": "geo-yose-valley-01",
+      "worksheetId": "geo-yose-valley-01",
+      "answerId": "geo-yose-valley-01-answer",
+      "appId": "sekaiisan",
+      "path": "flight/pack/geology-observation.html",
+      "title": "谷のかたちを比べよう",
+      "audience": "小学校高学年・小6理科「土地のつくりと変化」の関連・発展",
+      "formalCurriculumRequired": false,
+      "goal": "谷底と側面の形を比べ、川と氷河の侵食の違いを資料から説明する",
+      "sequence": [
+        "断面モデルと任意の生成試作原画を観察",
+        "谷底への描き込みと違い・根拠・資料の限界を記入",
+        "解答と指導用図で確認",
+        "開発版の地形・成り立ち展示で比較"
+      ],
+      "appMode": {
+        "mode": "geology",
+        "site": "w-308",
+        "compareStages": [
+          2,
+          4
+        ],
+        "stageNumbering": "one-based",
+        "deeplink": null,
+        "publicRouteVerified": false
+      },
+      "print": {
+        "paper": "A4",
+        "pages": 2,
+        "modes": [
+          "color",
+          "monochrome"
+        ],
+        "standaloneWithoutApp": true
+      },
+      "visuals": [
+        {
+          "type": "code-drawn-explanatory-model",
+          "ids": [
+            "valley-v",
+            "valley-u"
+          ],
+          "actualScale": false,
+          "answerSeparate": true
+        },
+        {
+          "type": "generated-draft",
+          "files": [
+            "w-308-2.webp",
+            "w-308-4.webp"
+          ],
+          "catalog": "flight/museum.js#GEOLOGY_DRAFTS",
+          "optional": true,
+          "reviewed": false
+        }
+      ],
+      "sources": [
+        {
+          "title": "NPS Geology Hut Exhibits",
+          "url": "https://www.nps.gov/yose/learn/nature/geology-exhibits.htm",
+          "checked": "2026-12-10"
+        }
+      ],
+      "qa": {
+        "localPdfRenderColorAndMono": true,
+        "physicalPrint": false,
+        "childTrial": false,
+        "specialistReview": false,
+        "publicRelease": false
+      },
+      "monetization": {
+        "sale": false,
+        "adultOnly": true,
+        "freeStandaloneWorksheet": true
+      }
+    },
+    {
+      "lessonId": "geo-land-process-01",
+      "worksheetId": "geo-land-process-01",
+      "answerId": "geo-land-process-01-answer",
+      "appId": "sekaiisan",
+      "path": "flight/pack/geology-process.html",
+      "title": "大地はどう変わる？",
+      "audience": "小学校高学年・小6理科「土地のつくりと変化」の関連・発展",
+      "formalCurriculumRequired": false,
+      "goal": "噴出物が積み重なるはたらきと流水の侵食を、地形・地層のモデルを根拠に比較する",
+      "sequence": [
+        "資料A・Bの原画または断面モデルを観察",
+        "層の線をたどり、形と物質の移動の違いを記録",
+        "解答・指導図で複数の形成作用を確認",
+        "開発版の富士山・グランドキャニオンの形成展示で復習"
+      ],
+      "appMode": {
+        "mode": "geology",
+        "sites": [
+          {
+            "site": "fuji",
+            "stage": 2
+          },
+          {
+            "site": "w-75",
+            "stage": 3
+          }
+        ],
+        "stageNumbering": "one-based",
+        "deeplink": null,
+        "publicRouteVerified": false
+      },
+      "print": {
+        "paper": "A4",
+        "pages": 2,
+        "modes": [
+          "color",
+          "monochrome"
+        ],
+        "standaloneWithoutApp": true
+      },
+      "visuals": [
+        {
+          "type": "code-drawn-explanatory-model",
+          "ids": [
+            "volcanic-layers",
+            "incised-canyon"
+          ],
+          "actualScale": false,
+          "answerSeparate": true
+        },
+        {
+          "type": "generated-draft",
+          "files": [
+            "fuji-2.webp",
+            "w-75-3.webp"
+          ],
+          "catalog": "flight/museum.js#GEOLOGY_DRAFTS",
+          "optional": true,
+          "reviewed": false
+        }
+      ],
+      "sources": [
+        {
+          "title": "気象庁 富士山",
+          "url": "https://www.data.jma.go.jp/vois/data/tokyo/314_Fujisan/314_index.html",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "NPS Grand Canyon Geology",
+          "url": "https://www.nps.gov/grca/learn/nature/grca-geology.htm",
+          "checked": "2026-12-10"
+        }
+      ],
+      "qa": {
+        "localPdfRenderColorAndMono": true,
+        "physicalPrint": false,
+        "childTrial": false,
+        "specialistReview": false,
+        "publicRelease": false
+      },
+      "monetization": {
+        "sale": false,
+        "adultOnly": true,
+        "freeStandaloneWorksheet": true
+      }
+    },
+    {
+      "lessonId": "culture-himeji-evidence-01",
+      "worksheetId": "culture-himeji-evidence-01",
+      "answerId": "culture-himeji-evidence-01-answer",
+      "appId": "sekaiisan",
+      "path": "flight/pack/himeji-evidence.html",
+      "title": "姫路城のつくりと資料を比べよう",
+      "audience": "小学校高学年・6年社会の歴史学習の関連・発展",
+      "formalCurriculumRequired": false,
+      "goal": "屋根・白壁・石垣の特徴と、時代や種類の違う資料から確かめられること・限界を区別する",
+      "sequence": [
+        "年代を年表で比較",
+        "明治初期の見取り図と2018年の写真の資料情報を読む（原本画像は任意取得）",
+        "模式図に部位名を書き込み、資料から分かることを考える",
+        "解答と指導用図で確認し、開発版の多角度展示で復習"
+      ],
+      "appMode": {
+        "mode": "gallery",
+        "site": "himeji",
+        "lenses": [
+          "detail",
+          "history"
+        ],
+        "mediaIds": [
+          "stone-wall",
+          "archive",
+          "overview"
+        ],
+        "deeplink": null,
+        "publicRouteVerified": false
+      },
+      "print": {
+        "paper": "A4",
+        "pages": 2,
+        "modes": [
+          "color",
+          "monochrome"
+        ],
+        "standaloneWithoutApp": true,
+        "prototype": "原本画像未収録の資料情報・模式図版"
+      },
+      "visuals": [
+        {
+          "type": "code-drawn-explanatory-model",
+          "ids": [
+            "castle-features"
+          ],
+          "actualScale": false,
+          "answerSeparate": true,
+          "notes": "一般的な城の部位の模式図。姫路城の実測図・復元図ではない。"
+        },
+        {
+          "type": "timeline",
+          "dates": [
+            "17世紀初め",
+            "1870年ごろ",
+            "2018年"
+          ]
+        },
+        {
+          "type": "external-documentary-material",
+          "files": [
+            "Himeji-Castle-Painting-Early-Meiji-Period.png",
+            "Himeji_Castle_wall_and_keep_tower.jpg"
+          ],
+          "optional": true,
+          "originalBytesFetched": false,
+          "credits": [
+            "作者不詳／Wikimedia Commons、Public Domain Mark 1.0",
+            "Christophe95／Wikimedia Commons、CC BY-SA 4.0"
+          ],
+          "load": "明示操作後のみ"
+        }
+      ],
+      "sources": [
+        {
+          "title": "UNESCO World Heritage Centre: Himeji-jo",
+          "url": "https://whc.unesco.org/en/list/661",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "Himeji castle painting, early Meiji period",
+          "url": "https://commons.wikimedia.org/wiki/File:Himeji-Castle-Painting-Early-Meiji-Period.png",
+          "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "Himeji Castle wall and keep tower",
+          "url": "https://commons.wikimedia.org/wiki/File:Himeji_Castle_wall_and_keep_tower.jpg",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "checked": "2026-12-10"
+        }
+      ],
+      "qa": {
+        "localPdfRenderColorAndMono": true,
+        "originalImagesInLocalPdf": false,
+        "actualRemoteImageDisplay": false,
+        "physicalPrint": false,
+        "childTrial": false,
+        "specialistReview": false,
+        "publicRelease": false
+      },
+      "monetization": {
+        "sale": false,
+        "adultOnly": true,
+        "freeStandaloneWorksheet": true
+      }
+    },
+    {
+      "lessonId": "culture-stone-land-01",
+      "worksheetId": "culture-stone-land-01",
+      "answerId": "culture-stone-land-01-answer",
+      "appId": "sekaiisan",
+      "path": "flight/pack/stone-land.html",
+      "title": "石の建築と土地の工夫を比べよう",
+      "audience": "小学校高学年・社会／総合的な学習の関連・発展",
+      "formalCurriculumRequired": false,
+      "goal": "石の建築・地形・用途を比較し、資料から考えられることと限界を説明する",
+      "sequence": [
+        "模式図に広い底・平らな段を描き込む",
+        "土地と石の使い方を比較表に記入",
+        "地形に合う工夫と資料の限界を説明",
+        "開発版の多角度展示で実写と資料を復習"
+      ],
+      "appMode": {
+        "mode": "gallery",
+        "sites": [
+          {
+            "site": "w-86",
+            "lenses": [
+              "overview",
+              "near"
+            ],
+            "mediaIds": [
+              "pyramid-complex",
+              "great-pyramid"
+            ]
+          },
+          {
+            "site": "w-274",
+            "lenses": [
+              "near",
+              "detail"
+            ],
+            "mediaIds": [
+              "terraces",
+              "stone-walls"
+            ]
+          }
+        ],
+        "deeplink": null,
+        "publicRouteVerified": false
+      },
+      "print": {
+        "paper": "A4",
+        "pages": 2,
+        "modes": [
+          "color",
+          "monochrome"
+        ],
+        "standaloneWithoutApp": true,
+        "prototype": "実写未収録の説明用模式図版"
+      },
+      "visuals": [
+        {
+          "type": "code-drawn-explanatory-model",
+          "ids": [
+            "pyramid-base",
+            "terraced-slope"
+          ],
+          "actualScale": false,
+          "answerSeparate": true
+        },
+        {
+          "type": "external-documentary-material",
+          "files": [
+            "The_Giza_pyramid_complex.jpg",
+            "Terraces_at_Machu_Picchu.jpg"
+          ],
+          "credits": [
+            "Mohamed abdelzaher",
+            "Gedankenstuecke"
+          ],
+          "license": "CC BY-SA 4.0",
+          "optional": true,
+          "originalBytesFetched": false,
+          "load": "明示操作後のみ"
+        }
+      ],
+      "sources": [
+        {
+          "title": "UNESCO Memphis and its Necropolis",
+          "url": "https://whc.unesco.org/en/list/86/",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "UNESCO Historic Sanctuary of Machu Picchu",
+          "url": "https://whc.unesco.org/en/list/274/",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "The Giza pyramid complex.jpg",
+          "url": "https://commons.wikimedia.org/wiki/File:The_Giza_pyramid_complex.jpg",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "Terraces at Machu Picchu.jpg",
+          "url": "https://commons.wikimedia.org/wiki/File:Terraces_at_Machu_Picchu.jpg",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "checked": "2026-12-10"
+        }
+      ],
+      "qa": {
+        "localPdfRenderColorAndMono": true,
+        "originalImagesInLocalPdf": false,
+        "actualRemoteImageDisplay": false,
+        "physicalPrint": false,
+        "childTrial": false,
+        "specialistReview": false,
+        "publicRelease": false
+      },
+      "monetization": {
+        "sale": false,
+        "adultOnly": true,
+        "freeStandaloneWorksheet": true
+      }
+    },
+    {
+      "lessonId": "geo-model-lab-01",
+      "worksheetId": "geo-model-lab-01",
+      "answerId": "geo-model-lab-01-answer",
+      "appId": "sekaiisan",
+      "path": "flight/pack/geology-experiment.html",
+      "title": "大地を変えてみよう！",
+      "audience": "小学校高学年・小6理科「土地のつくりと変化」の関連・発展",
+      "formalCurriculumRequired": false,
+      "goal": "火山・流水・氷河の模式断面の変化を予想・操作・観察し、物質の堆積と侵食の違いを説明する",
+      "sequence": [
+        "予想",
+        "操作または紙の前後比較",
+        "観察記録",
+        "考察・資料の限界",
+        "解答・指導"
+      ],
+      "appMode": {
+        "mode": "geology",
+        "submode": "experiment-lab",
+        "models": [
+          "volcano",
+          "river",
+          "glacier"
+        ],
+        "stepRange": [
+          0,
+          5
+        ],
+        "deeplink": null,
+        "publicRouteVerified": false
+      },
+      "print": {
+        "paper": "A4",
+        "pages": 2,
+        "modes": [
+          "color",
+          "monochrome"
+        ],
+        "pageSelection": [
+          "all",
+          "student",
+          "teacher"
+        ],
+        "standaloneWithoutApp": true
+      },
+      "visuals": [
+        {
+          "type": "code-drawn-explanatory-model",
+          "ids": [
+            "volcano",
+            "river",
+            "glacier"
+          ],
+          "source": "flight/museum.js#geologyModelProfile",
+          "steps": [
+            0,
+            5
+          ],
+          "actualScale": false,
+          "answerSeparate": true,
+          "notes": "操作モデルと同じ断面形状。生成原画を代用・複製しない。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "気象庁 富士山",
+          "url": "https://www.data.jma.go.jp/vois/data/tokyo/314_Fujisan/314_index.html",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "NPS Grand Canyon Geology",
+          "url": "https://www.nps.gov/grca/learn/nature/grca-geology.htm",
+          "checked": "2026-12-10"
+        },
+        {
+          "title": "NPS Yosemite Geology",
+          "url": "https://www.nps.gov/yose/learn/nature/geology.htm",
+          "checked": "2026-12-10"
+        }
+      ],
+      "qa": {
+        "localPdfRenderColorAndMono": true,
+        "physicalPrint": false,
+        "childTrial": false,
+        "specialistReview": false,
+        "publicRelease": false,
+        "localPdfRenderMethod": "2026-12-11 同一教材文・断面計算・修正CSSのローカル再構成版をChromium印刷し、A4全2枚・児童1枚・指導1枚、各色、文字抽出、白黒RGB一致を確認。リポジトリ原本のCIは別途確認。"
+      },
+      "monetization": {
+        "sale": false,
+        "adultOnly": true,
+        "freeStandaloneWorksheet": true
+      }
+    }
+  ]
+}
