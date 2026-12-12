@@ -46,4 +46,12 @@ jobs:
           path: ${{ runner.temp }}/sekaiisan-local-preview/
           if-no-files-found: error
           retention-days: 14
+      - name: Assemble separate unpublished public runtime candidate
+        run: node flight/package-public-candidate.cjs "${{ runner.temp }}/sekaiisan-public-candidate"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sekaiisan-public-candidate
+          path: ${{ runner.temp }}/sekaiisan-public-candidate/
+          if-no-files-found: error
+          retention-days: 14
 
