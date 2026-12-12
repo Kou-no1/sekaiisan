@@ -2358,3 +2358,24 @@ test("conservation mission rejects overspending, preserves initial plan and expl
  await p.locator("[data-co-reset]").click();assert((await p.locator("[data-co-budget]").textContent()).includes("使用 0 / 10"));assert.equal(await p.locator('[data-co-note="reason"]').inputValue(),"安全を確認する");
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.setViewportSize({width:1440,height:900});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("theme routes respect map readiness and retain existing navigation and records",async()=>{const x=await newPage(320,760);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+ const hub=p.locator(ee+" .ee-theme-hub"),courses=hub.locator("[data-ee-theme-course]");
+ await p.evaluate(()=>localStorage.setItem("sekaiisan-museum-v1","TEST_KEEP"));const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ await p.locator(ee+' [data-ee="theme-jump"]').click();assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-theme-title");
+ assert.equal(await courses.count(),5);assert.equal(await hub.locator("[data-ee-theme-course]:visible").count(),5);
+ assert.equal(await hub.locator(".ee-theme-step").count(),15);assert.equal(await p.locator(ee+" [data-ee-zone] .ee-card-action").count(),14);
+ assert(await hub.locator('[data-theme-target="cinema"]').isDisabled());assert(await hub.locator('[data-theme-target="geology"]').isEnabled());
+ await hub.locator('[data-theme-id="history"]').click();assert.equal(await hub.locator("[data-ee-theme-course]:visible").count(),1);
+ assert(await hub.locator('[data-ee-civilization]').isVisible());assert(await hub.locator('[data-ee-architecture]').isVisible());assert.equal(await hub.locator('[data-theme-id="history"]').getAttribute("aria-pressed"),"true");
+ const pop=p.waitForEvent("popup");await hub.locator('[data-ee-civilization]').click();const child=await pop;await child.waitForLoadState("domcontentloaded");assert(new URL(child.url()).pathname.endsWith("/flight/civilization.html"));await child.close();
+ await p.locator(ee+' [data-ee="study-open"]').click();assert(!(await hub.isVisible()));
+ await p.locator(ee+' [data-ee="study-back"]').click();assert(await hub.isVisible());assert.equal(await hub.locator("[data-ee-theme-course]:visible").count(),1);
+ await hub.locator('[data-theme-id="all"]').click();assert.equal(await hub.locator("[data-ee-theme-course]:visible").count(),5);
+ await hub.locator('[data-theme-id="nature"]').click();assert(await hub.locator('[data-theme-target="geology"]').isVisible());
+ assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ await p.setViewportSize({width:1440,height:900});assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
+ await hub.locator('[data-theme-target="geology"]').click();await visible(p,em+"[open]");assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});

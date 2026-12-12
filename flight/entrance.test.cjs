@@ -309,3 +309,18 @@ test("compact installer writes separate ignored directory without touching full 
 });
 
 test("geology is a direct map-independent park attraction and requires the museum",()=>{const cards=e.parkCards("observe");assert.equal(cards.filter(a=>a.id==="geology").length,1);assert(e.availability("geology",{ready:false,museum:true}));assert(!e.availability("geology",{ready:true,museum:false}));assert.equal(cards.find(a=>a.id==="geology").no,"14");});
+
+test("theme routes offer five optional courses with fifteen distinct destinations while preserving the original fourteen cards",()=>{
+ const raw=fs.readFileSync(path.join(__dirname,"entrance.js"),"utf8");
+ const hub=raw.slice(raw.indexOf('<section class="ee-theme-hub"'),raw.indexOf('<section class="ee-journey"'));
+ assert(hub.includes('data-ee="theme-filter" data-theme-id="all"'));
+ assert.deepEqual([...hub.matchAll(/data-ee-theme-course="([^"]+)"/g)].map(m=>m[1]),["nature","history","culture","future","travel"]);
+ const targets=[...hub.matchAll(/data-ee="theme-launch" data-theme-target="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(targets.length,11);assert.equal(new Set(targets).size,11);
+ for(const target of targets)assert(e.availability(target,{ready:true,museum:true,scale:true,expedition:true,cinema:true,discovery:true}),target);
+ for(const target of ["cinema","flight","tour"])assert(!e.availability(target,{ready:false,museum:true,cinema:true}));
+ const pages=[...hub.matchAll(/href="flight\/(civilization|architecture|culture|conservation)\.html" target="_blank" rel="noopener noreferrer"/g)].map(m=>m[1]);
+ assert.deepEqual(pages,["civilization","architecture","culture","conservation"]);
+ for(const name of pages)assert(fs.existsSync(path.join(__dirname,name+".html")));
+ assert.equal([...hub.matchAll(/class="ee-theme-number"/g)].length,15);assert.equal(e.PARK_ZONES.flatMap(z=>e.parkCards(z.id)).length,14);
+});

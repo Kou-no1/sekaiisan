@@ -427,3 +427,28 @@
 @media(max-width:760px){.ee-start-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.ee-compare-entry{grid-column:1/-1}#ef-entrance-dialog .ee-start-option,#ef-entrance-dialog .ee-start-options .ee-study-main{padding:10px 12px;min-height:76px}.ee-start-option strong,.ee-start-options .ee-study-main strong{font-size:16px}.ee-journey{grid-template-columns:repeat(2,minmax(0,1fr))}.ee-journey-actions{grid-template-columns:1fr}.ee-record-links>*{flex:1 1 220px}.ee-study-featured .ee-card-body{padding:14px}}
 @media(max-width:600px){#ef-entrance-dialog .ee-study-featured .ee-card-action{grid-template-columns:minmax(0,1fr)}.ee-study-featured .ee-card-photo{aspect-ratio:16/6;min-height:0;height:auto}.ee-study-featured .ee-card-body>strong{font-size:23px}.ee-study-featured .ee-card-credit{padding:0 14px 10px}}
 @media(max-height:500px) and (orientation:landscape){.ee-hero{padding-top:14px}.ee-hero h1{font-size:40px}.ee-lead{font-size:17px}.ee-feature-label{margin-bottom:4px}.ee-start-options{margin-top:12px}}
+
+/* Theme routes supplement the original attraction cards without loading media or new records. */
+.ee-theme-hub{max-width:1160px;margin:24px auto;padding:clamp(14px,4vw,32px) 20px}
+.ee-theme-hub h2{margin:7px 0 10px;font-size:clamp(23px,4vw,34px);line-height:1.4}
+.ee-theme-filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#ef-entrance-dialog .ee-theme-filters button{min-height:48px;text-align:left;max-width:100%;overflow-wrap:anywhere}
+#ef-entrance-dialog .ee-theme-filters button[aria-pressed=true]{background:#e7d3a5;color:#172f3e;border-color:#f5e2b6}
+.ee-theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ee-theme-course{min-width:0;border:1px solid #87a3ba66;border-top:4px solid #bfa675;border-radius:14px;padding:16px;background:#142c40}
+.ee-theme-course[data-ee-theme-course="nature"]{border-top-color:#82b5a6}
+.ee-theme-course[data-ee-theme-course="culture"]{border-top-color:#d7a6a1}
+.ee-theme-course[data-ee-theme-course="future"]{border-top-color:#9ab8db}
+.ee-theme-course h3{font-size:21px;line-height:1.45;margin:5px 0}
+.ee-theme-question{color:#e1edf5;font-size:15px;line-height:1.6;margin:8px 0 14px}
+.ee-theme-steps{padding:0;margin:0;list-style:none;display:grid;gap:8px}
+.ee-theme-steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;min-width:0}
+.ee-theme-number{display:grid;place-items:center;border:1px solid #a8c4da85;border-radius:50%;height:26px;width:26px;margin-top:12px;color:#f0d7a4;font-weight:700}
+#ef-entrance-dialog .ee-theme-step{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:72px;width:100%;max-width:100%;min-width:0;padding:10px 12px;text-align:left;text-decoration:none;white-space:normal;overflow-wrap:anywhere;color:#f5f8fd;background:#203c50;border:1px solid #a8c4da63;border-radius:10px;font:inherit;line-height:1.5}
+#ef-entrance-dialog .ee-theme-step strong{font-size:16px}
+#ef-entrance-dialog .ee-theme-step span{font-size:13px;color:#d9e8f3}
+#ef-entrance-dialog .ee-theme-step small{font-size:12px;color:#f2dcaf}
+#ef-entrance-dialog .ee-theme-step:hover:not(:disabled){background:#2c4b62;border-color:#f4d8a1}
+#ef-entrance-dialog .ee-theme-step:disabled{opacity:1;background:#233545;color:#d8e2e9;border-color:#60758a}
+#ef-entrance-dialog .ee-theme-step:disabled small{color:#d8e2e9}
+@media(max-width:760px){.ee-theme-hub{padding:14px;margin:10px auto}.ee-theme-grid{grid-template-columns:minmax(0,1fr)}.ee-theme-course{padding:12px}.ee-theme-filters button{flex:1 1 42%}.ee-theme-steps li{grid-template-columns:24px minmax(0,1fr);gap:6px}.ee-theme-number{height:24px;width:24px}}
