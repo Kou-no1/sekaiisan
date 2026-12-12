@@ -151,6 +151,34 @@
   return rows.some(a=>a.key===key)&&(action==="ride"?!!state.ready:action==="exhibit"?!!state.museum:false);
  }
  // Read-only projection of existing passport visits and museum observation records.
+
+ // Read-only passport view. Different record types are never added together as a score.
+ const PASSPORT_FIELDS=Object.freeze([
+  ["visits","飛行で観賞した遺産","か所","全遺産の飛行記録"],["observed","展示で観察した遺産","か所","観察スタンプをつけた地点"],
+  ["pilot","自分で操縦して到着","か所","パイロットの到着スタンプ"],["time","時代のスタンプ","種類","時の扉の記録"],
+  ["missions","探検ミッション","件","既存の探検ミッション達成"],["discovery","発見シート","件","自分で保存した探究シート"],
+  ["scenic","特選絶景コレクション","地点","飛行・展示のどちらかで発見した地点"]
+ ].map(Object.freeze));
+ function passportOverview(rows=[],st={}){
+  const p=st.progress||{},c=st.recordCounts||{};
+  const count=v=>Number.isSafeInteger(v)&&v>=0?v:null;
+  const keys=v=>Array.isArray(v)?new Set(v.filter(k=>typeof k==="string"&&k.length>0)).size:null;
+  const bounded=(n,t)=>n!==null&&t!==null&&n>t?null:n;
+  const catalog=count(st.catalog),visits=keys(p.visitKeys),observed=st.museum?keys(p.observedKeys):null;
+  const scenic=st.museum&&visits!==null&&observed!==null&&Array.isArray(rows)&&rows.length?scenicProgress(rows,p):null;
+  const limit=count(c.discoveryLimit);
+  const values={
+    visits:[bounded(visits,catalog),catalog],observed:[observed,null],pilot:[count(c.pilot),null],time:[bounded(count(c.time),count(c.timeTotal)),count(c.timeTotal)],
+    missions:st.expedition?[bounded(count(p.completed),count(p.total)),count(p.total)]:[null,null],
+    discovery:st.discovery&&!c.discoveryReadOnly?[bounded(count(st.discoveryCount),limit),limit]:[null,limit],
+    scenic:scenic?[scenic.discovered,scenic.total]:[null,null]
+  };
+  return PASSPORT_FIELDS.map(([id,label,unit,description])=>({id,label,unit,description,value:values[id][0],total:values[id][1]}));
+ }
+ function passportValue(row){return row.value===null?"確認できません":row.value.toLocaleString("ja-JP")+(row.total!==null?" / "+row.total.toLocaleString("ja-JP"):"")+" "+row.unit;}
+ function passportText(rows){
+  return ["まなびたね｜世界遺産ちきゅうぎ 探検パスポート","アプリ内の記録の件数です。実際の旅行履歴・学力評価ではありません。異なる種類の記録は合算しません。",...rows.map(r=>r.label+"："+passportValue(r)),"","観察メモ・発見シートの文章・名前・日付・個別の訪問地点は含みません。元の記録のバックアップではありません。"].join("\n")+"\n";
+ }
  function scenicProgress(rows,progress={}){
   const visits=new Set(Array.isArray(progress.visitKeys)?progress.visitKeys:[]),observed=new Set(Array.isArray(progress.observedKeys)?progress.observedKeys:[]);
   const entries=rows.map(row=>({key:row.key,theme:row.theme,visited:visits.has(row.key),observed:observed.has(row.key)}));
@@ -383,6 +411,7 @@
           <p class="ee-kicker">THE WORLD IS YOUR CLASSROOM</p><h1 id="ee-title" tabindex="-1">地球を、飛ぼう。</h1><p class="ee-lead">空から世界遺産へ。きみだけの発見を集めよう。</p>
           <div class="ee-feature"><p class="ee-feature-label">はじめてなら、この旅から</p><button type="button" data-ee="launch" data-key="cinema" aria-describedby="ee-feature-note ee-ready" class="ee-primary ee-feature-button"><strong>3つの絶景をめぐる →</strong><span>富士山・イグアスの滝・ヨセミテ</span></button><p id="ee-feature-note" class="ee-film-note">離陸から到着までの空の旅。通信・設定にあわせて、実写映像・写真・地図で楽しめます。</p></div>
           <p id="ee-ready" class="ee-ready" data-ee-ready role="status"></p>
+          <button type="button" class="ee-passport-shortcut" data-ee="passport-jump">きみの探検パスポートを見る ↓</button>
           <div class="ee-start-options" aria-label="ほかの始め方">
             <div class="ee-study-entry"><button type="button" data-ee="study-open" class="ee-study-main"><strong>学年からえらぶ →</strong><span data-ee-study-entry-note>なんねんせい？</span></button></div>
             <button type="button" data-ee="attractions-open" class="ee-start-option"><strong>自由に探検する →</strong><span>好きな景色をえらぼう</span></button>
@@ -396,7 +425,7 @@
       <section class="ee-journey" aria-label="探検の記録">
         <div class="ee-rank"><small>これまでの探検</small><strong data-ee-rank>はじめての旅人</strong><span data-ee-rank-note></span></div><div class="ee-stat"><strong data-ee-visits>0</strong><small>訪れた遺産</small></div><div class="ee-stat"><strong data-ee-missions>0 / 16</strong><small>ミッション</small></div>
         <div class="ee-journey-actions"><button type="button" data-ee="study-resume" hidden></button><button type="button" data-ee="launch" data-key="discovery" class="ee-discovery-entry"><strong>発見シートを見る →</strong><span data-ee-discovery-note>まだ作っていません。写真をくらべて気づきを残そう。</span></button></div>
-        <div class="ee-record-links"><button type="button" data-ee="park-map-jump">パークマップで記録を見る ↓</button><a class="ee-guide-link" href="flight/guide.html" target="_blank" rel="noopener noreferrer">使い方・学び方ガイド（別タブ） ↗</a></div>
+        <section class="ee-passport-overview" aria-labelledby="ee-passport-overview-title" data-ee-passport-overview><p class="ee-kicker">MY EXPLORER PASSPORT</p><h2 id="ee-passport-overview-title" tabindex="-1">きみの探検パスポート</h2><p class="ee-note">今までの探検を振り返ろう。それぞれの記録は別の種類で、合計点や学習の評価ではありません。まだ記録がなくても自由に体験できます。</p><div class="ee-passport-metrics"><article class="ee-passport-stat" data-ee-passport-metric="visits"><span>飛行で観賞した遺産</span><strong data-ee-passport-value>確認中</strong><small>全遺産の飛行記録</small></article><article class="ee-passport-stat" data-ee-passport-metric="observed"><span>展示で観察した遺産</span><strong data-ee-passport-value>確認中</strong><small>観察スタンプをつけた地点</small></article><article class="ee-passport-stat" data-ee-passport-metric="pilot"><span>自分で操縦して到着</span><strong data-ee-passport-value>確認中</strong><small>パイロットの到着スタンプ</small></article><article class="ee-passport-stat" data-ee-passport-metric="time"><span>時代のスタンプ</span><strong data-ee-passport-value>確認中</strong><small>時の扉の記録</small></article><article class="ee-passport-stat" data-ee-passport-metric="missions"><span>探検ミッション</span><strong data-ee-passport-value>確認中</strong><small>既存の探検ミッション達成</small></article><article class="ee-passport-stat" data-ee-passport-metric="discovery"><span>発見シート</span><strong data-ee-passport-value>確認中</strong><small>自分で保存した探究シート</small></article><article class="ee-passport-stat" data-ee-passport-metric="scenic"><span>特選絶景コレクション</span><strong data-ee-passport-value>確認中</strong><small>飛行・展示のどちらかで発見した地点</small></article></div><p class="ee-note" data-ee-passport-note></p><h3>記録をくわしく見る</h3><div class="ee-passport-details"><button type="button" data-ee="passport-detail" data-record-target="collection">絶景コレクション →</button><button type="button" data-ee="passport-detail" data-record-target="passport">全遺産・操縦・時代の記録 →</button><button type="button" data-ee="passport-detail" data-record-target="museum">観察のミュージアム →</button><button type="button" data-ee="passport-detail" data-record-target="expedition">探検ミッション →</button><button type="button" data-ee="passport-detail" data-record-target="discovery">発見シート →</button></div><p class="ee-note" data-ee-passport-map-note></p><button type="button" data-ee="passport-export">件数のまとめをTXTで保存</button><p class="ee-note">書き出すのは件数だけ。個人の文章や訪問地点は含みません。記録のバックアップではありません。</p><p class="ee-note" data-ee-passport-export-status role="status"></p></section><div class="ee-record-links"><button type="button" data-ee="park-map-jump">パークマップで記録を見る ↓</button><a class="ee-guide-link" href="flight/guide.html" target="_blank" rel="noopener noreferrer">使い方・学び方ガイド（別タブ） ↗</a></div>
       </section>
       <section class="ee-park-map" aria-labelledby="ee-park-map-title"><p class="ee-kicker">YOUR ADVENTURE MAP</p><h2 id="ee-park-map-title" tabindex="-1">パークマップ</h2><p class="ee-zone-note">園内案内図（世界の位置や距離を表す地図ではありません）。エリアを選んで自由に探検しよう。</p><figure class="ee-park-panorama" data-ee-park-panorama hidden><div data-ee-park-art-image></div><figcaption>AI生成・架空のパーク景観（開発試作）。実際の世界遺産の位置・縮尺・建築の正確な再現ではありません。実写写真とは別の演出用原画です。</figcaption></figure><details class="ee-park-art-preview" data-ee-park-art-controls hidden><summary>開発用：背景原画を試し表示</summary><p class="ee-note">登録した試作WebPを端末内で照合します。公開用素材ではなく、送信・保存は行いません。</p><div class="ee-park-art-batch"><label>5枚のWebPをまとめて選ぶ<input type="file" multiple accept="image/webp,.webp" data-ee-park-art-batch></label><p class="ee-note">素材パックのZIPを展開してWebPを選択してください。照合した原画だけ表示します。</p><button type="button" data-ee="park-compact-load">軽量版5枚で試す</button><button type="button" data-ee="park-installed-load">高精細版5枚で試す</button><p class="ee-note">軽量版は一覧用。原画でエリアに入ったときだけ高精細版を照合します。未設置・不一致なら軽量版のまま表示します。</p><p class="ee-note">ローカル開発用フォルダに設置した原画を読み込みます。自動読み込みはしません。</p><p class="ee-note" role="status" data-ee-park-art-batch-status>一括読込：未実施</p></div><label>パーク背景原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-park-art-file></label><button type="button" data-ee="park-art-clear" disabled>原画を外す</button><p class="ee-note" role="status" data-ee-park-art-status>原画未読込</p><label>山・氷河エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-mountain-art-file></label><button type="button" data-ee="mountain-art-clear" disabled>山岳原画を外す</button><p class="ee-note" role="status" data-ee-mountain-art-status>山岳原画未読込</p><label>海・滝エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-water-art-file></label><button type="button" data-ee="water-art-clear" disabled>海・滝原画を外す</button><p class="ee-note" role="status" data-ee-water-art-status>海・滝原画未読込</p><label>大峡谷エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-canyon-art-file></label><button type="button" data-ee="canyon-art-clear" disabled>大峡谷原画を外す</button><p class="ee-note" role="status" data-ee-canyon-art-status>大峡谷原画未読込</p><label>建築・文明エリア原画（WebP）<input type="file" accept="image/webp,.webp" data-ee-stone-art-file></label><button type="button" data-ee="stone-art-clear" disabled>建築・文明原画を外す</button><p class="ee-note" role="status" data-ee-stone-art-status>建築・文明原画未読込</p></details><nav class="ee-park-map-network" aria-label="パークの体験エリア"><div class="ee-park-map-hub"><span class="ee-kicker">YOU ARE HERE</span><strong>冒険のエントランス</strong><span>ここから3つのエリアへ</span></div><div class="ee-park-map-branches" data-ee-map-zones></div></nav><section class="ee-park-scenic" aria-labelledby="ee-park-scenic-title"><h3 id="ee-park-scenic-title">12の絶景をめぐろう</h3><p class="ee-note">飛行での観賞完了と展示での観察スタンプは別の記録です。発見した絶景はどちらか一方でも数えます。</p><div class="ee-park-map-progress" data-ee-map-progress></div><button type="button" class="ee-collection-entry" data-ee="collection-open"><span class="ee-kicker">MY HERITAGE COLLECTION</span><strong>絶景コレクションをひらく →</strong><span data-ee-collection-entry-count></span></button><section class="ee-park-story" aria-labelledby="ee-park-story-title"><p class="ee-kicker">THE FOUR CHAPTERS</p><h3 id="ee-park-story-title">地球の4つの発見を集めよう</h3><p class="ee-note">各章で1地点以上、飛行での観賞完了または展示の観察スタンプを集めよう。これまでの記録も使えるよ。好きな章から自由に進めます。</p><p class="ee-story-progress" data-ee-story-progress></p><div class="ee-story-chapters" data-ee-story-chapters></div><div class="ee-story-finale" data-ee-story-finale hidden><strong>4つの発見がつながった！</strong><p>山・水・谷・建築をくらべて、同じところや違うところを一つずつ話してみよう。</p><p class="ee-note">章の発見は記録を集めた目安です。問いに正解したことや学習内容を理解したことを判定するものではありません。</p></div></section><div class="ee-park-map-areas" data-ee-map-areas></div><div class="ee-park-map-next" data-ee-map-next></div><p class="ee-note">すべての体験を最初から利用できます。順番・クリアは必須ではありません。</p></section></section>
       <section class="ee-attractions"><p class="ee-kicker">CHOOSE YOUR ADVENTURE</p><h2 id="ee-zones-title">パークのエリアをえらぼう</h2><p class="ee-zone-note">これまでの空の旅・観察・記録の14体験。上のテーマ別コースとあわせて、自由にえらぼう。</p><div class="ee-zone-nav" role="group" aria-label="テーマパークのエリアをえらぶ" data-ee-zone-nav></div><div class="ee-zone-list" data-ee-grid></div></section>
@@ -1040,7 +1069,7 @@
   function syncAvailability(){
     if(!active)return;const st=state(),fingerprint=[st.ready,st.museum,st.scale,st.expedition,st.cinema,st.mapStatus,st.discovery,st.discoveryCount].join("/");
     if(readyKey===fingerprint)return;
-    readyKey=fingerprint;
+    readyKey=fingerprint;syncPassportOverview(st);
     if(studying)renderStudyCards(st);
     for(const b of $$('[data-ee="launch"]')){
       const a=byId(b.dataset.key),info=ATTRACTIONS.find(x=>x.id===b.dataset.key)||PARK_EXTRAS.find(x=>x.id===b.dataset.key),ok=availability(a?.id,st);b.disabled=!ok;
@@ -1074,8 +1103,29 @@
     renderParkMap(st);
     if(st.ready&&poll){clearInterval(poll);poll=0;}
   }
+
+  function syncPassportOverview(st=state()){
+    const rows=passportOverview(scenicRows,st);
+    for(const row of rows){
+      const node=$('[data-ee-passport-metric="'+row.id+'"] [data-ee-passport-value"]');node.textContent=passportValue(row);
+    }
+    for(const button of $$('[data-ee="passport-detail"]')){
+      button.disabled=button.dataset.recordTarget==="collection"?false:!availability(button.dataset.recordTarget,st);
+    }
+    $("[data-ee-passport-map-note]").textContent=st.ready?"すべての利用可能な記録画面へ移動できます。":"全遺産・操縦・時代の詳細画面は地球儀の準備後に利用できます。件数はここで確認できます。";
+    $("[data-ee-passport-note]").textContent=(st.recordCounts?.discoveryReadOnly?"発見シートの保存先を確認できません。元の記録は変更していません。 ":"")+"別タブの文明・建築・文化・保護のページ内だけの記録は、この集計に含めません。";
+  }
+  function exportPassportOverview(){
+    if(!homeVisible())return;
+    const status=$("[data-ee-passport-export-status]");let url;
+    try{
+      url=URL.createObjectURL(new Blob([passportText(passportOverview(scenicRows,state()))],{type:"text/plain;charset=utf-8"}));
+      const a=el("a","");a.href=url;a.download="heritage-passport-summary.txt";document.body.append(a);a.click();a.remove();
+      const objectUrl=url;window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);status.textContent="件数のまとめの保存を開始しました。";
+    }catch(e){if(url)URL.revokeObjectURL(url);status.textContent="書き出せませんでした。画面で確認してください。";}
+  }
   function syncProgress(){
-    const st=state(),p=st.progress||{};const counts=Number.isFinite(p.visits)?p.visits:0,done=Number.isFinite(p.completed)?p.completed:0,total=Number.isFinite(p.total)?p.total:16;
+    const st=state(),p=st.progress||{};syncPassportOverview(st);const counts=Number.isFinite(p.visits)?p.visits:0,done=Number.isFinite(p.completed)?p.completed:0,total=Number.isFinite(p.total)?p.total:16;
     $("[data-ee-rank]").textContent=p.rank||"はじめての旅人";
     $("[data-ee-rank-note]").textContent=p.nextAt!=null?"次のランクまであと "+Math.max(0,p.nextAt-done)+" ミッション":done===total?"全ミッション達成！":"自分のペースで世界を旅しよう";
     $("[data-ee-visits]").textContent=counts.toLocaleString("ja-JP")+"か所";
@@ -1131,6 +1181,9 @@
       case "water-art-clear":cancelArtBatch();releaseDistrictArt("water");break;
       case "canyon-art-clear":cancelArtBatch();releaseDistrictArt("canyon");break;
       case "stone-art-clear":cancelArtBatch();releaseDistrictArt("stone");break;
+      case "passport-jump":if(homeVisible()){const h=$("#ee-passport-overview-title");syncPassportOverview();h.scrollIntoView({block:"start",behavior:"instant"});h.focus({preventScroll:true});}break;
+      case "passport-detail":if(homeVisible()){const target=b.dataset.recordTarget;if(target==="collection"){collectionFilter="all";showCollection(true);}else if(["passport","museum","expedition","discovery"].includes(target))launchExperience(target);}break;
+      case "passport-export":exportPassportOverview();break;
       case "park-map-jump":{const heading=$("#ee-park-map-title");heading.scrollIntoView({block:"start",behavior:"instant"});heading.focus({preventScroll:true});break;}
       case "collection-open":collectionFilter="all";showCollection(true);break;
       case "collection-back":showCollection(false);break;
@@ -1184,5 +1237,5 @@
   dlg.addEventListener("keydown",e=>e.stopPropagation());
   return {open,close,maybeOpen,active:()=>active};
  }
- return {VERSION,HERO_KEYS,HERO_STORIES,HERO_PREVIEW_MS,heroSequence,previewNext,previewAllowed,ATTRACTIONS,CINEMA_ENTRY,FILM_GALLERY_ENTRY,HISTORY_GALLERY_ENTRY,ATLAS_ENTRY,GALLERY_ENTRY,GEOLOGY_ENTRY,DISCOVERY_ENTRY,COMPARE_KEYS,TOUR_ENTRY,PARK_ZONES,PARK_EXTRAS,parkCards,ROUTE_ENTRIES,STORY_ENTRIES,STUDY_KEY,GRADES,STUDY_UNITS,normalizeStudy,readStudy,studyUnits,studyAvailable,recommendStudy,studyLaunch,PREF,SEEN,shouldOpen,availability,safeScene,THEME_GATES,themeGate,themeNeighbors,gateRecommendation,ATTRACTION_FILTERS,attractionCatalog,attractionAvailable,scenicProgress,nextScenic,COLLECTION_FILTERS,scenicCollection,travelAlbum,albumDate,albumSummary,COLLECTION_AWARD_THEMES,COLLECTION_CERTIFICATES,collectionAwards,drawCollectionCertificate,PARK_STORY_CHAPTERS,parkStoryProgress,PARK_ART_DRAFT,PARK_MOUNTAIN_DRAFT,PARK_WATER_DRAFT,PARK_CANYON_DRAFT,PARK_STONE_DRAFT,PARK_DISTRICT_DRAFTS,PARK_ART_SLOTS,PARK_COMPACT_SLOTS,planParkArtBatch,parkPreviewAllowed,parkArtMatches,readInstalledParkArt,DISTRICT_ATMOSPHERES,DISTRICT_SOUND_SECONDS,districtSoundSamples,makeDistrictSound,nextHero,mount};
+ return {VERSION,HERO_KEYS,HERO_STORIES,HERO_PREVIEW_MS,heroSequence,previewNext,previewAllowed,ATTRACTIONS,CINEMA_ENTRY,FILM_GALLERY_ENTRY,HISTORY_GALLERY_ENTRY,ATLAS_ENTRY,GALLERY_ENTRY,GEOLOGY_ENTRY,DISCOVERY_ENTRY,COMPARE_KEYS,TOUR_ENTRY,PARK_ZONES,PARK_EXTRAS,parkCards,ROUTE_ENTRIES,STORY_ENTRIES,STUDY_KEY,GRADES,STUDY_UNITS,normalizeStudy,readStudy,studyUnits,studyAvailable,recommendStudy,studyLaunch,PREF,SEEN,shouldOpen,availability,safeScene,THEME_GATES,themeGate,themeNeighbors,gateRecommendation,ATTRACTION_FILTERS,attractionCatalog,attractionAvailable,PASSPORT_FIELDS,passportOverview,passportValue,passportText,scenicProgress,nextScenic,COLLECTION_FILTERS,scenicCollection,travelAlbum,albumDate,albumSummary,COLLECTION_AWARD_THEMES,COLLECTION_CERTIFICATES,collectionAwards,drawCollectionCertificate,PARK_STORY_CHAPTERS,parkStoryProgress,PARK_ART_DRAFT,PARK_MOUNTAIN_DRAFT,PARK_WATER_DRAFT,PARK_CANYON_DRAFT,PARK_STONE_DRAFT,PARK_DISTRICT_DRAFTS,PARK_ART_SLOTS,PARK_COMPACT_SLOTS,planParkArtBatch,parkPreviewAllowed,parkArtMatches,readInstalledParkArt,DISTRICT_ATMOSPHERES,DISTRICT_SOUND_SECONDS,districtSoundSamples,makeDistrictSound,nextHero,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthEntrance=m;})(typeof window!=='undefined'?window:globalThis);

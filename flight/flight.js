@@ -1540,7 +1540,8 @@
           const observations=museum?.albumRecords(scoped)||{};
           return Object.fromEntries(scoped.map(k=>[k,{visited:passport.visits[k]?.date||null,observed:observations[k]?.observed||null,note:observations[k]?.note||"",favorite:observations[k]?.favorite===true}]));
         },
-        state:()=>{const st=expedition?.stats();return {ready:!!api.getMap(),mapStatus:api.mapStatus?.()||"loading",museum:!!museum,scale:!!museum&&!!window.EarthScale,expedition:!!expedition,cinema:!!cinemaLib?.KEYS?.length,catalog:sites.length,discovery:!!discovery,discoveryCount:discovery?.stats().count||0,
+        state:()=>{const st=expedition?.stats(),ds=discovery?.stats();return {ready:!!api.getMap(),mapStatus:api.mapStatus?.()||"loading",museum:!!museum,scale:!!museum&&!!window.EarthScale,expedition:!!expedition,cinema:!!cinemaLib?.KEYS?.length,catalog:sites.length,discovery:!!discovery,discoveryCount:ds?.count||0,
+          recordCounts:{pilot:Object.keys(pilotStamps).length,time:Object.keys(timeStamps).length,timeTotal:Object.keys(TIME).length,discoveryLimit:ds?.limit??null,discoveryReadOnly:ds?.readOnly===true},
           progress:{rank:st?.rank.name||"はじめての旅人",visits:Object.keys(passport.visits).length,visitKeys:Object.keys(passport.visits),observedKeys:museum?.stats().keys||[],completed:st?.completed||0,total:st?.total||16,nextAt:st?.next?.at??null}};},
         launch:(id,options={})=>{
           if(typeof id==="string"&&id.startsWith("exhibit:")){

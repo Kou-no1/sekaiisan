@@ -2457,3 +2457,24 @@ test("area wayfinder moves between bounded gates and returns from a native attra
  assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));await p.setViewportSize({width:1440,height:900});assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));
  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("read-only passport combines legacy record counts without rewriting records and opens existing detail views",async()=>{const x=await newPage(320,760);try{
+ const p=x.page;await p.addInitScript(()=>{
+  const d="2026-12-12T00:00:00.000Z";
+  localStorage.setItem("sekaiisan-earth-flight-v1",JSON.stringify({visits:{fuji:{date:d},"w-303":{date:d}},completed:{}}));
+  localStorage.setItem("sekaiisan-museum-v1",JSON.stringify({fuji:{observed:d,note:"PRIVATE_TEST"},himeji:{observed:d}}));
+  localStorage.setItem("sekaiisan-pilot-stamps-v1",JSON.stringify({fuji:d}));localStorage.setItem("sekaiisan-time-stamps-v1",JSON.stringify({"w-86":d}));
+  localStorage.setItem("sekaiisan-discovery-v1",JSON.stringify({version:1,records:[{ref:{kind:"flight",keys:["fuji"],media:"map",phase:"view"},observation:"PRIVATE_SHEET",reasoning:"",question:"",createdAt:d,updatedAt:d}]}));
+ });await p.goto(origin);await visible(p,ee+"[open]");
+ const dashboard=p.locator(ee+" [data-ee-passport-overview]"),metric=id=>dashboard.locator('[data-ee-passport-metric="'+id+'"] [data-ee-passport-value]');
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ await p.locator(ee+' [data-ee="passport-jump"]').click();assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-passport-overview-title");
+ assert.equal(await dashboard.locator("[data-ee-passport-metric]").count(),7);
+ assert((await metric("visits").textContent()).startsWith("2 / "));assert.equal(await metric("observed").textContent(),"2 か所");assert.equal(await metric("pilot").textContent(),"1 か所");assert.equal(await metric("time").textContent(),"1 / 4 種類");assert.equal(await metric("discovery").textContent(),"1 / 20 件");assert.equal(await metric("scenic").textContent(),"3 / 12 地点");
+ assert(await dashboard.locator('[data-record-target="passport"]').isDisabled());assert(await dashboard.locator('[data-record-target="discovery"]').isEnabled());
+ const dl=p.waitForEvent("download");await dashboard.locator('[data-ee="passport-export"]').click();const report=fs.readFileSync(await (await dl).path(),"utf8");assert(report.includes("特選絶景コレクション：3 / 12 地点"));assert(!report.includes("PRIVATE_TEST"));assert(!report.includes("PRIVATE_SHEET"));
+ await dashboard.locator('[data-record-target="collection"]').click();await visible(p,ee+" [data-ee-collection]");assert(!(await dashboard.isVisible()));await p.locator(ee+' [data-ee="collection-back"]').click();assert(await dashboard.isVisible());
+ await dashboard.locator('[data-record-target="discovery"]').click();await visible(p,ed+"[open]");await p.locator(ed+' [data-ed="close"]').click();await p.locator("#ef-entrance-entry").click();await visible(p,ee+"[open]");assert.equal(await metric("discovery").textContent(),"1 / 20 件");
+ assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));await p.setViewportSize({width:1440,height:900});assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});

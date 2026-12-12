@@ -513,3 +513,17 @@
 #ef-entrance-dialog .ee-area-exits button{min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .ee-area-wayfinder>.ee-note{grid-column:1/-1;margin:0;color:#d1e0eb}
 @media(max-width:700px){.ee-area-wayfinder{grid-template-columns:minmax(0,1fr);padding:12px;gap:8px}.ee-area-moves button strong{font-size:14px}.ee-area-exits button{flex:1 1 120px}}
+
+/* v1.37 read-only passport overview, independently counted records. */
+#ef-entrance-dialog .ee-passport-shortcut{min-height:48px;margin:8px 0 0;background:#193a4e;border-color:#d7c494;text-align:left;max-width:100%;white-space:normal}
+.ee-passport-overview{grid-column:1/-1;min-width:0;background:#112e43;border:1px solid #94afc28a;border-top:4px solid #d8bc83;border-radius:14px;padding:clamp(12px,3vw,22px)}
+.ee-passport-overview h2{font-size:clamp(23px,4vw,32px);line-height:1.4;margin:6px 0 8px}
+.ee-passport-overview h3{font-size:18px;margin:16px 0 8px}
+.ee-passport-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+.ee-passport-stat{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px;background:#203e54;border:1px solid #87a5bb80;border-radius:10px;padding:12px;overflow-wrap:anywhere}
+.ee-passport-stat>span{font-size:14px;line-height:1.45;color:#edf4fa;font-weight:700}
+.ee-passport-stat>strong{font-size:clamp(19px,3vw,25px);line-height:1.35;color:#f1d6a1;font-variant-numeric:tabular-nums}
+.ee-passport-stat>small{font-size:12px;color:#d3e4f0;line-height:1.5}
+.ee-passport-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ef-entrance-dialog .ee-passport-details button,#ef-entrance-dialog [data-ee="passport-export"]{min-height:48px;min-width:0;max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
+@media(max-width:700px){.ee-passport-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ee-passport-stat{padding:9px}.ee-passport-stat>strong{font-size:18px}.ee-passport-details{grid-template-columns:minmax(0,1fr)}}

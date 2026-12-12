@@ -362,3 +362,15 @@ test("area wayfinding has a bounded logical order without wrapping or awarding p
  }
  assert.equal(e.themeNeighbors("nature").previous,null);assert.equal(e.themeNeighbors("travel").next,null);
 });
+
+test("passport overview separates record types, counts union only for scenic discoveries and exports no private notes",()=>{
+ const rows=[{key:"fuji",theme:"mountain"},{key:"w-303",theme:"water"},{key:"himeji",theme:"stone"}];
+ const st={catalog:1300,museum:true,expedition:true,discovery:true,discoveryCount:1,recordCounts:{pilot:1,time:2,timeTotal:4,discoveryLimit:20},progress:{visitKeys:["fuji","fuji","w-303"],observedKeys:["fuji","himeji"],completed:3,total:16,note:"PRIVATE_TEST"}};
+ const out=e.passportOverview(rows,st),map=Object.fromEntries(out.map(r=>[r.id,r]));
+ assert.deepEqual(out.map(r=>r.value),[2,2,1,2,3,1,3]);assert.equal(map.scenic.total,3);assert.equal(map.visits.total,1300);assert.equal(map.discovery.total,20);
+ const report=e.passportText(out);assert(report.includes("実際の旅行履歴・学力評価ではありません"));assert(!report.includes("PRIVATE_TEST"));assert(!report.includes("himeji"));
+ const unknown=e.passportOverview(rows,{...st,museum:false,expedition:false,recordCounts:{...st.recordCounts,discoveryReadOnly:true}});
+ assert.equal(unknown.find(r=>r.id==="observed").value,null);assert.equal(unknown.find(r=>r.id==="scenic").value,null);assert.equal(unknown.find(r=>r.id==="missions").value,null);assert.equal(unknown.find(r=>r.id==="discovery").value,null);
+ assert.equal(e.passportOverview([],{}).filter(r=>r.value!==null).length,0);
+ assert.equal(e.passportValue({value:0,total:20,unit:"件"}),"0 / 20 件");
+});
