@@ -2527,3 +2527,26 @@ test("compact entrance prioritizes grade and free exploration before records at 
   }finally{await x.close();}
  }
 });
+
+test("shared learning navigation jumps to current writing sections and explains explicit import without mutating data",async()=>{
+ for(const [width,height] of [[320,568],[1440,900]]){
+  const x=await newPage(width,height);try{
+   const p=x.page;
+   for(const [page,lesson] of [["civilization","c15"],["architecture","himeji"],["culture","krama,taquile"],["conservation","reef"]]){
+    await p.goto(origin+"/flight/"+page+".html?lesson="+lesson);
+    const nav=p.locator("[data-learning-nav]"),start=nav.locator('[data-learning-jump="start"]'),writing=nav.locator('[data-learning-jump="writing"]'),guide=p.locator("[data-learning-guide]");
+    await visible(p,'[data-learning-jump="writing"]');
+    const before=await p.evaluate(()=>JSON.stringify(localStorage));
+    for(const b of [start,writing])assert((await b.boundingBox()).height>=48);
+    await start.click();assert(await p.evaluate(()=>document.activeElement===document.querySelector("main h2")));
+    await writing.click();assert(await p.evaluate(()=>document.activeElement===document.querySelector("[data-learning-export]").closest("section").querySelector("h2,h3")));
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    await guide.locator("summary").click();assert(await guide.evaluate(e=>e.open));
+    const link=guide.locator("[data-learning-import-entry]");assert.equal(await link.getAttribute("target"),"_blank");assert.equal(await link.getAttribute("href"),"../index.html");assert((await link.boundingBox()).height>=48);
+    assert((await guide.textContent()).includes("上書きしません"));assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
+    await p.emulateMedia({media:"print"});assert(!(await nav.isVisible()));assert(!(await guide.isVisible()));await p.emulateMedia({media:"screen"});
+   }
+   assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+ }
+});
