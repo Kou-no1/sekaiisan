@@ -412,3 +412,31 @@ test("concept installer checks all four before writing, refuses overwrite and re
  const bad=Buffer.alloc(last.bytes.length);fs.writeFileSync(path.join(dest,last.entry.src),bad);assert.throws(()=>install(source,root,catalog));assert.deepEqual(fs.readFileSync(path.join(dest,last.entry.src)),bad);assert(!fs.readdirSync(root).some(n=>n.startsWith(".geology-concept-preview-install-")));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test("gallery discovery keeps the exact ordered source-credited materials and refuses unverified or generated media",()=>{
+ const resolver=ref=>m.discoveryContext(ref,sites,f.SCENES,{},f.TIME),seen=new Set();
+ for(const key of m.GALLERY_KEYS){
+  const entries=m.galleryEntries(f.SCENES,f.TIME,f.RECONSTRUCTIONS,key),safe=entries.filter(e=>!e.generated&&["photo","archive"].includes(e.kind));
+  assert.equal(safe.length,4);
+  for(const a of safe)for(const b of [null,...safe.filter(e=>e!==a)]){
+   const chosen=[a,...(b?[b]:[])],ref={kind:"gallery",key,media:chosen.map(e=>e.id)};
+   const c=resolver({...ref,source:"https://untrusted.invalid/",title:"injected",completed:true});
+   assert.deepEqual(c.ref,ref);assert.equal(c.sites.length,1);assert.equal(c.sites[0].key,key);
+   assert.deepEqual(c.materials.map(e=>[e.kind,e.source,e.author,e.license]),chosen.map(e=>[e.kind,e.source,e.author,e.license]));
+   assert.equal(c.facts.length,chosen.length);assert(c.facts[0].label.startsWith("資料A｜"));if(b)assert(c.facts[1].label.startsWith("資料B｜"));
+   assert(c.caution.includes("観察完了")&&c.caution.includes("縮尺"));assert(!JSON.stringify(c).includes("untrusted.invalid"));assert(c.prompt);assert.equal(c.completed,undefined);
+   if(chosen.some(e=>e.kind==="archive"))assert(c.caution.includes("建造当時"));
+   seen.add(JSON.stringify(c.ref));assert.deepEqual(resolver(c.ref),c);assert.notEqual(c.ref.media,ref.media);
+  }
+  for(const e of entries.filter(e=>e.generated))assert.equal(resolver({kind:"gallery",key,media:[safe[0].id,e.id]}),null);
+  for(const media of [[],null,["overview","overview"],["overview","local"],["local"],["constructor"],["overview","archive","other"],[{}],["overview","not-present"]])assert.equal(resolver({kind:"gallery",key,media}),null);
+ }
+ assert.equal(seen.size,64);assert.equal(resolver({kind:"gallery",key:"fuji",media:["overview"]}),null);
+ const discovery=require("./discovery.js"),legacy={ref:{kind:"atlas",keys:["fuji","w-75"]},observation:"前の記録",reasoning:"",question:"",createdAt:"2026-12-12T00:00:00.000Z",updatedAt:"2026-12-12T00:00:00.000Z"};
+ let raw=JSON.stringify({version:1,records:[legacy]});const storage={getItem:()=>raw,setItem:(k,v)=>raw=v};
+ const ref={kind:"gallery",key:"himeji",media:["archive","overview"]};
+ const result=discovery.saveSheet(storage,resolver,ref,{observation:"資料の年代を見た",reasoning:"",question:""},legacy.createdAt);
+ assert(result.ok);assert.deepEqual(result.records[0],legacy);assert.deepEqual(result.records[1].ref,ref);
+ assert.deepEqual(discovery.parseBackup(discovery.backupText(result.records,resolver),resolver).records,result.records);
+ const text=discovery.textReport(result.records[1],resolver(ref));assert(text.includes(f.TIME.himeji.archive.source)&&text.includes(f.SCENES.himeji.source)&&text.includes("資料A")&&text.includes("資料B"));
+});

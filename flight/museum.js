@@ -512,6 +512,24 @@
       const worksheet=s.key==="himeji"?paper("himeji"):undefined;
       return {ref:{kind:"exhibit",keys:[s.key],tab:ref.tab},title:s.name+"の"+(history?"歴史資料":"写真")+"からの発見",prompt:question,sites:[s],facts,materials:[m],caution:history?"資料に記録された年代と写っている範囲を確かめよう。建造当時の姿がすべて分かる資料ではありません。":photoCaution,...(worksheet?{worksheet}:{})};
     }
+    if(ref.kind==="gallery"){
+      const s=site(ref.key);if(!s||!GALLERY_KEYS.includes(s.key)||!Array.isArray(ref.media)||ref.media.length<1||ref.media.length>2||ref.media.some(id=>typeof id!=="string")||new Set(ref.media).size!==ref.media.length)return null;
+      // Only source-credited photos and archival material are persistent evidence.
+      // Generated previews and arbitrary device files remain temporary comparison aids.
+      const entries=galleryEntries(scenes,time,{},s.key).filter(m=>!m.generated&&["photo","archive"].includes(m.kind));
+      const selected=ref.media.map(id=>entries.find(m=>m.id===id));
+      if(selected.some(m=>!m))return null;
+      const labels=selected.map((m,i)=>(i===0?"資料A":"資料B")+"｜"+(m.title||m.angle));
+      const materials=selected.map((m,i)=>material(labels[i],m.kind,m));if(materials.some(m=>!m))return null;
+      const [a,b]=ref.media;
+      const lens=galleryLenses(s.key,entries).find(l=>l.a===a&&l.b===(b||null));
+      const preset=galleryPresets(s.key,entries).find(p=>p.a===a&&p.b===b);
+      const prompt=lens?.question||preset?.question||(b?"2つの資料から見える形・材料・位置の共通点と違いを探そう。撮影・記録年代と見える範囲も確かめよう。":selected[0].prompt);
+      const facts=selected.map((m,i)=>({label:labels[i],value:(m.kind==="archive"?"歴史資料":"現在の記録写真")+(m.date?"／撮影・記録："+m.date:"／撮影時の記録")+"。"+(m.prompt||"")}));
+      const caution=photoCaution+(selected.some(m=>m.kind==="archive")?" 歴史資料の記録年代と建造当時を区別しよう。":"")+" ここに示すのは選んだ資料の情報で、画像の読み込み・観察完了を証明するものではありません。";
+      const worksheet=s.key==="himeji"?paper("himeji"):undefined;
+      return {ref:{kind:"gallery",key:s.key,media:ref.media.slice()},title:s.name+"｜"+selected.map(m=>m.title||m.angle).join("・")+"の発見",prompt,sites:[s],facts,materials,caution,...(worksheet?{worksheet}:{})};
+    }
     if(ref.kind==="geology"){
       const s=site(ref.key);if(!s)return null;
       const g=geologyFor(s.key),chapter=geologyChapter(s.key,ref.stage);if(!g||!chapter)return null;
@@ -1013,7 +1031,7 @@
       if(galleryLocal){const b=btn("端末のイラスト","gallery-compare","local");b.setAttribute("aria-pressed",String(galleryCompare==="local"));choices.append(b);}
       bar.append(choices);section.append(bar);renderLocalGalleryControls(section,site);
       const panels=el("div","em-gallery-panels"+(galleryCompare?" is-paired":"")),primary=el("article","em-gallery-primary");primary.dataset.emGalleryPrimary=main.id;
-      primary.append(el("p","em-tag",main.category),el("h3","",main.title||main.angle));
+      primary.append(el("p","em-tag","資料A｜"+main.category),el("h3","",main.title||main.angle));
       if(main.date)primary.append(el("p","em-note","撮影・記録： "+main.date));
       panels.append(primary);section.append(panels);out.append(section);
       if(api.photos()&&imageUrl(main)){buildViewer(primary,main,site);}else{
@@ -1030,7 +1048,7 @@
         const card=el("article","em-gallery-secondary");card.dataset.emGallerySecondary="local";card.append(el("p","em-tag","端末のイラスト｜未検証・実写や史料の証拠ではない"),el("h3","","端末で選んだ比較画像"));
         const frame=el("div","em-gallery-secondary-image"),img=el("img","");img.alt="端末で選んだ未検証の比較画像";img.src=galleryLocal.url;frame.append(img);card.append(frame,el("p","em-note","画像寸法 "+galleryLocal.width.toLocaleString("ja-JP")+" × "+galleryLocal.height.toLocaleString("ja-JP")+" px。画面を閉じると解放します。"));panels.append(card);
       }else if(secondary){
-        const card=el("article","em-gallery-secondary");card.dataset.emGallerySecondary=secondary.id;card.append(el("p","em-tag",secondary.category),el("h3","",secondary.title||secondary.angle));
+        const card=el("article","em-gallery-secondary");card.dataset.emGallerySecondary=secondary.id;card.append(el("p","em-tag","資料B｜"+secondary.category),el("h3","",secondary.title||secondary.angle));
         if(secondary.date)card.append(el("p","em-note","撮影・記録： "+secondary.date));
         if(api.photos()&&imageUrl(secondary)){renderSecondaryViewer(card,secondary);}else card.append(el("p","em-note","画像OFF。解説で比較できます。"));
         const credit=el("div","em-credit");
@@ -1038,6 +1056,9 @@
         else credit.append(document.createTextNode(secondary.author+" · "),link(secondary.license,secondary.licenseUrl),document.createTextNode(" · "),link("原本・出典",secondary.source),el("p","em-note","原画像 "+secondary.width.toLocaleString("ja-JP")+" × "+secondary.height.toLocaleString("ja-JP")+" px"));
         card.append(credit,el("p","em-question",secondary.prompt),btn("こちらを大きく見る →","gallery-select",secondary.id));panels.append(card);
       }
+      const reference={kind:"gallery",key:site.key,media:[main.id,...(galleryCompare?[galleryCompare]:[])]};
+      if(discoveryContext(reference,sites,scenes,films,time))discoveryActions(section,reference,null,true);
+      else if(typeof api.discovery==="function")section.append(el("p","em-note","発見シートには出典付きの記録写真・歴史資料の組合せを残せます。AI試作や端末の画像を選んでいるときは、実写・歴史資料を選び直してください。"));
       section.append(el("p","em-note","左右の画像は別々に拡大できます。縮尺・角度は一致しません。原画像の解像度は出典の記録、表示サイズは読み込んだ画像の実測値です。"));
     }
 
@@ -1709,6 +1730,11 @@
       if(ref.kind==="atlas")return openAtlas(ref.keys);
       if(ref.kind==="exhibit")return open(ref.keys[0],ref.tab);
       const focus=node=>{if(node){node.scrollIntoView({block:"center",behavior:"instant"});node.focus({preventScroll:true});}return !!node;};
+      if(ref.kind==="gallery"){
+        if(!open(ref.key,"gallery"))return false;
+        galleryId=ref.media[0];galleryCompare=ref.media[1]||null;scale=1;high=false;detail();
+        return focus($('[data-em="gallery-select"][data-key="'+galleryId+'"]'));
+      }
       if(ref.kind==="geology"||ref.kind==="geology-stages"){
         if(!open(ref.key,"geology"))return false;
         if(ref.kind==="geology"){

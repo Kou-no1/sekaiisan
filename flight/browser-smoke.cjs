@@ -2220,3 +2220,44 @@ test("local Muse intake lists 36 prompts, rejects duplicate files, previews only
   await p.locator("#review-reset").click();assert((await p.locator("#review-count").textContent()).startsWith("0 / 36"));assert.equal(await p.locator("#review-media video").count(),0);assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}}
 });
+
+test("gallery discovery saves exact photo and archive selections, keeps legacy sheets and restores the same pair",async()=>{
+ for(const [width,height] of [[320,740],[1024,820]]){
+ const x=await newPage(width,height,{images:true});try{
+  const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+  const existing={ref:{kind:"atlas",keys:["fuji","w-75"]},observation:"前の記録",reasoning:"",question:"",createdAt:"2026-12-12T00:00:00.000Z",updatedAt:"2026-12-12T00:00:00.000Z"};
+  await p.evaluate(record=>localStorage.setItem("sekaiisan-discovery-v1",JSON.stringify({version:1,records:[record]})),existing);
+  await p.locator(ee+' [data-key="gallery"]').click();await p.locator(em+' [data-em="card"][data-key="himeji"]').click();
+  const gallery=p.locator(em+" [data-em-deep-gallery]");
+  await gallery.locator('[data-em="gallery-lens"][data-key="structure"]').click();
+  assert.equal(await gallery.locator('[data-em-discovery="gallery"]:visible').count(),0);
+  assert((await gallery.textContent()).includes("実写・歴史資料を選び直してください"));
+  await gallery.locator('[data-em="gallery-lens"][data-key="history"]').click();
+  const a=gallery.locator('[data-em-gallery-primary="archive"]'),b=gallery.locator('[data-em-gallery-secondary="overview"]');
+  assert((await a.locator(".em-tag").textContent()).includes("資料A"));assert((await b.locator(".em-tag").textContent()).includes("資料B"));
+  await p.locator(em+' [data-em="photo"]').click();assert.equal(await gallery.locator("img").count(),0);
+  const snapshot=await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k!=="sekaiisan-discovery-v1")));
+  await gallery.locator('[data-em-discovery="gallery"]').click();await visible(p,ed+"[open]");
+  const clues=p.locator(ed+" .ed-clues");assert((await clues.textContent()).includes("資料A")&&(await clues.textContent()).includes("資料B"));
+  const sources=p.locator(ed+" .ed-sources");assert.equal(await sources.locator("ol li").count(),2);assert((await sources.textContent()).includes("建造当時"));
+  await p.locator(ed+' [data-ed-field="observation"]').fill("古い資料と今の城の形を比べた");
+  await p.locator(ed+' [data-ed="save"]').click();assert((await p.locator(ed+" [data-ed-status]").textContent()).includes("保存しました"));
+  const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-discovery-v1")).records);
+  const records=await read(),ref={kind:"gallery",key:"himeji",media:["archive","overview"]};assert.equal(records.length,2);assert.deepEqual(records[0],existing);assert.deepEqual(records[1].ref,ref);
+  await p.evaluate(()=>window.print=()=>{window.__galleryPrinted=true;});
+  await p.locator(ed+' [data-ed="print"]').click();assert(await p.evaluate(()=>window.__galleryPrinted));
+  const sketch=await p.locator("[data-ed-print] .ed-sketch-box strong").allTextContents();assert.equal(sketch.length,2);assert(sketch[0].startsWith("資料A｜")&&sketch[1].startsWith("資料B｜"));
+  await p.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+  await p.locator(ed+' [data-ed="return"]').click();assert(await a.isVisible());assert(await b.isVisible());
+  await gallery.locator('[data-em="gallery-lens"][data-key="detail"]').click();await gallery.locator('[data-em-discovery="gallery"]').click();await visible(p,ed+"[open]");
+  assert.equal(await p.locator(ed+' [data-ed-field="observation"]').inputValue(),"");
+  await p.locator(ed+' [data-ed="back"]').click();assert.equal(await p.locator(ed+" [data-ed-record]").count(),2);
+  await p.reload();if(!(await p.locator(ee).isVisible()))await p.locator("#ef-entrance-entry").click();
+  await p.locator(ee+' [data-key="discovery"]').click();await visible(p,ed+"[open]");assert.equal(await p.locator(ed+" [data-ed-record]").count(),2);
+  await p.locator(ed+" [data-ed-record]").filter({hasText:"姫路城"}).locator('[data-ed="edit"]').click();
+  assert.equal(await p.locator(ed+' [data-ed-field="observation"]').inputValue(),"古い資料と今の城の形を比べた");
+  await p.locator(ed+' [data-ed="return"]').click();await visible(p,em+"[open]");assert(await a.isVisible());assert(await b.isVisible());
+  assert.deepEqual(await read(),records);assert.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(snapshot)),snapshot);
+  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}}
+});

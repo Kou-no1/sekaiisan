@@ -286,8 +286,9 @@
       const flow=el("ol","ed-print-flow");["1 見つける","2 根拠と考え","3 次の問い"].forEach(label=>flow.append(el("li","",label)));printRoot.append(flow);
       appendContext(printRoot,c,true);
       const sketch=el("section","ed-print-sketch");sketch.append(el("h2","","形・位置・共通点を描いてみよう"),el("p","","観察スケッチ。写真と同じ縮尺である必要はありません。見つけた場所へ言葉や矢印を書き足そう。"));
-      const sketchGrid=el("div","ed-sketch-grid"),sketchSites=c.sites.length?c.sites.slice(0,2):[{name:"見つけた形・しくみ"}];
-      sketchSites.forEach((site,i)=>{const box=el("div","ed-sketch-box");box.append(el("strong","",(sketchSites.length>1?String.fromCharCode(65+i)+" · ":"")+site.name));sketchGrid.append(box);});sketch.append(sketchGrid);printRoot.append(sketch);
+      const gallery=context.ref.kind==="gallery";
+      const sketchGrid=el("div","ed-sketch-grid"),sketchSites=gallery?c.materials.slice(0,2).map(m=>({name:m.label})):c.sites.length?c.sites.slice(0,2):[{name:"見つけた形・しくみ"}];
+      sketchSites.forEach((site,i)=>{const box=el("div","ed-sketch-box");box.append(el("strong","",(!gallery&&sketchSites.length>1?String.fromCharCode(65+i)+" · ":"")+site.name));sketchGrid.append(box);});sketch.append(sketchGrid);printRoot.append(sketch);
       Object.entries(FIELD_LABELS).forEach(([key,label],index)=>{const section=el("section","ed-print-answer");section.dataset.edPrintField=key;section.append(el("h2","",(index+1)+" · "+label),el("p","ed-user-text",checked.fields[key]||"（ここに書き足せます）"));printRoot.append(section);});
       appendMaterials(printRoot,c,true);printRoot.append(el("footer","ed-print-footer","観察したことと、資料から考えたことを分けて振り返ろう。"));
       document.body.classList.add("ed-printing");return true;
