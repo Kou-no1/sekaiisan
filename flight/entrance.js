@@ -411,13 +411,13 @@
           <p class="ee-kicker">THE WORLD IS YOUR CLASSROOM</p><h1 id="ee-title" tabindex="-1">地球を、飛ぼう。</h1><p class="ee-lead">空から世界遺産へ。きみだけの発見を集めよう。</p>
           <div class="ee-feature"><p class="ee-feature-label">はじめてなら、この旅から</p><button type="button" data-ee="launch" data-key="cinema" aria-describedby="ee-feature-note ee-ready" class="ee-primary ee-feature-button"><strong>3つの絶景をめぐる →</strong><span>富士山・イグアスの滝・ヨセミテ</span></button><p id="ee-feature-note" class="ee-film-note">離陸から到着までの空の旅。通信・設定にあわせて、実写映像・写真・地図で楽しめます。</p></div>
           <p id="ee-ready" class="ee-ready" data-ee-ready role="status"></p>
-          <button type="button" class="ee-passport-shortcut" data-ee="passport-jump">きみの探検パスポートを見る ↓</button>
           <div class="ee-start-options" aria-label="ほかの始め方">
             <div class="ee-study-entry"><button type="button" data-ee="study-open" class="ee-study-main"><strong>学年からえらぶ →</strong><span data-ee-study-entry-note>なんねんせい？</span></button></div>
             <button type="button" data-ee="attractions-open" class="ee-start-option"><strong>自由に探検する →</strong><span>好きな景色をえらぼう</span></button>
             <button type="button" data-ee="theme-jump" class="ee-start-option" aria-controls="ee-theme-hub"><strong>テーマから探検する →</strong><span>自然・歴史・文化・未来・世界旅行</span></button>
             <button type="button" data-ee="compare-start" class="ee-start-option ee-compare-entry"><strong>写真を比べて<span class="ee-action-ending">発見をまとめる →</span></strong><span>富士山と滝を見くらべる・地図なしで使える</span></button>
           </div>
+          <button type="button" class="ee-passport-shortcut" data-ee="passport-jump">きみの探検パスポートを見る ↓</button>
         </div>
         <div class="ee-hero-bottom"><div class="ee-hero-story" data-ee-hero-story hidden><p class="ee-kicker" data-ee-hero-chapter></p><strong class="ee-hero-location" data-ee-hero-location></strong><p class="ee-hero-invitation" data-ee-hero-invitation></p><div class="ee-hero-credit" data-ee-credit></div></div><div class="ee-hero-preview-controls" data-ee-preview-controls hidden><p class="ee-preview-label">絶景の写真予告編</p><div class="ee-hero-nav" data-ee-hero-nav><button type="button" data-ee="prev" aria-label="前の風景">‹</button><span data-ee-hero-index aria-live="polite"></span><button type="button" data-ee="next" aria-label="次の風景">›</button><button type="button" class="ee-hero-preview-toggle" data-ee="preview-toggle" aria-pressed="false">写真予告編を再生</button></div><div class="ee-hero-scenes" data-ee-hero-scenes role="group" aria-label="景色を選ぶ"></div><p class="ee-preview-note" data-ee-preview-note role="status">写真を1枚ずつ表示します。自動再生は選んだときだけ。</p></div><p class="ee-preview-off ee-note" data-ee-preview-off hidden>画像なしでも探検を始められます。</p></div>
       </section>

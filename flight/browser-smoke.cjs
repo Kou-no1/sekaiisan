@@ -2513,3 +2513,17 @@ test("four learning attractions export portable evidence and the existing discov
  const pop=p.context().waitForEvent("page");await p.locator(ed+' [data-ed="return"]').click();const child=await pop;await child.waitForLoadState("domcontentloaded");assert(new URL(child.url()).pathname.endsWith("/flight/civilization.html"));assert.equal(new URL(child.url()).searchParams.get("lesson"),"c15");assert.equal(await child.locator('[data-cv-era="c15"]').getAttribute("aria-pressed"),"true");await child.close();
  assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("compact entrance prioritizes grade and free exploration before records at small viewports",async()=>{
+ for(const [width,height] of [[320,568],[375,667],[390,844]]){
+  const x=await newPage(width,height);try{
+   const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+   const entry=p.locator(ee+' [data-ee="study-open"]'),free=p.locator(ee+' [data-ee="attractions-open"]'),passport=p.locator(ee+' [data-ee="passport-jump"]');
+   for(const el of [entry,free]){const r=await el.boundingBox();assert(r&&r.height>=48&&r.y>=0&&r.y+r.height<=height,"Initial action outside viewport "+width+"×"+height+" "+JSON.stringify(r));}
+   assert(await entry.evaluate(n=>!!(n.compareDocumentPosition(document.querySelector('[data-ee="passport-jump"]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+   assert((await passport.boundingBox()).height>=48);
+   await passport.click();assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-passport-overview-title");
+   assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+ }
+});

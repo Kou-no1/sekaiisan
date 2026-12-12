@@ -527,3 +527,23 @@
 .ee-passport-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #ef-entrance-dialog .ee-passport-details button,#ef-entrance-dialog [data-ee="passport-export"]{min-height:48px;min-width:0;max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
 @media(max-width:700px){.ee-passport-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ee-passport-stat{padding:9px}.ee-passport-stat>strong{font-size:18px}.ee-passport-details{grid-template-columns:minmax(0,1fr)}}
+
+/* v1.39: first-screen learning actions take priority over the optional records shortcut. */
+#ef-entrance-dialog .ee-passport-shortcut{margin:12px 0 0}
+@media(max-width:420px){
+ .ee-hero{padding:12px 14px 14px}
+ .ee-hero-content>.ee-kicker{margin-bottom:4px}
+ .ee-hero h1{font-size:clamp(28px,8vw,34px);line-height:1.22;margin-bottom:6px}
+ .ee-lead{font-size:15px;line-height:1.45;margin-bottom:10px}
+ .ee-feature-label{margin-bottom:4px}
+ #ef-entrance-dialog .ee-feature-button{min-height:56px;padding:9px 12px;gap:3px}
+ .ee-feature-button strong{font-size:17px}
+ .ee-feature-button span{font-size:12px}
+ .ee-film-note{margin:4px 0 6px;font-size:11px;line-height:1.4}
+ .ee-ready{font-size:12px;line-height:1.45;margin:4px 0 0}
+ .ee-start-options{margin-top:8px;gap:6px}
+ #ef-entrance-dialog .ee-start-option,#ef-entrance-dialog .ee-start-options .ee-study-main{min-height:64px;padding:8px;gap:3px}
+ .ee-start-option strong,.ee-start-options .ee-study-main strong{font-size:15px;line-height:1.4}
+ .ee-start-option>span,.ee-start-options .ee-study-main>span{font-size:12px;line-height:1.4}
+ #ef-entrance-dialog .ee-passport-shortcut{width:100%;margin-top:8px}
+}
