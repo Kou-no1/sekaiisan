@@ -324,3 +324,12 @@ test("theme routes offer five optional courses with fifteen distinct destination
  for(const name of pages)assert(fs.existsSync(path.join(__dirname,name+".html")));
  assert.equal([...hub.matchAll(/class="ee-theme-number"/g)].length,15);assert.equal(e.PARK_ZONES.flatMap(z=>e.parkCards(z.id)).length,14);
 });
+
+test("independent learning pages have explicit next-attraction links that preserve the current tab",()=>{
+ const routes=[["civilization","architecture"],["architecture","culture"],["culture","conservation"],["conservation","civilization"]];
+ for(const [id,next] of routes){
+  const page=fs.readFileSync(path.join(__dirname,id+".html"),"utf8");
+  assert(page.includes('href="'+next+'.html" target="_blank" rel="noopener noreferrer" data-theme-next'));
+  assert(fs.existsSync(path.join(__dirname,next+".html")));
+ }
+});
