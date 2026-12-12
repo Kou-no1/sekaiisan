@@ -41,7 +41,7 @@ function mount(doc){
  const nav=doc.querySelector("[data-cv-eras]"),content=doc.querySelector("[data-cv-content]"),status=doc.querySelector("[data-cv-status]");
  if(!nav||!content||!status)return;
  const state=new Map(ERAS.map(e=>[e.id,{notes:{similar:"",different:"",question:""},answer:null}]));
- let active=ERAS[0];
+ let active=eraFor(root.EarthDiscovery?.lessonIds("civilization",new URLSearchParams(root.location.search).get("lesson"))?.[0])||ERAS[0];
  const el=(tag,cls,txt)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
  const btn=(text)=>{const n=el("button","",text);n.type="button";return n;};
  function link(text,href,blank=true){const a=el("a","cv-link",text);a.href=href;if(blank){a.target="_blank";a.rel="noopener noreferrer";}return a;}
@@ -78,7 +78,10 @@ function mount(doc){
   });
   const actions=el("div","cv-actions"),txt=btn("TXTで持ち帰る"),print=btn("A4で印刷する");txt.dataset.cvExport="";print.dataset.cvPrint="";
   txt.addEventListener("click",()=>{let url;try{url=URL.createObjectURL(new Blob([report(active,saved.notes)],{type:"text/plain;charset=utf-8"}));const a=el("a","");a.href=url;a.download="heritage-"+active.id+".txt";doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent="TXTの保存を開始しました。";}catch(e){if(url)URL.revokeObjectURL(url);status.textContent="書き出せませんでした。入力をコピーするか印刷してください。";}});
-  print.addEventListener("click",()=>window.print());actions.append(txt,print);work.append(actions);content.append(work);
+  print.addEventListener("click",()=>window.print());
+  const transfer=btn("発見シートJSONで持ち帰る");transfer.dataset.learningExport="";
+  transfer.addEventListener("click",()=>{const result=root.EarthDiscovery?.downloadLearning({kind:"learning",activity:"civilization",ids:[active.id]},{observation:saved.notes.similar,reasoning:saved.notes.different,question:saved.notes.question});status.textContent=result?.message||"発見シートの準備ができていません。TXTを利用してください。";});
+  actions.append(txt,print,transfer);work.append(actions,el("p","cv-small","発見シートJSONは入口の発見シートで「バックアップを復元」して追加できます。同じ資料の記録は上書きしません。"));content.append(work);
  }
  ERAS.forEach(e=>{const b=btn(e.century+"世紀｜"+e.theme);b.dataset.cvEra=e.id;b.addEventListener("click",()=>{active=e;render();});nav.append(b);});
  render();

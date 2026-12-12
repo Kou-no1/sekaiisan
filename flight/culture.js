@@ -49,7 +49,7 @@ function mount(doc){
  const el=(tag,cls,txt)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
  const button=(txt,handler)=>{const b=el("button","",txt);b.type="button";b.addEventListener("click",handler);return b;};
  const link=(txt,href)=>{const a=el("a","cu-link",txt);a.href=href;a.target="_blank";a.rel="noopener noreferrer";return a;};
- let pair=PRESETS[0].keys.slice(),country="all",theme="all",slot=0;
+ let pair=window.EarthDiscovery?.lessonIds("culture",new URLSearchParams(window.location.search).get("lesson"))||PRESETS[0].keys.slice(),country="all",theme="all",slot=0;
  const notesByPair=new Map(),answers=new Map(),opened=new Set();
  const sections=Object.fromEntries(["countries","presets","filters","slots","choices","compare","quiz","writing","status","count"].map(k=>[k,root.querySelector("[data-cu-"+k+"]")]));
  function syncButtons(host,attribute,selected){host.querySelectorAll("button["+attribute+"]").forEach(b=>b.setAttribute("aria-pressed",String(b.getAttribute(attribute)===selected)));}
@@ -85,7 +85,9 @@ function mount(doc){
   sections.writing.replaceChildren();const current=notes();
   Object.entries(FIELDS).forEach(([key,label])=>{const box=el("div","cu-field"),l=el("label","",label),t=el("textarea","");l.htmlFor="cu-"+key;t.id=l.htmlFor;t.dataset.cuNote=key;t.maxLength=300;t.rows=3;t.value=current[key];const print=el("p","cu-print-note",t.value||"（ここに書き足せます）");t.addEventListener("input",()=>{current[key]=t.value;print.textContent=t.value||"（ここに書き足せます）";});box.append(l,t,print);sections.writing.append(box);});
   const actions=el("div","cu-button-row"),txt=button("TXTで持ち帰る",()=>{let url;try{url=URL.createObjectURL(new Blob([makeReport(pair,current)],{type:"text/plain;charset=utf-8"}));const a=el("a","");a.href=url;a.download="heritage-culture-"+pair.join("-")+".txt";doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);sections.status.textContent="TXTの保存を開始しました。";}catch(e){if(url)URL.revokeObjectURL(url);sections.status.textContent="書き出せませんでした。文章をコピーするか印刷してください。";}}),print=button("A4で印刷する",()=>window.print());
-  txt.dataset.cuExport="";print.dataset.cuPrint="";actions.append(txt,print);sections.writing.append(actions);
+  txt.dataset.cuExport="";print.dataset.cuPrint="";
+  const transfer=button("発見シートJSONで持ち帰る",()=>{const result=window.EarthDiscovery?.downloadLearning({kind:"learning",activity:"culture",ids:pair.slice()},{observation:current.similar,reasoning:current.different,question:current.question});sections.status.textContent=result?.message||"発見シートの準備ができていません。TXTを利用してください。";});transfer.dataset.learningExport="";
+  actions.append(txt,print,transfer);sections.writing.append(actions,el("p","cu-note","発見シートJSONは入口の発見シートで「バックアップを復元」して追加できます。同じ資料の記録は上書きしません。"));
  }
  QUESTIONS.forEach(q=>{const card=el("article","cu-quiz-card");card.dataset.cuQuiz=q.id;card.append(el("h3","",q.question));const buttons=el("div","cu-quiz-buttons"),feedback=el("p","cu-feedback");feedback.dataset.cuFeedback=q.id;feedback.setAttribute("role","status");
   q.choices.forEach((choice,i)=>{const b=button(choice,()=>{answers.set(q.id,i);syncButtons(buttons,"data-cu-answer",String(i));feedback.textContent=(i===q.correct?"正解！ ":"資料を見直そう。 ")+q.explain;});b.dataset.cuAnswer=String(i);b.setAttribute("aria-pressed","false");buttons.append(b);});card.append(buttons,feedback);sections.quiz.append(card);

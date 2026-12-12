@@ -64,7 +64,7 @@ function report(m,ids,notes,showEvent){
 }
 function mount(doc){
  const nav=doc.querySelector("[data-co-nav]"),content=doc.querySelector("[data-co-content]");if(!nav||!content)return;
- let m=MISSIONS[0];const states=new Map(MISSIONS.map(x=>[x.id,{ids:[],event:false,notes:{reason:"",tradeoff:"",review:""},baseline:null}]));
+ let m=missionFor(root.EarthDiscovery?.lessonIds("conservation",new URLSearchParams(root.location.search).get("lesson"))?.[0])||MISSIONS[0];const states=new Map(MISSIONS.map(x=>[x.id,{ids:[],event:false,notes:{reason:"",tradeoff:"",review:""},baseline:null}]));
  const el=(tag,cls,txt)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
  const btn=(txt,fn)=>{const n=el("button","",txt);n.type="button";n.addEventListener("click",fn);return n;};
  const link=(txt,url)=>{const n=el("a","co-link",txt);n.href=url;n.target="_blank";n.rel="noopener noreferrer";return n;};
@@ -92,7 +92,14 @@ function mount(doc){
   Object.entries(FIELDS).forEach(([id,label])=>{const row=el("div","co-field"),l=el("label","",label),t=el("textarea",""),p=el("p","co-print-note",s.notes[id]||"（ここに書き足せます）");l.htmlFor="co-"+id;t.id=l.htmlFor;t.rows=3;t.maxLength=400;t.value=s.notes[id];t.dataset.coNote=id;t.addEventListener("input",()=>{s.notes[id]=t.value;p.textContent=t.value||"（ここに書き足せます）";});row.append(l,t,p);writing.append(row);fields[id]=row;});
   const tools=el("div","co-tools"),status=el("p","co-note");status.setAttribute("role","status");
   const txt=btn("TXTで持ち帰る",()=>{let url;try{url=URL.createObjectURL(new Blob([report(m,s.ids,s.notes,s.event)],{type:"text/plain;charset=utf-8"}));const a=el("a","");a.href=url;a.download="heritage-conservation-"+m.id+".txt";doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent="TXTの保存を開始しました。";}catch(e){if(url)URL.revokeObjectURL(url);status.textContent="書き出せませんでした。文章をコピーするか印刷してください。";}});txt.dataset.coExport="";
-  const print=btn("A4で印刷する",()=>window.print());tools.append(txt,print);writing.append(tools,status);content.append(writing);
+  const print=btn("A4で印刷する",()=>window.print());
+  const transfer=btn("発見シートJSONで持ち帰る",()=>{
+    if(![s.notes.reason,s.notes.tradeoff,s.event?s.notes.review:""].some(v=>v.trim())){status.textContent="自分の考えを一つ書いてから持ち帰りましょう。";return;}
+    const selected=evaluate(m,s.ids).selected.map(a=>a[1]).join("、")||"まだ選んでいない";
+    const observation="選んだ対策（架空の計画）："+selected+(s.event&&s.notes.review.trim()?"\n追加条件を受けた見直し："+s.notes.review:"");
+    const result=root.EarthDiscovery?.downloadLearning({kind:"learning",activity:"conservation",ids:[m.id]},{observation,reasoning:s.notes.reason,question:s.notes.tradeoff});
+    status.textContent=result?.message||"発見シートの準備ができていません。TXTを利用してください。";
+  });transfer.dataset.learningExport="";tools.append(txt,print,transfer);writing.append(tools,el("p","co-note","発見シートJSONでは、残る課題は300文字までです。長い文章はTXTで持ち帰れます。入口の発見シートで「バックアップを復元」して追加してください。同じ資料の記録は上書きしません。"),status);content.append(writing);
   function update(){
    const v=evaluate(m,s.ids);budget.textContent="使用 "+v.cost+" / "+BUDGET+" pt｜残り "+v.remaining+" pt";bar.replaceChildren();for(let i=0;i<BUDGET;i++)bar.append(el("span",i<v.cost?"co-used":""));
    cards.querySelectorAll("button").forEach(b=>{const chosen=s.ids.includes(b.dataset.coAction),action=m.actions.find(a=>a[0]===b.dataset.coAction);b.setAttribute("aria-pressed",String(chosen));b.setAttribute("aria-label",(chosen?"選択中・取り消す：":"選ぶ：")+action[1]+" "+action[2]+"ポイント");});

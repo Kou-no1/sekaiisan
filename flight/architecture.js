@@ -40,8 +40,8 @@ function discoveryCount(states){
 function mount(doc){
  const nav=doc.querySelector("[data-ar-nav]"),content=doc.querySelector("[data-ar-content]"),total=doc.querySelector("[data-ar-total]");
  if(!nav||!content||!total)return;
- const states=new Map(SITES.map(s=>[s.id,{found:new Set(),part:null,levels:1,mode:"taper",layers:new Set(),rain:0,outlet:true,answer:null}]));
- let site=SITES[0];const state=()=>states.get(site.id);
+ const states=new Map(SITES.map(s=>[s.id,{found:new Set(),part:null,levels:1,mode:"taper",layers:new Set(),rain:0,outlet:true,answer:null,notes:{observation:"",reasoning:"",question:""}}]));
+ let site=siteFor(root.EarthDiscovery?.lessonIds("architecture",new URLSearchParams(root.location.search).get("lesson"))?.[0])||SITES[0];const state=()=>states.get(site.id);
  const el=(tag,cls,txt)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
  const btn=(txt,handler)=>{const b=el("button","",txt);b.type="button";b.addEventListener("click",handler);return b;};
  const link=(txt,href)=>{const a=el("a","ar-link",txt);a.href=href;a.target="_blank";a.rel="noopener noreferrer";return a;};
@@ -98,6 +98,14 @@ function mount(doc){
   const answers=el("div","ar-choices"),feedback=el("p","ar-feedback");feedback.dataset.arFeedback="";feedback.setAttribute("role","status");
   function showAnswer(){answers.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(s.answer===i)));feedback.textContent=s.answer===null?"":(s.answer===site.correct?"正解！ ":"もう一度考えよう。 ")+site.explain;}
   site.choices.forEach((v,i)=>{const b=btn(v,()=>{s.answer=i;showAnswer();});b.dataset.arAnswer=String(i);answers.append(b);});quiz.append(answers,feedback);content.append(quiz);showAnswer();
+  const writing=el("section","ar-card");writing.append(el("h3","","4｜わたしの発見"),el("p","ar-note","名前や住所は不要。入力はこのページ内だけ。模型の操作状態やクイズの回答は保存しません。"));
+  const labels=[["observation","見えたこと・気づいたこと",600],["reasoning","根拠から考えたこと",600],["question","次に確かめたいこと",300]];
+  for(const [key,label,max] of labels){
+    const l=el("label","ar-note-label",label),t=el("textarea","ar-note-input");l.htmlFor="ar-note-"+key;t.id=l.htmlFor;t.dataset.arNote=key;t.rows=3;t.maxLength=max;t.value=s.notes[key];t.style.cssText="display:block;width:100%;max-width:100%;font:inherit;padding:10px;border:2px solid #78949a;border-radius:8px;margin:6px 0 14px";t.addEventListener("input",()=>{s.notes[key]=t.value;});writing.append(l,t);
+  }
+  const status=el("p","ar-note");status.dataset.learningStatus="";status.setAttribute("role","status");
+  const transfer=btn("発見シートJSONで持ち帰る",()=>{const result=root.EarthDiscovery?.downloadLearning({kind:"learning",activity:"architecture",ids:[site.id]},s.notes);status.textContent=result?.message||"発見シートの準備ができていません。";});transfer.dataset.learningExport="";
+  writing.append(transfer,el("p","ar-note","入口の発見シートで「バックアップを復元」を選び、JSONを追加してください。同じ資料の記録は上書きしません。"),status);content.append(writing);
  }
  SITES.forEach(s=>{const b=btn(s.name+"｜"+s.theme,()=>{site=s;render();});b.dataset.arSite=s.id;nav.append(b);});
  render();progress();
