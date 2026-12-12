@@ -45,6 +45,52 @@ function auditPublic(data){
  if(data.has("index.html"))try{if(stamp(data.get("index.html").toString("utf8"),name=>data.get(name)).changed)errors.push("Main page cache revision mismatch");}catch(e){errors.push(e.message);}
  return {ok:!errors.length,errors,htmlPages:PUBLIC_FILES.filter(p=>p.endsWith(".html")).length,localReferences:references.length,files:PUBLIC_FILES.length};
 }
+// Recheck an extracted candidate against a trusted, independently specified Git commit.
+// This is a read-only integrity check, not a signature or publication approval.
+function verifyCandidate(destination,expectedCommit,root=ROOT){
+ root=path.resolve(root);destination=path.resolve(destination);
+ if(typeof expectedCommit!=="string"||!/^[a-f0-9]{40}$/.test(expectedCommit))throw Error("Expected an explicit full Git commit SHA");
+ if(git(root,["cat-file","-t",expectedCommit],"utf8").trim()!=="commit")throw Error("Expected a Git commit");
+ const requireDir=p=>{const s=fs.lstatSync(p);if(!s.isDirectory()||s.isSymbolicLink())throw Error("Expected regular directory: "+p);};
+ requireDir(destination);
+ const top=fs.readdirSync(destination).sort();
+ if(top.join("\n")!=="candidate-manifest.json\nsite")throw Error("Unexpected candidate root entries");
+ const manifestPath=path.join(destination,"candidate-manifest.json"),ms=fs.lstatSync(manifestPath);
+ if(!ms.isFile()||ms.isSymbolicLink()||ms.size>256*1024)throw Error("Invalid candidate manifest file");
+ const m=JSON.parse(fs.readFileSync(manifestPath,"utf8"));
+ if(!m||m.candidate!==CANDIDATE||m.status!=="unpublished-public-runtime-candidate"||m.publicationReady!==false||m.commit!==expectedCommit)throw Error("Candidate identity, commit or publication status mismatch");
+ if(JSON.stringify(m.excludedLocalOnly)!==JSON.stringify(LOCAL_ONLY))throw Error("Local-only exclusion list mismatch");
+ if(!Array.isArray(m.files)||m.files.length!==PUBLIC_FILES.length)throw Error("Candidate file count mismatch");
+ const expected=new Set(PUBLIC_FILES),manifestEntries=new Map();
+ for(const entry of m.files){
+  if(!entry||typeof entry.path!=="string"||!expected.has(entry.path)||manifestEntries.has(entry.path)||!Number.isSafeInteger(entry.bytes)||entry.bytes<0||typeof entry.sha256!=="string"||!/^[a-f0-9]{64}$/.test(entry.sha256))throw Error("Invalid or duplicate candidate file entry");
+  manifestEntries.set(entry.path,entry);
+ }
+ const site=path.join(destination,"site");requireDir(site);
+ const expectedDirs=new Set();
+ for(const name of expected){let dir=path.posix.dirname(name);while(dir!=="."){expectedDirs.add(dir);dir=path.posix.dirname(dir);}}
+ const data=new Map(),digest=b=>crypto.createHash("sha256").update(b).digest("hex");
+ function walk(directory,prefix=""){
+  for(const name of fs.readdirSync(directory)){
+   const rel=prefix+name,p=path.join(directory,name),s=fs.lstatSync(p);
+   if(s.isSymbolicLink())throw Error("Symlink not allowed: "+rel);
+   if(s.isDirectory()){if(!expectedDirs.has(rel))throw Error("Unexpected runtime directory: "+rel);walk(p,rel+"/");continue;}
+   if(!s.isFile()||!expected.has(rel))throw Error("Unexpected runtime file: "+rel);
+   const e=manifestEntries.get(rel);
+   const source=git(root,["cat-file","blob",expectedCommit+":"+rel]);
+   if(s.size!==e.bytes||s.size!==source.length)throw Error("Runtime size mismatch: "+rel);
+   const b=fs.readFileSync(p);
+   if(digest(b)!==e.sha256)throw Error("Manifest hash mismatch: "+rel);
+   if(!b.equals(source))throw Error("Committed bytes mismatch: "+rel);
+   data.set(rel,b);
+  }
+ }
+ walk(site);
+ if(data.size!==expected.size)throw Error("Missing runtime files");
+ const audit=auditPublic(data);
+ if(!audit.ok)throw Error(audit.errors.join("\n"));
+ return {ok:true,candidate:CANDIDATE,publicationReady:false,commit:expectedCommit,files:data.size,htmlPages:audit.htmlPages,localReferences:audit.localReferences};
+}
 function build(destination,root=ROOT){
  root=path.resolve(root);destination=path.resolve(destination);
  const relative=path.relative(root,destination);
@@ -62,9 +108,10 @@ function build(destination,root=ROOT){
   for(const [name,bytes] of data){const target=path.join(staging,"site",name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,bytes,{flag:"wx"});}
   const manifest={candidate:CANDIDATE,status:"unpublished-public-runtime-candidate",publicationReady:false,commit,scope:"Static local links and exact committed asset bytes; remote resources, physical devices, content and rights not certified.",excludedLocalOnly:LOCAL_ONLY,checks:audit,files:entries.map(e=>({path:e.name,bytes:data.get(e.name).length,sha256:crypto.createHash("sha256").update(data.get(e.name)).digest("hex")}))};
   fs.writeFileSync(path.join(staging,"candidate-manifest.json"),JSON.stringify(manifest,null,2)+"\n",{flag:"wx"});
+  verifyCandidate(staging,commit,root);
   if(fs.existsSync(destination))throw Error("Output appeared; refusing overwrite");fs.renameSync(staging,destination);
   return {ok:true,candidate:CANDIDATE,publicationReady:false,commit,files:PUBLIC_FILES.length,htmlPages:audit.htmlPages,localReferences:audit.localReferences};
  }finally{if(fs.existsSync(staging))fs.rmSync(staging,{recursive:true,force:true});}
 }
-if(require.main===module){try{const [dest,...rest]=process.argv.slice(2);if(!dest||rest.length)throw Error("Usage: node flight/package-public-candidate.cjs <new-directory-outside-repository>");console.log(JSON.stringify(build(dest),null,2));}catch(e){console.error(e.message);process.exitCode=1;}}
-module.exports={CANDIDATE,LOCAL_ONLY,PUBLIC_FILES,localTarget,auditPublic,build};
+if(require.main===module){try{const args=process.argv.slice(2);let result;if(args[0]==="--verify"&&args.length===3)result=verifyCandidate(args[1],args[2]);else if(args.length===1&&args[0]!=="--verify")result=build(args[0]);else throw Error("Usage: node flight/package-public-candidate.cjs <new-directory> OR --verify <candidate-directory> <trusted-full-commit-sha>");console.log(JSON.stringify(result,null,2));}catch(e){console.error(e.message);process.exitCode=1;}}
+module.exports={CANDIDATE,LOCAL_ONLY,PUBLIC_FILES,localTarget,auditPublic,build,verifyCandidate};
