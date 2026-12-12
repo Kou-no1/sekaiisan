@@ -34,7 +34,7 @@
 .ef-terrain-credit{display:inline-block;color:#eff7ff;background:#071524c9;padding:2px 6px;border-radius:4px;text-decoration:underline;font-size:10px;pointer-events:auto}.ef-controls button{flex:0 0 auto}.ef-caption{max-height:43vh;overflow-wrap:anywhere}@media(max-width:420px){.ef-caption{bottom:200px}.ef-controls{gap:5px}.ef-controls button{padding:7px 9px!important;font-size:11px!important}.ef-head .ef-kicker{font-size:9px;letter-spacing:.12em}}@media(max-height:500px){.ef-caption{bottom:100px;max-height:38vh}.ef-controls button{min-height:38px;padding:5px 9px!important}}
 
 /* Cinematic photography: no fake 3D, preserve all of the image on narrow screens. */
-.ef-scene{position:absolute;inset:0;z-index:0;overflow:hidden;background:#091525;pointer-events:none;animation:ef-scene-in .65s ease-out both}
+.ef-scene{position:absolute;inset:0;z-index:0;overflow:hidden;background:#091525;pointer-events:none;animation:ef-scene-in .95s ease-out both}
 .ef-scene img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.02);animation:ef-scene-glide 14s ease-in-out both;will-change:transform}
 @keyframes ef-scene-in{from{opacity:0}to{opacity:1}}
 @keyframes ef-scene-glide{from{transform:scale(1.02)}to{transform:scale(1.10) translate(-.7%,.45%)}}
@@ -145,8 +145,10 @@
 @media(max-width:360px) and (orientation:portrait){.ef-controls{max-height:142px}.ef-caption,.ef-photo-active .ef-caption,.ef-wide .ef-flight .ef-caption{bottom:212px}.ef-hud{width:min(220px,66%)}}
 
 /* v1.10.0 real documentary film. Video appears only after the playing event. */
-.ef-film{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;overflow:hidden;background:#081522;transition:opacity .8s ease}
-.ef-film.is-playing{opacity:1}.ef-film[hidden]{display:none!important}
+.ef-film{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;overflow:hidden;background:#081522}
+.ef-film.is-playing{animation:ef-scene-in .95s ease-out both}.ef-film[hidden]{display:none!important}
+.ef-scene-paused .ef-film.is-playing{animation-play-state:paused}
+.ef-gentle .ef-film.is-playing{animation:none!important;opacity:1}
 .ef-film video{display:block;width:100%;height:100%;object-fit:contain;background:#081522}
 .ef-film-active [data-ef-photo-credit]{display:none!important}
 .ef-film-active .ef-vignette{background:linear-gradient(180deg,#071120a5,transparent 24%,transparent 55%,#071120c9 90%)}
@@ -155,7 +157,7 @@
 #ef-root .ef-film-banner{display:flex;width:100%;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:16px 18px;min-height:100px;margin:12px 0 16px;background:linear-gradient(120deg,#1b3650,#3f6070);border:1px solid #ead1a27a}
 .ef-film-banner strong{font-size:clamp(20px,3vw,29px)}.ef-film-banner>span:last-child{font-size:11px;color:#d5e8f4;font-weight:500}
 @media(max-width:600px){.ef-film-active .ef-caption h2{font-size:clamp(21px,5vw,30px)}.ef-film-credit{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.ef-film{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.ef-film.is-playing{animation:none!important;opacity:1}}
 
 /* Photo-only camera motions: labeled still-photo presentation, never represented as actual footage.
    Apply only in landscape and when motion is enabled; portrait remains a full, uncropped photo. */
@@ -322,3 +324,11 @@
 .ef-scene-paused .ef-flight-atmosphere::before,.ef-scene-paused .ef-flight-atmosphere::after{animation-play-state:paused!important}
 .ef-gentle .ef-flight-atmosphere{display:none!important}
 @media(prefers-reduced-motion:reduce){.ef-flight-atmosphere{display:none!important}.ef-flight-atmosphere::before,.ef-flight-atmosphere::after{animation:none!important;opacity:0!important}}
+
+/* One soft reveal per arrival, started by drawable media rather than a loading timer. */
+.ef-scenery-reveal{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 0 50%,#dcebf199,transparent 58%),radial-gradient(ellipse at 100% 58%,#dcebf180,transparent 58%);animation:ef-scenery-open 1.1s ease-out both}
+#ef-root [data-ef-scenery-reveal][hidden]{display:none!important}
+@keyframes ef-scenery-open{from{opacity:.6;transform:scale(1)}to{opacity:0;transform:scale(1.15)}}
+.ef-scene-paused .ef-scenery-reveal{animation-play-state:paused}
+.ef-gentle .ef-scenery-reveal{display:none!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){.ef-scenery-reveal{display:none!important;animation:none!important}}

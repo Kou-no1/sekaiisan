@@ -21,19 +21,38 @@
  }
  function viewDuration(key,context){return filmFor(key,context)?.viewMs||14000;}
  function canShow(current,requested){return !!current&&!!requested&&current.key===requested.key&&current.quality===requested.quality;}
- // Only a current video is allowed to render. The photo or map stays underneath until playback really starts.
+ // Keep the photo or map underneath until the current video has a drawable frame.
  function mount(host,api={}){
   let current=null,generation=0,timeout=0;
   function clearTimer(){if(timeout){window.clearTimeout(timeout);timeout=0;}}
   function visual(on,clip){host.classList.toggle("is-playing",on);api.visual?.(on,clip);}
+  function valid(c){return current===c&&c.generation===generation&&!c.failed;}
+  function clearFrame(c){
+   if(!c)return;
+   c.frameVersion++;
+   if(c.frameId!==null){try{if(c.frameKind==="video")c.video.cancelVideoFrameCallback?.(c.frameId);else window.cancelAnimationFrame(c.frameId);}catch(e){}}
+   c.frameId=null;c.frameKind="";
+  }
+  function awaitFrame(c){
+   if(!valid(c)||!c.wanted||!c.playing||c.visible||c.frameId!==null)return;
+   const version=++c.frameVersion;
+   const reveal=()=>{
+    if(!valid(c)||!c.wanted||!c.playing||c.frameVersion!==version)return;
+    c.frameId=null;c.frameKind="";
+    if(c.video.readyState<2||!c.video.videoWidth||!c.video.videoHeight){awaitFrame(c);return;}
+    clearTimer();c.visible=true;visual(true,c.clip);
+   };
+   if(c.frameAPI){try{c.frameKind="video";c.frameId=c.video.requestVideoFrameCallback(reveal);return;}catch(e){c.frameAPI=false;}}
+   c.frameKind="animation";c.frameId=window.requestAnimationFrame(reveal);
+  }
   function reset(){
    generation++;clearTimer();const c=current;current=null;host.hidden=true;visual(false,c?.clip);
-   if(c){try{c.video.pause();c.video.removeAttribute("src");c.video.load();}catch(e){}}
+   if(c){clearFrame(c);c.playRequest++;c.wanted=false;try{c.video.pause();c.video.removeAttribute("src");c.video.load();}catch(e){}}
    host.replaceChildren();
   }
   function fail(c,reason){
-   if(current!==c||c.generation!==generation)return;
-   clearTimer();c.failed=true;c.wanted=false;
+   if(!valid(c))return;
+   clearTimer();clearFrame(c);c.playRequest++;c.failed=true;c.wanted=false;c.playing=false;
    try{c.video.pause();c.video.removeAttribute("src");c.video.load();}catch(e){}
    host.hidden=true;visual(false,c.clip);api.fallback?.(c.clip,reason);
   }
@@ -42,32 +61,31 @@
    if(canShow(current,{key:clip.key,quality}))return !current.failed;
    reset();
    const v=document.createElement("video");
-   const c={key:clip.key,quality,clip,video:v,generation,failed:false,wanted:false,visible:false,ended:false};
+   const c={key:clip.key,quality,clip,video:v,generation,failed:false,wanted:false,playing:false,visible:false,ended:false,playRequest:0,frameId:null,frameKind:"",frameVersion:0,frameAPI:typeof v.requestVideoFrameCallback==="function"};
    current=c;
    v.muted=true;v.defaultMuted=true;v.playsInline=true;v.preload="auto";v.loop=false;
    v.setAttribute("muted","");v.setAttribute("playsinline","");v.setAttribute("aria-label",clip.title+"（"+clip.kind+"、音声なし）");
    if(!v.canPlayType("video/webm")){fail(c,"unsupported");return false;}
-   const valid=()=>current===c&&c.generation===generation&&!c.failed;
    v.addEventListener("playing",()=>{
-    if(!valid())return;
+    if(!valid(c))return;
     if(!c.wanted){v.pause();return;}
-    clearTimer();c.visible=true;visual(true,clip);
+    c.playing=true;if(c.visible)clearTimer();else awaitFrame(c);
    });
-   v.addEventListener("error",()=>{if(valid())fail(c,"network");});
-   v.addEventListener("waiting",()=>{if(valid()&&c.wanted){clearTimer();timeout=window.setTimeout(()=>fail(c,"buffering"),6000);}});
-   v.addEventListener("ended",()=>{if(valid()){clearTimer();c.ended=true;c.wanted=false;if(c.visible)visual(true,clip);}});
+   v.addEventListener("error",()=>{if(valid(c))fail(c,"network");});
+   v.addEventListener("waiting",()=>{if(valid(c)&&c.wanted){c.playing=false;clearFrame(c);clearTimer();timeout=window.setTimeout(()=>fail(c,"buffering"),6000);}});
+   v.addEventListener("ended",()=>{if(valid(c)){clearTimer();clearFrame(c);c.playRequest++;c.ended=true;c.wanted=false;c.playing=false;}});
    host.replaceChildren(v);host.hidden=false;
    v.src=clip.sources[quality];try{v.load();}catch(e){fail(c,"load");}
    return !c.failed;
   }
   function play(){
-   const c=current;if(!c||c.failed)return false;if(c.ended)return true;
-   c.wanted=true;clearTimer();timeout=window.setTimeout(()=>fail(c,"timeout"),6000);
-   try{const result=c.video.play();if(result?.catch)result.catch(()=>{if(current===c&&c.wanted&&!c.ended)fail(c,"autoplay");});}
+   const c=current;if(!c||c.failed)return false;if(c.ended||c.wanted)return true;
+   const request=++c.playRequest;c.wanted=true;clearTimer();timeout=window.setTimeout(()=>fail(c,"timeout"),6000);
+   try{const result=c.video.play();if(result?.catch)result.catch(()=>{if(valid(c)&&c.playRequest===request&&c.wanted&&!c.ended)fail(c,"autoplay");});}
    catch(e){fail(c,"autoplay");return false;}
    return true;
   }
-  function pause(){clearTimer();if(current&&!current.failed){current.wanted=false;try{current.video.pause();}catch(e){}}}
+  function pause(){clearTimer();if(current&&!current.failed){clearFrame(current);current.playRequest++;current.wanted=false;current.playing=false;try{current.video.pause();}catch(e){}}}
   return {prepare,play,pause,reset,active:()=>!!current?.visible&&!current.failed,state:()=>current?current.failed?"failed":current.ended?"ended":current.visible?"visible":"loading":"idle"};
  }
  return {VERSION,FILMS,KEYS,FEATURE_KEYS,MODES,modeLabel,nextMode,filmFor,viewDuration,canShow,mount};

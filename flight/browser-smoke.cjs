@@ -10,7 +10,7 @@ const cinemaFixture=Buffer.from("GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYE
 let server,browser,origin;
 test.before(async()=>{
  server=http.createServer((req,res)=>{const rel=decodeURIComponent(new URL(req.url,"http://localhost").pathname).replace(/^\/+/,"")||"index.html";if(rel==="__map-probe"){res.setHeader("Content-Type","text/html; charset=utf-8");return res.end('<!doctype html><html><head><style>#map{width:480px;height:320px}</style></head><body><div id="map"></div><script src="/__vendor/maplibre-gl.js"></script><script>window.probe={phase:"construct"};try{const map=new maplibregl.Map({container:"map",style:{version:8,projection:{type:"globe"},sources:{},layers:[{id:"sea",type:"background",paint:{"background-color":"#1b5a8c"}}]},center:[0,0],zoom:1});map.on("error",e=>{window.probe.error=e.error?.message||String(e.error)});map.on("load",()=>window.probe.phase="ready");}catch(e){window.probe.error=String(e)}</script></body></html>');}if(rel==="__vendor/maplibre-gl.js"){res.setHeader("Content-Type","application/javascript");return fs.createReadStream(path.join(vendor,maplibreName)).pipe(res);}const filename=path.resolve(root,rel);if(!filename.startsWith(root+path.sep)||!fs.existsSync(filename)||!fs.statSync(filename).isFile()){res.writeHead(404);return res.end("not found");}res.setHeader("Content-Type",types[path.extname(filename)]||"application/octet-stream");fs.createReadStream(filename).pipe(res);});
- await new Promise(r=>server.listen(0,"127.0.0.1",r));origin="http://127.0.0.1:"+server.address().port;browser=await chromium.launch({headless:true,channel:"chromium",args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+ await new Promise(r=>server.listen(0,"127.0.0.1",r));origin="http://127.0.0.1:"+server.address().port;browser=await chromium.launch({headless:true,...(process.env.PARK_HEADLESS_SHELL==="1"?{}:{channel:"chromium"}),args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 });
 test.after(async()=>{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));});
 async function newPage(width,height,opts={}){
@@ -109,6 +109,130 @@ test("video failure falls back to photo and reduced motion disables cinema",asyn
  assert(await p.locator('#ef-root [data-ef-view="flying"] [data-ef="film"]').isDisabled());
  assert.equal(await p.locator("[data-ef-film-layer] video").count(),0);
  await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
+
+// Hold delivery of a real decoded frame without replacing the media decoder.
+// The cancelled callbacks can still be delivered deliberately to exercise races.
+async function holdFirstVideoFrame(p){
+ await p.addInitScript(()=>{
+  const request=HTMLVideoElement.prototype.requestVideoFrameCallback,cancel=HTMLVideoElement.prototype.cancelVideoFrameCallback;
+  const frames=[];window.__heldFilmFrames=frames;
+  HTMLVideoElement.prototype.requestVideoFrameCallback=function(callback){
+   const frame={video:this,callback,id:0,args:null,cancelled:false,delivered:false};
+   frame.id=request.call(this,(...args)=>{frame.args=args;});frames.push(frame);return frame.id;
+  };
+  HTMLVideoElement.prototype.cancelVideoFrameCallback=function(id){
+   for(const frame of frames)if(frame.video===this&&frame.id===id)frame.cancelled=true;
+   return cancel.call(this,id);
+  };
+  window.__deliverFilmFrames=stale=>{
+   let delivered=0;
+   for(const frame of frames)if(frame.args&&!frame.delivered&&(stale||!frame.cancelled)){
+    frame.delivered=true;frame.callback(...frame.args);delivered++;
+   }
+   return delivered;
+  };
+ });
+}
+test("scenery handoff reveals a real first frame over its decoded photograph without replaying the arrival",async()=>{
+ const captures=[];
+ for(const [tag,width,height] of [["phone",390,844],["desktop",1440,900]]){const x=await newPage(width,height,{map:true,images:true,films:true,motion:true});try{
+  const p=x.page;await holdFirstVideoFrame(p);await p.goto(origin);await mapReady(x,"cinema");
+  const flight=p.locator("#ef-root"),reveal=flight.locator("[data-ef-scenery-reveal]");
+  await p.locator(ee+' [data-key="cinema"]').click();assert.equal(await flight.getAttribute("data-scenery"),"map");assert.equal(await reveal.isVisible(),false);
+  await flight.locator('[data-ef="arrive-view"]').click();
+  await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="photo"&&window.__heldFilmFrames.some(f=>f.args&&!f.cancelled));
+  const before=await p.evaluate(()=>{
+   const root=document.querySelector("#ef-root"),layer=root.querySelector("[data-ef-film-layer]"),video=layer.querySelector("video"),reveal=root.querySelector("[data-ef-scenery-reveal]");
+   window.__handoffVideo=video;window.__handoffAnimations=reveal.getAnimations({subtree:true});
+   return {scenery:root.dataset.scenery,film:root.classList.contains("ef-film-active"),opacity:getComputedStyle(layer).opacity,ready:video.readyState>=2&&video.videoWidth===64,photo:root.querySelector("[data-ef-scene] img")?.naturalWidth,reveal:!reveal.hidden,aria:reveal.getAttribute("aria-hidden"),animations:window.__handoffAnimations.length};
+  });
+  assert.deepEqual({...before,animations:undefined},{scenery:"photo",film:false,opacity:"0",ready:true,photo:1,reveal:true,aria:"true",animations:undefined});assert(before.animations>0);
+  assert.equal(await p.evaluate(()=>window.__deliverFilmFrames(false)),1);
+  await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="film");
+  await flight.locator('[data-ef="pause"]').click();
+  const after=await p.evaluate(()=>{
+   const root=document.querySelector("#ef-root"),video=root.querySelector("[data-ef-film-layer] video"),reveal=root.querySelector("[data-ef-scenery-reveal]"),animations=reveal.getAnimations({subtree:true});
+   return {sameVideo:video===window.__handoffVideo,paused:video.paused,muted:video.muted,fit:getComputedStyle(video).objectFit,photoUnderneath:!root.querySelector("[data-ef-scene]").hidden,sameReveal:window.__handoffAnimations.every(a=>animations.includes(a)),revealPaused:getComputedStyle(reveal).animationPlayState==="paused",credit:root.querySelector("[data-ef-film-credit]").textContent,overflow:document.documentElement.scrollWidth>innerWidth+2};
+  });
+  assert(after.sameVideo&&after.paused&&after.muted&&after.photoUnderneath&&after.sameReveal&&after.revealPaused);assert.equal(after.fit,"contain");assert(after.credit.includes("Nesnad"));assert.equal(after.overflow,false);
+  await flight.locator('[data-ef="pause"]').click();assert.equal(await flight.locator("[data-ef-observation]").textContent(),require("./cinema.js").FILMS.fuji.caption);await flight.locator('[data-ef="pause"]').click();
+  if(process.env.PARK_TRANSITION_CAPTURE_DIR){
+   const dir=path.resolve(process.env.PARK_TRANSITION_CAPTURE_DIR);fs.mkdirSync(dir,{recursive:true});const filename=tag+"-first-frame-handoff.png";
+   await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:path.join(dir,filename),animations:"allow",caret:"hide"});captures.push({filename,width,height,scenery:"film",paused:true});
+  }
+  await flight.locator('[data-ef="next"]').click();assert.equal(await flight.getAttribute("data-scenery"),"map");assert.equal(await reveal.isVisible(),false);assert.equal(await flight.locator("video").count(),0);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}}
+ if(captures.length)fs.writeFileSync(path.join(path.resolve(process.env.PARK_TRANSITION_CAPTURE_DIR),"manifest.json"),JSON.stringify({kind:"development first-frame transition review",media:"real browser decoder with a synthetic 64x36 WebM and 1x1 photograph fixture; external scenery and map tiles blocked",publicationReady:false,captures},null,2)+"\n");
+});
+test("scenery handoff ignores paused and skipped first-frame callbacks and resumes only the current video",async()=>{
+ const x=await newPage(1000,820,{map:true,images:true,films:true,motion:true});try{
+  const p=x.page;await holdFirstVideoFrame(p);await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();
+  const flight=p.locator("#ef-root"),pause=flight.locator('[data-ef="pause"]'),reveal=flight.locator("[data-ef-scenery-reveal]");
+  const saved=await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1"));
+  await flight.locator('[data-ef="arrive-view"]').click();await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="photo"&&window.__heldFilmFrames.some(f=>f.args&&!f.cancelled));
+  await pause.click();assert.equal(await pause.textContent(),"再開");assert((await p.evaluate(()=>window.__heldFilmFrames.filter(f=>f.cancelled).length))>=1);
+  assert.equal(await p.evaluate(()=>window.__deliverFilmFrames(true)),1);assert.equal(await flight.getAttribute("data-scenery"),"photo");assert.equal(await flight.locator("[data-ef-film-credit]").isVisible(),false);
+  await pause.click();await p.waitForFunction(()=>window.__heldFilmFrames.some(f=>f.args&&!f.cancelled&&!f.delivered));
+  await flight.locator('[data-ef="next"]').click();assert.equal(await flight.locator("[data-ef-step]").textContent(),"2 / 3");
+  assert((await p.evaluate(()=>window.__deliverFilmFrames(true)))>=1);assert.equal(await flight.getAttribute("data-scenery"),"map");assert.equal(await flight.locator("video").count(),0);assert.equal(await reveal.isVisible(),false);
+  await flight.locator('[data-ef="arrive-view"]').click();await p.waitForFunction(()=>window.__heldFilmFrames.some(f=>f.args&&!f.cancelled&&!f.delivered));
+  await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert((await p.evaluate(()=>window.__deliverFilmFrames(true)))>=1);
+  assert.equal(await flight.isVisible(),false);assert.equal(await flight.locator("video").count(),0);assert.equal(await reveal.isVisible(),false);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1")),saved);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
+test("scenery handoff keeps the globe until photograph decoding completes and reuses that image after pause",async()=>{
+ const x=await newPage(390,844,{map:true,images:true,motion:true});try{
+  const p=x.page;await p.addInitScript(()=>{
+   const decode=HTMLImageElement.prototype.decode;window.__heldSceneDecodes=[];
+   HTMLImageElement.prototype.decode=function(){
+    const decoded=decode.call(this);
+    if(!this.isConnected&&this.src===window.EarthFlight?.SCENES?.fuji?.src)return decoded.then(()=>new Promise(resolve=>window.__heldSceneDecodes.push({image:this,resolve})));
+    return decoded;
+   };
+  });
+  await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();
+  const flight=p.locator("#ef-root"),pause=flight.locator('[data-ef="pause"]'),reveal=flight.locator("[data-ef-scenery-reveal]");
+  await p.waitForFunction(()=>window.__heldSceneDecodes.length>0);await flight.locator('[data-ef="arrive-view"]').click();
+  assert.equal(await flight.getAttribute("data-scenery"),"map");assert.equal(await flight.locator("[data-ef-scene] img").count(),0);assert.equal(await reveal.isVisible(),false);
+  await pause.click();await p.evaluate(async()=>{for(const item of window.__heldSceneDecodes)item.resolve();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
+  assert.equal(await flight.getAttribute("data-scenery"),"map");assert.equal(await flight.locator("[data-ef-scene] img").count(),0);
+  await pause.click();await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="photo");
+  assert.equal(await p.evaluate(()=>window.__heldSceneDecodes[0].image===document.querySelector("[data-ef-scene] img")),true);assert.equal(await reveal.getAttribute("aria-hidden"),"true");
+  await flight.locator('[data-ef-view="flying"] [data-ef="gentle"]').click();assert.equal(await reveal.isVisible(),false);assert.equal(await flight.getAttribute("data-scenery"),"photo");assert.equal(await flight.locator("video").count(),0);
+  await p.getByRole("button",{name:"フライトを閉じて地球儀へ戻る",exact:true}).click();assert.equal(await reveal.isVisible(),false);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
+test("scenery handoff preserves paused explanations after image opt-out and clears its reveal on lobby return",async()=>{
+ const x=await newPage(1000,820,{map:true,images:true,films:true,motion:true});try{
+  const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();
+  const flight=p.locator("#ef-root"),pause=flight.locator('[data-ef="pause"]'),reveal=flight.locator("[data-ef-scenery-reveal]"),settings=flight.locator("[data-ef-flight-settings]"),toggle=flight.locator('[data-ef="flight-settings"]');
+  const saved=await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1"));
+  await flight.locator('[data-ef="arrive-view"]').click();await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="film");
+  const replay=await p.evaluate(()=>new Promise((resolve,reject)=>{
+   const root=document.querySelector("#ef-root"),oldReveal=root.querySelector("[data-ef-scenery-reveal]"),oldAnimation=oldReveal.getAnimations()[0];let timer;
+   const observer=new MutationObserver(check);
+   function finish(value){observer.disconnect();clearTimeout(timer);resolve(value);}
+   function check(){
+    const reveal=root.querySelector("[data-ef-scenery-reveal]");if(reveal===oldReveal||reveal.hidden)return;
+    const animation=reveal.getAnimations()[0];if(!animation)return;
+    finish({newAnimation:animation!==oldAnimation,time:Number(animation.currentTime)||0,name:animation.animationName});
+   }
+   observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
+   timer=setTimeout(()=>{observer.disconnect();reject(Error("Replay did not start a fresh arrival animation"));},5000);
+   root.querySelector('[data-ef="replay-view"]').click();check();
+  }));
+  assert(replay.newAnimation&&replay.time>=0&&replay.time<100);assert.equal(replay.name,"ef-scenery-open");await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="film");
+  await toggle.click();await flight.locator('[data-ef="museum-current"]').click();await visible(p,em+"[open]");
+  await p.locator(em+' [data-em="photo"]').click();assert.equal(await p.locator(em+' [data-em="photo"]').getAttribute("aria-pressed"),"false");await p.locator(em+' [data-em="close"]').click();
+  assert.equal(await pause.textContent(),"再開");assert.equal(await flight.evaluate(n=>n.classList.contains("ef-scene-paused")),true);assert.equal(await flight.getAttribute("data-scenery"),"map");
+  assert.equal(await flight.locator("[data-ef-scene] img,[data-ef-film-layer] video").count(),0);assert.equal(await reveal.isVisible(),false);assert(await flight.locator("[data-ef-observation]").isVisible());assert((await flight.locator("[data-ef-observation]").textContent()).trim().length>0);
+  await pause.click();assert.equal(await pause.textContent(),"一時停止");assert.equal(await flight.getAttribute("data-scenery"),"map");await flight.locator('[data-ef="next"]').click();assert.equal(await flight.locator("[data-ef-step]").textContent(),"2 / 3");assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1")),saved);
+  await toggle.click();await flight.locator('[data-ef="museum-current"]').click();await p.locator(em+' [data-em="photo"]').click();assert.equal(await p.locator(em+' [data-em="photo"]').getAttribute("aria-pressed"),"true");await p.locator(em+' [data-em="close"]').click();
+  await flight.locator('[data-ef="arrive-view"]').click();await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="film");assert(await reveal.isVisible());
+  if(!await settings.isVisible())await toggle.click();await flight.locator('[data-ef-view="flying"] [data-ef="lobby"]').click();
+  assert(await flight.locator('[data-ef-view="lobby"]').isVisible());assert.equal(await reveal.isVisible(),false);assert.equal(await flight.getAttribute("data-scenery"),"map");assert.equal(await flight.locator("[data-ef-scene] img,[data-ef-film-layer] video").count(),0);assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1")),saved);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}
 });
 
