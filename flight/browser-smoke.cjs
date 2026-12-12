@@ -2478,3 +2478,38 @@ test("read-only passport combines legacy record counts without rewriting records
  assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));await p.setViewportSize({width:1440,height:900});assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));
  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("four learning attractions export portable evidence and the existing discovery import preserves legacy records",async()=>{const x=await newPage(320,760);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+ const old={ref:{kind:"flight",keys:["fuji"],media:"map",phase:"view"},observation:"既存の記録",reasoning:"",question:"",createdAt:"2026-12-12T00:00:00.000Z",updatedAt:"2026-12-12T00:00:00.000Z"};
+ await p.evaluate(record=>localStorage.setItem("sekaiisan-discovery-v1",JSON.stringify({version:1,records:[record]})),old);
+ const before=await p.evaluate(()=>JSON.stringify(localStorage)),files=[];
+ const routes=[
+  ["civilization","c15",'[data-cv-note="similar"]',["c15"]],
+  ["architecture","himeji",'[data-ar-note="observation"]',["himeji"]],
+  ["culture","krama,taquile",'[data-cu-note="similar"]',["krama","taquile"]],
+  ["conservation","reef",'[data-co-note="reason"]',["reef"]]
+ ];
+ for(const [activity,lesson,field,ids] of routes){
+  await p.goto(origin+"/flight/"+activity+".html?lesson="+lesson);
+  await visible(p,field);await p.locator(field).fill("資料から考えた "+activity);
+  const download=p.waitForEvent("download");await p.locator("[data-learning-export]").click();
+  const bytes=fs.readFileSync(await (await download).path()),data=JSON.parse(bytes);
+  assert.equal(data.version,1);assert.equal(data.records.length,1);assert.deepEqual(data.records[0].ref,{kind:"learning",activity,ids});
+  assert(JSON.stringify(data.records[0]).includes("資料から考えた "+activity));files.push(bytes);
+  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ }
+ await p.goto(origin);if(!await p.locator(ee).isVisible())await p.locator("#ef-entrance-entry").click();await visible(p,ee+"[open]");
+ await p.locator(ee+' [data-ee="launch"][data-key="discovery"]').first().click();await visible(p,ed+"[open]");
+ for(const bytes of files){
+  const previous=await p.evaluate(()=>localStorage.getItem("sekaiisan-discovery-v1"));
+  await p.locator(ed+" [data-ed-file]").setInputFiles({name:"lesson.json",mimeType:"application/json",buffer:bytes});await visible(p,ed+' [data-ed-view="import"]');
+  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-discovery-v1")),previous);
+  await p.locator(ed+' [data-ed="confirm-import"]').click();
+ }
+ const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem("sekaiisan-discovery-v1")));assert.equal(saved.records.length,5);assert.deepEqual(saved.records[0],old);
+ await p.locator(ed+' [data-ed-group="learning"]').click();assert.equal(await p.locator(ed+" [data-ed-record]").count(),4);
+ const card=p.locator(ed+" [data-ed-record]").filter({hasText:"15世紀・都市と政治・暮らし"});await card.locator('[data-ed="edit"]').click();assert.equal(await p.locator(ed+' [data-ed-field="observation"]').inputValue(),"資料から考えた civilization");
+ const pop=p.context().waitForEvent("page");await p.locator(ed+' [data-ed="return"]').click();const child=await pop;await child.waitForLoadState("domcontentloaded");assert(new URL(child.url()).pathname.endsWith("/flight/civilization.html"));assert.equal(new URL(child.url()).searchParams.get("lesson"),"c15");assert.equal(await child.locator('[data-cv-era="c15"]').getAttribute("aria-pressed"),"true");await child.close();
+ assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
