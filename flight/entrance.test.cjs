@@ -353,3 +353,12 @@ test("the optional photographic prologue uses four existing scenes and a finite 
  assert.equal(e.previewNext(0,4),1);assert.equal(e.previewNext(2,4),3);assert.equal(e.previewNext(3,4),null);assert.equal(e.previewNext(-1,4),null);assert.equal(e.previewNext(0,0),null);
  const ready={home:true,photos:true,count:4};assert(e.previewAllowed(ready));for(const change of [{home:false},{photos:false},{hidden:true},{reduced:true},{count:1}])assert(!e.previewAllowed({...ready,...change}));
 });
+
+test("area wayfinding has a bounded logical order without wrapping or awarding progress",()=>{
+ assert.equal(e.themeNeighbors("all"),null);assert.equal(e.themeNeighbors("unknown"),null);
+ for(const [i,g] of e.THEME_GATES.entries()){
+  const n=e.themeNeighbors(g.id);assert.equal(n.current,g);assert.equal(n.position,i+1);assert.equal(n.total,5);
+  assert.equal(n.previous,e.THEME_GATES[i-1]||null);assert.equal(n.next,e.THEME_GATES[i+1]||null);
+ }
+ assert.equal(e.themeNeighbors("nature").previous,null);assert.equal(e.themeNeighbors("travel").next,null);
+});

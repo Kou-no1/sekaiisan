@@ -499,3 +499,17 @@
 .ee-preview-off{margin:0;flex:1 1 100%}
 @media(max-width:760px){.ee-hero-bottom{gap:10px;margin-top:14px;padding-top:12px}.ee-hero-story,.ee-hero-preview-controls{flex:1 1 100%;max-width:100%}.ee-hero-story .ee-hero-credit{font-size:11px}.ee-hero-preview-controls{padding:8px}.ee-hero-invitation{font-size:14px}.ee-hero-location{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.ee-hero-photo img{transition:none!important;animation:none!important}}
+
+/* v1.36: logical area wayfinding, no forced animation, no progress semantics. */
+.ee-area-wayfinder{margin:12px 0 18px;padding:14px 16px;background:#122d41;border:1px solid #91adbf80;border-radius:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px 16px;min-width:0}
+.ee-area-location{min-width:0}.ee-area-location .ee-kicker{margin:0 0 4px}
+.ee-area-breadcrumb{margin:3px 0;font-size:17px;line-height:1.5;font-weight:700;color:#f4f7fb;overflow-wrap:anywhere}
+.ee-area-breadcrumb [aria-current]{color:#f1d7a0}
+.ee-area-moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;min-width:0}
+.ee-area-moves:has(>button[hidden])>button:not([hidden]){grid-column:1/-1}
+#ef-entrance-dialog .ee-area-moves button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:64px;text-align:left;gap:4px;min-width:0;white-space:normal;overflow-wrap:anywhere;background:#244257}
+.ee-area-moves button small{font-size:12px;color:#e1edf6}.ee-area-moves button strong{font-size:15px;line-height:1.4}
+.ee-area-exits{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+#ef-entrance-dialog .ee-area-exits button{min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.ee-area-wayfinder>.ee-note{grid-column:1/-1;margin:0;color:#d1e0eb}
+@media(max-width:700px){.ee-area-wayfinder{grid-template-columns:minmax(0,1fr);padding:12px;gap:8px}.ee-area-moves button strong{font-size:14px}.ee-area-exits button{flex:1 1 120px}}

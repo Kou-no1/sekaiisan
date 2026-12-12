@@ -2439,3 +2439,21 @@ test("cinematic photographic prologue is opt-in, finite, manually selectable and
  assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));await p.setViewportSize({width:1440,height:900});assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),"TEST_KEEP");assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("area wayfinder moves between bounded gates and returns from a native attraction to the selected area",async()=>{const x=await newPage(320,760);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+ const hub=p.locator(ee+" .ee-theme-hub"),nav=hub.locator("[data-ee-area-wayfinder]"),gate=hub.locator("[data-ee-theme-gate]");
+ const current=nav.locator("[data-ee-area-current]"),next=nav.locator('[data-area-direction="next"]'),prev=nav.locator('[data-area-direction="previous"]');
+ const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ assert.equal(await current.textContent(),"全エリア");assert(!(await next.isVisible()));assert(!(await prev.isVisible()));
+ await hub.locator('[data-theme-id="nature"]').click();assert.equal(await current.textContent(),"自然のふしぎ");assert(!(await prev.isVisible()));assert(await next.isVisible());
+ await next.click();assert.equal(await current.textContent(),"歴史と建築");assert.equal(await gate.getAttribute("data-gate-id"),"history");assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-theme-gate-title");
+ await next.click();assert.equal(await current.textContent(),"文化とくらし");await next.click();assert.equal(await current.textContent(),"地球を守る未来");await next.click();assert.equal(await current.textContent(),"自分だけの世界旅行");assert(!(await next.isVisible()));
+ await prev.click();assert.equal(await current.textContent(),"地球を守る未来");await nav.locator('[data-ee="area-all"]').click();assert.equal(await current.textContent(),"全エリア");assert(!(await gate.isVisible()));assert.equal(await hub.locator("[data-ee-theme-course]:visible").count(),5);
+ await hub.locator('[data-theme-id="history"]').click();await nav.locator('[data-ee="area-home"]').click();assert.equal(await current.textContent(),"全エリア");assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-title");
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
+ await hub.locator('[data-theme-id="nature"]').click();await gate.locator("[data-ee-gate-target]").click();await visible(p,em+"[open]");
+ await p.locator(em+' [data-em="park"]').click();await visible(p,ee+"[open]");assert.equal(await current.textContent(),"自然のふしぎ");assert.equal(await p.evaluate(()=>document.activeElement.id),"ee-theme-gate-title");assert(await gate.isVisible());
+ assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));await p.setViewportSize({width:1440,height:900});assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
