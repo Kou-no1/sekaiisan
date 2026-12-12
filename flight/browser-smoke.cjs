@@ -2340,3 +2340,21 @@ test("living culture compares scoped source examples, preserves pair notes and l
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.setViewportSize({width:1440,height:900});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("conservation mission rejects overspending, preserves initial plan and explains revised choices without touching storage",async()=>{const x=await newPage(320,760);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");const link=p.locator(ee+" [data-ee-conservation]");assert.equal(await link.getAttribute("href"),"flight/conservation.html");assert.equal(await link.getAttribute("target"),"_blank");
+ await p.evaluate(()=>localStorage.setItem("sekaiisan-museum-v1","TEST_KEEP"));const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ await p.goto(origin+"/flight/conservation.html");await visible(p,"[data-co-budget]");assert.equal(await p.locator("[data-co-mission]").count(),3);assert.equal(await p.locator("[data-co-action]").count(),5);
+ assert(await p.locator("[data-co-reveal]").isDisabled());
+ for(const id of ["route","survey","dialogue"])await p.locator('[data-co-action="'+id+'"]').click();
+ assert((await p.locator("[data-co-budget]").textContent()).includes("使用 9 / 10"));await p.locator('[data-co-action="guide"]').click();assert((await p.locator("[data-co-feedback]").textContent()).includes("予算を超える"));assert.equal(await p.locator('[data-co-action="guide"]').getAttribute("aria-pressed"),"false");
+ await p.locator("[data-co-reveal]").click();assert(await p.locator("[data-co-event]").isVisible());assert(await p.locator("[data-co-reveal]").isDisabled());
+ await p.locator('[data-co-action="survey"]').click();await p.locator('[data-co-action="guide"]').click();
+ assert((await p.locator("[data-co-baseline]").textContent()).includes("取り消し：石の傷みと歩道を調べる"));assert((await p.locator("[data-co-budget]").textContent()).includes("使用 8 / 10"));
+ await p.locator('[data-co-note="reason"]').fill("安全を確認する");await p.locator('[data-co-note="review"]').fill("地域の人と相談");
+ await p.locator('[data-co-mission="reef"]').click();assert((await p.locator("[data-co-budget]").textContent()).includes("使用 0 / 10"));
+ await p.locator('[data-co-mission="machu"]').click();assert.equal(await p.locator('[data-co-note="reason"]').inputValue(),"安全を確認する");assert(await p.locator("[data-co-event]").isVisible());
+ const dl=p.waitForEvent("download");await p.locator("[data-co-export]").click();const file=await dl;const report=fs.readFileSync(await file.path(),"utf8");assert(report.includes("安全を確認する"));assert(report.includes("地域の人と相談"));assert(report.includes("教材用の仮定"));
+ await p.locator("[data-co-reset]").click();assert((await p.locator("[data-co-budget]").textContent()).includes("使用 0 / 10"));assert.equal(await p.locator('[data-co-note="reason"]').inputValue(),"安全を確認する");
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.setViewportSize({width:1440,height:900});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
