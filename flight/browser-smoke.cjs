@@ -2321,3 +2321,22 @@ test("architecture exploration preserves session discoveries, compares three mod
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await p.setViewportSize({width:1440,height:900});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("living culture compares scoped source examples, preserves pair notes and leaves storage untouched",async()=>{const x=await newPage(320,760);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+ const link=p.locator(ee+" [data-ee-culture]");assert.equal(await link.getAttribute("href"),"flight/culture.html");assert.equal(await link.getAttribute("target"),"_blank");
+ await p.evaluate(()=>localStorage.setItem("sekaiisan-museum-v1","TEST_KEEP"));const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ await p.goto(origin+"/flight/culture.html");await visible(p,'[data-cu-practice="washoku"]');
+ assert.equal(await p.locator("[data-cu-country]").count(),3);assert.equal(await p.locator("[data-cu-choice]").count(),6);
+ await p.locator('[data-cu-note="similar"]').fill("地域の食材");
+ await p.locator('[data-cu-preset="cloth"]').click();assert.equal(await p.locator("[data-cu-practice]").count(),2);assert((await p.locator('[data-cu-practice="taquile"]').textContent()).includes("別の場所"));
+ await p.locator('[data-cu-filter-country="kh"]').click();await p.locator('[data-cu-filter-theme="food"]').click();assert.equal(await p.locator("[data-cu-choice]").count(),0);
+ await p.locator('[data-cu-filter-theme="all"]').click();assert.equal(await p.locator("[data-cu-choice]").count(),2);
+ await p.locator('[data-cu-slot="1"]').click();await p.locator('[data-cu-choice="krama"]').click();
+ assert.deepEqual(await p.locator("[data-cu-practice]").evaluateAll(ns=>ns.map(n=>n.dataset.cuPractice)),["taquile","krama"]);
+ await p.locator('[data-cu-quiz="scope"] [data-cu-answer="2"]').click();assert((await p.locator('[data-cu-feedback="scope"]').textContent()).includes("正解"));
+ await p.locator('[data-cu-preset="food"]').click();assert.equal(await p.locator('[data-cu-note="similar"]').inputValue(),"地域の食材");
+ const dl=p.waitForEvent("download");await p.locator("[data-cu-export]").click();const file=await dl;const report=fs.readFileSync(await file.path(),"utf8");assert(report.includes("地域の食材"));assert(report.includes("無形文化遺産の出典"));
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.setViewportSize({width:1440,height:900});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
