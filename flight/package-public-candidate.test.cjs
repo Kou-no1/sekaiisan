@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),os=require("node:os"),crypto=require("node:crypto");
-const {LOCAL_ONLY,PUBLIC_FILES,localTarget,auditPublic,build}=require("./package-public-candidate.cjs"),{FILES}=require("./package-release-preview.cjs");
+const {LOCAL_ONLY,PUBLIC_FILES,localTarget,auditPublic,build,verifyCandidate}=require("./package-public-candidate.cjs"),{FILES}=require("./package-release-preview.cjs");
 const root=path.resolve(__dirname,"..");
 test("public candidate separates all local-only review tools and retains all learning and print pages",()=>{
  assert.equal(LOCAL_ONLY.length,5);assert.equal(PUBLIC_FILES.length,FILES.length-5);assert.equal(new Set(PUBLIC_FILES).size,PUBLIC_FILES.length);
@@ -31,5 +31,26 @@ test("public runtime candidate has exact hashes, no local tools, no overwrite an
   for(const n of LOCAL_ONLY)assert(!fs.existsSync(path.join(out,"site",n)));
   assert.throws(()=>build(out,root),/already exists/);
   assert.throws(()=>build(path.join(root,"never-write-public-candidate"),root),/outside the repository/);
+ }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+});
+
+test("extracted public candidate rejects missing, extra, symlink and forged content even with matching manifest",()=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"heritage-verify-candidate-"));
+ try{
+  const out=path.join(tmp,"candidate"),result=build(out,root),commit=result.commit;
+  const mp=path.join(out,"candidate-manifest.json"),manifestBytes=fs.readFileSync(mp),file=path.join(out,"site","index.html"),original=fs.readFileSync(file);
+  assert.equal(verifyCandidate(out,commit,root).files,PUBLIC_FILES.length);
+  assert.throws(()=>verifyCandidate(out,"HEAD",root),/explicit full Git commit SHA/);
+  const extra=path.join(out,"site","unapproved-video.mp4");fs.writeFileSync(extra,"fake");assert.throws(()=>verifyCandidate(out,commit,root),/Unexpected runtime file/);fs.unlinkSync(extra);
+  const empty=path.join(out,"site","unexpected");fs.mkdirSync(empty);assert.throws(()=>verifyCandidate(out,commit,root),/Unexpected runtime directory/);fs.rmdirSync(empty);
+  fs.unlinkSync(file);assert.throws(()=>verifyCandidate(out,commit,root),/Missing runtime files/);
+  fs.symlinkSync(mp,file);assert.throws(()=>verifyCandidate(out,commit,root),/Symlink not allowed/);fs.unlinkSync(file);
+  const changed=Buffer.from(original);changed[0]^=1;fs.writeFileSync(file,changed);
+  assert.throws(()=>verifyCandidate(out,commit,root),/Manifest hash mismatch/);
+  const m=JSON.parse(manifestBytes),entry=m.files.find(e=>e.path==="index.html");entry.sha256=crypto.createHash("sha256").update(changed).digest("hex");
+  fs.writeFileSync(mp,JSON.stringify(m));assert.throws(()=>verifyCandidate(out,commit,root),/Committed bytes mismatch/);
+  fs.writeFileSync(file,original);fs.writeFileSync(mp,manifestBytes);
+  const wrong=JSON.parse(manifestBytes);wrong.publicationReady=true;fs.writeFileSync(mp,JSON.stringify(wrong));assert.throws(()=>verifyCandidate(out,commit,root),/publication status mismatch/);
+  fs.writeFileSync(mp,manifestBytes);assert(verifyCandidate(out,commit,root).ok);
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
