@@ -1107,7 +1107,7 @@
   function syncPassportOverview(st=state()){
     const rows=passportOverview(scenicRows,st);
     for(const row of rows){
-      const node=$('[data-ee-passport-metric="'+row.id+'"] [data-ee-passport-value"]');node.textContent=passportValue(row);
+      const node=$('[data-ee-passport-metric="'+row.id+'"] [data-ee-passport-value]');node.textContent=passportValue(row);
     }
     for(const button of $$('[data-ee="passport-detail"]')){
       button.disabled=button.dataset.recordTarget==="collection"?false:!availability(button.dataset.recordTarget,st);
