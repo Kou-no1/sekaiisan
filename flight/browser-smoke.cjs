@@ -2394,3 +2394,26 @@ test("local Muse reviewer verifies file SHA-256 against the technical report wit
  await setReport({...report,publicationReady:true});await wait(p,()=>document.querySelector("#review-technical-status").textContent.includes("読込できませんでした"));assert.equal(await p.locator("[data-identity-role]").count(),0);
  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  }finally{await x.close();}});
+
+test("area gate previews one credited photograph, falls back without WebGL and releases media on navigation",async()=>{const x=await newPage(320,760,{images:true});try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+ const gate=p.locator(ee+" [data-ee-theme-gate]"),hub=p.locator(ee+" .ee-theme-hub");
+ assert(!(await gate.isVisible()));await p.evaluate(()=>localStorage.setItem("sekaiisan-museum-v1","TEST_KEEP"));
+ await p.locator(ee+' [data-ee="theme-jump"]').click();await hub.locator('[data-theme-id="nature"]').click();assert(await gate.isVisible());
+ assert.equal(await gate.getAttribute("data-gate-id"),"nature");
+ assert.equal(await gate.locator("[data-ee-gate-target]").getAttribute("data-ee-gate-target"),"geology");
+ assert((await gate.locator("[data-ee-gate-ready]").textContent()).includes("今すぐ"));
+ if((await p.locator(ee+' [data-ee="images"]').getAttribute("aria-pressed"))==="false")await p.locator(ee+' [data-ee="images"]').click();
+ await wait(p,()=>document.querySelector('[data-ee-gate-photo] img')?.complete===true);
+ assert.equal(await gate.locator("img").count(),1);assert.equal(await gate.locator("[data-ee-gate-credit] a").count(),2);
+ await p.emulateMedia({reducedMotion:"reduce"});assert.equal(await gate.locator("img").evaluate(n=>getComputedStyle(n).transitionDuration),"0s");
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await gate.locator("img").count(),0);assert((await gate.locator("[data-ee-gate-credit]").textContent()).includes("景観写真なし"));
+ await hub.locator('[data-theme-id="future"]').click();assert.equal(await gate.getAttribute("data-gate-id"),"future");assert.equal(await gate.locator("[data-ee-gate-target]").getAttribute("href"),"flight/conservation.html");assert.equal(await gate.locator("[data-ee-gate-target]").getAttribute("target"),"_blank");
+ await hub.locator('[data-theme-id="all"]').click();assert(!(await gate.isVisible()));assert.equal(await gate.locator("img").count(),0);
+ await hub.locator('[data-theme-id="history"]').click();await p.locator(ee+' [data-ee="study-open"]').click();assert(!(await gate.isVisible()));assert.equal(await gate.locator("img").count(),0);
+ await p.locator(ee+' [data-ee="study-back"]').click();assert(await gate.isVisible());assert.equal(await gate.getAttribute("data-gate-id"),"history");
+ assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ await p.setViewportSize({width:1440,height:900});assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ await hub.locator('[data-theme-id="nature"]').click();await gate.locator("[data-ee-gate-target]").click();await visible(p,em+"[open]");assert.equal(await gate.locator("img").count(),0);
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),"TEST_KEEP");assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});

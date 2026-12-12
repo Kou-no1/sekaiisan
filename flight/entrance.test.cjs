@@ -333,3 +333,14 @@ test("independent learning pages have explicit next-attraction links that preser
   assert(fs.existsSync(path.join(__dirname,next+".html")));
  }
 });
+
+test("five themed area gates reuse safe credited scenes and choose the first available existing activity",()=>{
+ const f=require("./flight.js"),all={ready:true,museum:true,cinema:true,scale:true,expedition:true,discovery:true};
+ assert.deepEqual(e.THEME_GATES.map(g=>g.id),["nature","history","culture","future","travel"]);
+ for(const gate of e.THEME_GATES){assert(e.safeScene(f.SCENES[gate.photo]));assert.equal(gate.steps.length,3);assert(Object.isFrozen(gate.steps[0]));assert.equal(e.gateRecommendation(gate.id,all).target,gate.steps[0][0]);}
+ assert.deepEqual(e.gateRecommendation("nature",{ready:false,museum:true}),{target:"geology",title:"地形探究パーク",page:null,alternative:true});
+ assert.equal(e.gateRecommendation("nature",{}),null);
+ assert.deepEqual(e.gateRecommendation("history",{}),{target:"civilization",title:"同じ時代の世界文明比較",page:"civilization.html",alternative:true});
+ assert.equal(e.gateRecommendation("culture",{}).page,"culture.html");assert.equal(e.gateRecommendation("future",{}).page,"conservation.html");
+ assert.equal(e.gateRecommendation("travel",{}).target,"globe");assert.equal(e.gateRecommendation("all",all),null);assert.equal(e.themeGate("unknown"),null);
+});
