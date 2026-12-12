@@ -1,7 +1,7 @@
 /* Earth Discovery — learner-owned evidence sheets. No visits, stamps or network requests. */
 (function(root){
   "use strict";
-  const VERSION="1.0.0",SCHEMA_VERSION=1,STORAGE_KEY="sekaiisan-discovery-v1";
+  const VERSION="1.1.0",SCHEMA_VERSION=1,STORAGE_KEY="sekaiisan-discovery-v1";
   const MAX_RECORDS=20,MAX_BACKUP_BYTES=192*1024,MAX_REF_LENGTH=2048;
   const FIELD_LIMITS=Object.freeze({observation:600,reasoning:600,question:300});
   const FIELD_LABELS=Object.freeze({observation:"見えたこと・気づいたこと",reasoning:"根拠から考えたこと",question:"次に確かめたいこと"});
@@ -154,11 +154,39 @@
     if(c.worksheet)lines.push("","【つづきの学び】",c.worksheet.label,c.worksheet.href);
     return lines.join("\n");
   }
+
+  const ACTIVITY_LABELS=Object.freeze({all:"すべて",museum:"写真・歴史資料",geology:"地形・実験",flight:"空の旅"});
+  function activityGroup(kind){
+    if(["atlas","exhibit","gallery"].includes(kind))return "museum";
+    if(["geology","geology-stages","geology-cross","geology-model"].includes(kind))return "geology";
+    if(kind==="flight")return "flight";
+    return "other";
+  }
+  function searchKey(text){
+    return String(text??"").normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+  }
+  // Derive a read-only view from canonical saved records. No storage mutation or request.
+  function listSheets(records,resolver,options={}){
+    const group=Object.hasOwn(ACTIVITY_LABELS,options.group)?options.group:"all";
+    const terms=searchKey(String(options.query??"").slice(0,100)).trim().split(/\s+/).filter(Boolean);
+    const rows=[];
+    for(const record of records){
+      const context=resolve(record.ref,resolver);if(!context)continue;
+      const c=contextParts(context),category=activityGroup(context.ref.kind);
+      const hasQuestion=!!record.question.trim();
+      if(group!=="all"&&group!==category||options.questionsOnly&&!hasQuestion)continue;
+      const haystack=searchKey([c.title,...c.sites.flatMap(s=>[s.name,s.country]),record.observation,record.reasoning,record.question].join(" "));
+      if(!terms.every(term=>haystack.includes(term)))continue;
+      rows.push({record,context:c,category,hasQuestion});
+    }
+    return rows.sort((a,b)=>b.record.updatedAt.localeCompare(a.record.updatedAt));
+  }
   function mount(api){
     if(typeof document==="undefined"||typeof api?.resolveContext!=="function")throw new Error("EarthDiscovery requires a document and resolveContext.");
     if(document.getElementById("ef-discovery-dialog"))throw new Error("EarthDiscovery is already mounted.");
     const resolver=api.resolveContext;
     let state=readStore(api.storage,resolver),active=false,context=null,draft=null,baseline="",priorFocus=null,pendingImport=null,fileSequence=0,view="list",monochrome=false;
+    let listQuery="",listGroup="all",questionsOnly=false;
     const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
     const button=(label,action)=>{const b=el("button","",label);b.type="button";b.dataset.ed=action;return b;};
     const dlg=el("dialog","ed-dialog");dlg.id="ef-discovery-dialog";dlg.setAttribute("aria-labelledby","ed-title");
@@ -188,15 +216,46 @@
       const count=el("p","ed-count",state.records.length+" / "+MAX_RECORDS+" 件を保存");count.dataset.edCount="";main.append(count);
       const tools=el("div","ed-actions"),backup=button("JSONでバックアップ","backup"),restore=button("バックアップを復元","import");backup.disabled=!state.ok||!state.records.length;restore.disabled=!state.ok;tools.append(backup,restore);main.append(tools);
       main.append(el("p","ed-hint","復元では、同じ資料のシートはこの端末の内容を残し、新しいシートだけを追加します。"));
-      const grid=el("div","ed-record-grid");grid.dataset.edRecords="";
-      const rows=state.records.slice().sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-      rows.forEach((record,index)=>{
-        const c=resolve(record.ref,resolver);if(!c)return;
+      if(state.ok&&state.records.length){
+        const filters=el("section","ed-list-filters");
+        const label=el("label","ed-search-label","遺産名・自分の言葉からさがす");label.htmlFor="ed-list-search";
+        const searchRow=el("div","ed-search-row"),search=el("input","ed-search");
+        search.id="ed-list-search";search.type="search";search.maxLength=100;search.placeholder="例：富士山、石、次の問い";search.value=listQuery;search.dataset.edSearch="";search.autocomplete="off";
+        searchRow.append(search,button("条件をクリア","list-clear"));filters.append(label,searchRow);
+        const groups=el("div","ed-list-groups");groups.setAttribute("role","group");groups.setAttribute("aria-label","活動でしぼりこむ");
+        Object.entries(ACTIVITY_LABELS).forEach(([key,title])=>{
+          const b=button(title,"list-group");b.dataset.edGroup=key;b.setAttribute("aria-pressed",String(listGroup===key));groups.append(b);
+        });
+        const questions=button("次の問いがあるシートだけ","list-questions");questions.dataset.edQuestions="";questions.setAttribute("aria-pressed",String(questionsOnly));
+        filters.append(groups,questions,el("p","ed-hint","記入した問いを見直すための表示です。理解度や達成度の判定ではありません。"));
+        main.append(filters);
+      }
+      const result=el("p","ed-list-result");result.dataset.edListResult="";result.setAttribute("role","status");main.append(result);
+      const grid=el("div","ed-record-grid");grid.dataset.edRecords="";main.append(grid);
+      renderRows();showStorageMessage();
+    }
+    function renderRows(){
+      const grid=main.querySelector("[data-ed-records]"),result=main.querySelector("[data-ed-list-result]");if(!grid||!result)return;
+      const rows=listSheets(state.records,resolver,{query:listQuery,group:listGroup,questionsOnly});
+      result.textContent=state.ok?rows.length+" / "+state.records.length+" 件を表示（更新が新しい順）":"保存したシートを読み取れません。";
+      grid.replaceChildren();
+      rows.forEach(({record,context:c,category,hasQuestion},index)=>{
         const card=el("article","ed-record"),openButton=button("ひらいて編集する →","edit");openButton.dataset.edIndex=String(index);openButton._edRef=clone(record.ref);card.dataset.edRecord=String(index);
-        card.append(el("h3","",metadata(c.title)),el("p","ed-hint","更新："+dateLabel(record.updatedAt)),el("p","ed-record-excerpt",record.observation||record.reasoning||record.question),openButton);grid.append(card);
+        card.append(el("span","ed-record-type",ACTIVITY_LABELS[category]||"その他の活動"),el("h3","",c.title),el("p","ed-hint","更新："+dateLabel(record.updatedAt)));
+        const excerpt=record.observation.trim()?record.observation:record.reasoning.trim()?record.reasoning:"";
+        if(excerpt)card.append(el("p","ed-record-excerpt",excerpt));
+        if(hasQuestion){const q=el("div","ed-record-question");q.append(el("strong","","次の問い"),el("p","ed-record-excerpt",record.question));card.append(q);}
+        card.append(openButton);grid.append(card);
       });
-      if(!rows.length)grid.append(el("p","ed-empty","まだシートはありません。展示やフライトの「発見シート」から、好きな資料を選んで始められます。"));
-      main.append(grid);showStorageMessage();
+      if(!rows.length){
+        const message=!state.ok?"保存先または保存データを確認してください。元の記録は変更していません。":state.records.length?"条件に合うシートはありません。「条件をクリア」で、すべての記録に戻れます。":"まだシートはありません。展示やフライトの「発見シート」から、好きな資料を選んで始められます。";
+        grid.append(el("p","ed-empty",message));
+      }
+    }
+    function syncListFilters(){
+      main.querySelectorAll("[data-ed-group]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.edGroup===listGroup)));
+      main.querySelector("[data-ed-questions]")?.setAttribute("aria-pressed",String(questionsOnly));
+      renderRows();
     }
     function appendContext(host,c,printing=false){
       const sites=el("div",printing?"ed-print-sites":"ed-sites");
@@ -300,7 +359,7 @@
       if(typeof dlg.showModal!=="function")return false;
       priorFocus=document.activeElement;const host=document.fullscreenElement||document.body;if(dlg.parentNode!==host)host.append(dlg);
       try{dlg.showModal();}catch(e){if(dlg.parentNode!==document.body)document.body.append(dlg);return false;}
-      active=true;refresh();context=null;draft=null;baseline="";say("");
+      active=true;refresh();context=null;draft=null;baseline="";listQuery="";listGroup="all";questionsOnly=false;say("");
       if(ref===null){renderList();focusHeading();return true;}return choose(ref);
     }
     function close(){
@@ -315,6 +374,9 @@
       switch(b.dataset.ed){
         case "close":close();break;
         case "edit":choose(b._edRef);break;
+        case "list-group":if(view==="list"&&Object.hasOwn(ACTIVITY_LABELS,b.dataset.edGroup)){listGroup=b.dataset.edGroup;syncListFilters();}break;
+        case "list-questions":if(view==="list"){questionsOnly=!questionsOnly;syncListFilters();}break;
+        case "list-clear":if(view==="list"){listQuery="";listGroup="all";questionsOnly=false;const search=main.querySelector("[data-ed-search]");if(search){search.value="";search.focus();}syncListFilters();}break;
         case "back":if(confirmDiscard()){fileSequence++;refresh();say("");renderList();focusHeading();}break;
         case "save":save();break;
         case "delete":remove();break;
@@ -327,7 +389,7 @@
         case "print":if(preparePrint()){try{window.print();}catch(err){afterPrint();say("印刷を開始できませんでした。TXT保存も利用できます。",true);}}break;
       }
     }
-    function input(e){const name=e.target.dataset.edField;if(!draft||!Object.hasOwn(FIELD_LIMITS,name))return;draft[name]=e.target.value;const counter=main.querySelector('[data-ed-field-count="'+name+'"]');if(counter)counter.textContent=draft[name].length+" / "+FIELD_LIMITS[name]+" 文字";say(isDirty()?"まだ端末に保存していない変更があります。":"保存した内容を表示しています。");}
+    function input(e){if(view==="list"&&e.target.matches("[data-ed-search]")){listQuery=e.target.value.slice(0,100);renderRows();return;}const name=e.target.dataset.edField;if(!draft||!Object.hasOwn(FIELD_LIMITS,name))return;draft[name]=e.target.value;const counter=main.querySelector('[data-ed-field-count="'+name+'"]');if(counter)counter.textContent=draft[name].length+" / "+FIELD_LIMITS[name]+" 文字";say(isDirty()?"まだ端末に保存していない変更があります。":"保存した内容を表示しています。");}
     function cancel(e){e.preventDefault();e.stopPropagation();close();}
     function keydown(e){
       e.stopPropagation();if(e.key!=="Tab")return;
@@ -345,6 +407,6 @@
       destroy(){if(!close())return false;window.removeEventListener("beforeprint",beforePrint);window.removeEventListener("afterprint",afterPrint);dlg.remove();printRoot.remove();return true;}
     };
   }
-  const lib={VERSION,SCHEMA_VERSION,STORAGE_KEY,MAX_RECORDS,MAX_BACKUP_BYTES,FIELD_LIMITS,safeRef,resolve,normalizeFields,normalizeRecord,normalizeSnapshot,parseBackup,readStore,saveSheet,removeSheet,planImport,restoreSheets,backupText,textReport,mount};
+  const lib={VERSION,SCHEMA_VERSION,STORAGE_KEY,MAX_RECORDS,MAX_BACKUP_BYTES,FIELD_LIMITS,safeRef,resolve,normalizeFields,normalizeRecord,normalizeSnapshot,parseBackup,readStore,saveSheet,removeSheet,planImport,restoreSheets,backupText,textReport,activityGroup,searchKey,listSheets,mount};
   if(typeof module==="object"&&module.exports)module.exports=lib;else root.EarthDiscovery=lib;
 })(typeof window!=="undefined"?window:globalThis);

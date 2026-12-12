@@ -124,3 +124,15 @@
   .ed-print-root.ed-mono .ed-print-flow li,.ed-print-root.ed-mono .ed-clues,.ed-print-root.ed-mono .ed-prompt,.ed-print-root.ed-mono .ed-kind,.ed-print-root.ed-mono .ed-site-code,.ed-print-root.ed-mono .ed-caution{background:#fff;color:#111;border-color:#333}
   .ed-print-root.ed-mono .ed-site,.ed-print-root.ed-mono .ed-print-answer,.ed-print-root.ed-mono .ed-print-head,.ed-print-root.ed-mono .ed-print-footer,.ed-print-root.ed-mono .ed-sketch-box{border-color:#333}
 }
+
+/* Saved-sheet review: no extra persistence; large controls for touch and keyboard. */
+.ed-list-filters{display:grid;gap:10px;padding:16px;background:#eaf1ed;border:1px solid #a5b8b8;border-radius:12px;min-width:0}
+.ed-search-label{font-weight:700}
+.ed-search-row{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+#ef-discovery-dialog .ed-search{flex:1 1 200px;min-width:0;max-width:100%;width:100%;min-height:48px;padding:10px 12px;border:2px solid #80979f;border-radius:10px;color:#17313d;background:#fff;font:inherit}
+.ed-list-groups{display:flex;flex-wrap:wrap;gap:8px}
+.ed-list-result{font-weight:700;color:#294d58}
+.ed-record-type{font-size:14px;font-weight:700;color:#31585d}
+.ed-record-question{width:100%;min-width:0;padding:8px 12px;margin:4px 0 12px;border-left:4px solid #957337;background:#f8f2e4;overflow-wrap:anywhere}
+.ed-record-question p{margin:4px 0!important}
+@media(max-width:480px){.ed-list-filters{padding:12px}.ed-list-groups button{flex:1 1 40%}.ed-search-row>button{flex:1 1 auto}}

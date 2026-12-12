@@ -157,3 +157,21 @@ test("explanation-only models can be saved and exported with no images or comple
   const storage=memory(),model={kind:"geology-model",modelId:"river",step:3,prediction:0},result=d.saveSheet(storage,resolver,model,fields("模型の変化"),NOW);assert(result.ok);
   const text=d.textReport(result.record,resolver(model));assert(text.includes("模型の変化"));assert(!storage.map.get(d.STORAGE_KEY).includes("observed"));assert(!storage.map.get(d.STORAGE_KEY).includes("visited"));assert.equal(storage.writes.length,1);
 });
+
+test("saved-sheet review searches learner words and canonical place metadata without changing record order or content",()=>{
+  const first=record("fuji",{observation:"山のヒント",reasoning:"形をくらべた",question:"",updatedAt:NOW});
+  const second=record("w-303",{ref:{kind:"geology-model",modelId:"river",step:2,prediction:null},observation:"流れる水",reasoning:"ＡＢＣ",question:"次の谷は？",updatedAt:LATER});
+  const third=record("w-75",{ref:{kind:"atlas",keys:["w-75","fuji"]},observation:"比較の資料",reasoning:"",question:"写真を調べる",updatedAt:NOW});
+  const records=[first,second,third],before=JSON.stringify(records);
+  assert.deepEqual(d.listSheets(records,resolver).map(r=>r.record),[second,first,third]);
+  assert.deepEqual(d.listSheets(records,resolver,{query:"ヒント 形"}).map(r=>r.record),[first]);
+  assert.deepEqual(d.listSheets(records,resolver,{query:"ひんと"}).map(r=>r.record),[first]);
+  assert.deepEqual(d.listSheets(records,resolver,{query:"abc"}).map(r=>r.record),[second]);
+  assert.deepEqual(d.listSheets(records,resolver,{query:"fuji 資料の地域"}).map(r=>r.record),[first,third]);
+  assert.deepEqual(d.listSheets(records,resolver,{group:"museum",questionsOnly:true}).map(r=>r.record),[third]);
+  assert.deepEqual(d.listSheets(records,resolver,{group:"geology",questionsOnly:true}).map(r=>r.record),[second]);
+  assert.equal(d.listSheets(records,resolver,{group:"flight",questionsOnly:true}).length,0);
+  assert.equal(d.listSheets(records,resolver,{query:"不存在"}).length,0);
+  assert.equal(JSON.stringify(records),before);
+  assert.equal(d.activityGroup("gallery"),"museum");assert.equal(d.activityGroup("geology-cross"),"geology");assert.equal(d.activityGroup("unknown"),"other");
+});

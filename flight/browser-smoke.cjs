@@ -2261,3 +2261,28 @@ test("gallery discovery saves exact photo and archive selections, keeps legacy s
   assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),null);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}}
 });
+
+test("discovery review searches and filters saved sheets without modifying their data",async()=>{const x=await newPage(320,760);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+ const saved={version:1,records:[
+  {ref:{kind:"atlas",keys:["fuji","w-303"]},observation:"写真のヒント",reasoning:"形をくらべた",question:"",createdAt:"2026-12-12T00:00:00.000Z",updatedAt:"2026-12-12T00:00:00.000Z"},
+  {ref:{kind:"geology-model",modelId:"river",prediction:null,step:0},observation:"川の流れ",reasoning:"",question:"次の谷は？",createdAt:"2026-12-12T00:00:00.000Z",updatedAt:"2026-12-12T01:00:00.000Z"}
+ ]};
+ const raw=JSON.stringify(saved);await p.evaluate(v=>localStorage.setItem("sekaiisan-discovery-v1",v),raw);
+ await p.locator(ee+' [data-ee="launch"][data-key="discovery"]').click();await visible(p,ed+"[open]");
+ const search=p.locator(ed+" [data-ed-search]"),cards=p.locator(ed+" [data-ed-record]");
+ assert.equal(await cards.count(),2);
+ await search.fill("ひんと");assert.equal(await cards.count(),1);assert(await search.evaluate(n=>document.activeElement===n));assert((await cards.first().textContent()).includes("写真のヒント"));
+ await search.fill("富士山");assert.equal(await cards.count(),1);
+ await search.fill("存在しない");assert.equal(await cards.count(),0);assert((await p.locator(ed+" .ed-empty").textContent()).includes("条件に合う"));
+ await p.locator(ed+' [data-ed="list-clear"]').click();assert.equal(await cards.count(),2);
+ await p.locator(ed+' [data-ed-group="geology"]').click();assert.equal(await cards.count(),1);
+ await p.locator(ed+' [data-ed-questions]').click();assert.equal(await cards.count(),1);assert((await cards.first().textContent()).includes("次の谷は？"));
+ await p.locator(ed+' [data-ed-group="museum"]').click();assert.equal(await cards.count(),0);
+ await p.locator(ed+' [data-ed="list-clear"]').click();assert.equal(await cards.count(),2);
+ await search.fill("ひんと");await cards.first().locator('[data-ed="edit"]').click();
+ assert.equal(await p.locator(ed+' [data-ed-field="observation"]').inputValue(),"写真のヒント");
+ await p.locator(ed+' [data-ed="back"]').click();assert.equal(await search.inputValue(),"ひんと");assert.equal(await cards.count(),1);
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-discovery-v1")),raw);
+ assert(await p.locator(ed+' [data-ed-content]').evaluate(n=>n.scrollWidth<=n.clientWidth+1));assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
