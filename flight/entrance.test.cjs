@@ -344,3 +344,12 @@ test("five themed area gates reuse safe credited scenes and choose the first ava
  assert.equal(e.gateRecommendation("culture",{}).page,"culture.html");assert.equal(e.gateRecommendation("future",{}).page,"conservation.html");
  assert.equal(e.gateRecommendation("travel",{}).target,"globe");assert.equal(e.gateRecommendation("all",all),null);assert.equal(e.themeGate("unknown"),null);
 });
+
+test("the optional photographic prologue uses four existing scenes and a finite non-looping sequence",()=>{
+ const seq=e.heroSequence(f.SCENES);
+ assert.deepEqual(seq.map(s=>s.key),e.HERO_KEYS);assert.equal(seq.length,4);assert.equal(e.HERO_PREVIEW_MS,8000);
+ assert(seq.every(s=>s.story.name&&s.story.region&&s.story.line&&e.safeScene(s.scene)));
+ assert.deepEqual(e.heroSequence({fuji:f.SCENES.fuji,"w-274":{src:"https://bad.example/a"}}).map(s=>s.key),["fuji"]);
+ assert.equal(e.previewNext(0,4),1);assert.equal(e.previewNext(2,4),3);assert.equal(e.previewNext(3,4),null);assert.equal(e.previewNext(-1,4),null);assert.equal(e.previewNext(0,0),null);
+ const ready={home:true,photos:true,count:4};assert(e.previewAllowed(ready));for(const change of [{home:false},{photos:false},{hidden:true},{reduced:true},{count:1}])assert(!e.previewAllowed({...ready,...change}));
+});

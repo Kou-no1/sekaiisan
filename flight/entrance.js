@@ -3,6 +3,16 @@
  "use strict";
  const VERSION="1.26.0",PREF="sekaiisan-entrance-pref-v1",SEEN="sekaiisan-entrance-seen-v1";
  const HERO_KEYS=["fuji","w-274","w-303","w-86"];
+ const HERO_PREVIEW_MS=8000;
+ const HERO_STORIES=Object.freeze({
+  fuji:Object.freeze({name:"富士山",region:"日本",chapter:"地球のかたち",line:"雲の向こうにそびえる山。大地の形に注目しよう。"}),
+  "w-274":Object.freeze({name:"マチュ・ピチュ",region:"ペルー",chapter:"人と大地",line:"山の稜線に広がる石の建物。人と地形の関係を探ろう。"}),
+  "w-303":Object.freeze({name:"イグアスの滝",region:"アルゼンチン・ブラジル",chapter:"水がつくる絶景",line:"流れ落ちる水の広がり。水と大地のふしぎを見つけよう。"}),
+  "w-86":Object.freeze({name:"ギザのピラミッド",region:"エジプト",chapter:"時をこえる建築",line:"遠い時代から残る石の建物。形と目的のひみつを考えよう。"})
+ });
+ function heroSequence(scenes={}){return HERO_KEYS.flatMap(key=>safeScene(scenes[key])?[{key,scene:scenes[key],story:HERO_STORIES[key]}]:[]);}
+ function previewNext(index,count){return Number.isInteger(index)&&Number.isInteger(count)&&index>=0&&index+1<count?index+1:null;}
+ function previewAllowed({home=false,photos=false,hidden=false,reduced=false,count=0}={}){return !!home&&!!photos&&!hidden&&!reduced&&Number.isInteger(count)&&count>=2;}
  const ATTRACTIONS=[
   {id:"flight",cta:"空の旅を選ぶ",no:"01",en:"EARTH FLIGHT",title:"地球の翼",text:"雲をこえて、世界の絶景へ。",meta:"7つのコース・自分だけの旅",photo:"fuji",group:"flight",needsMap:true},
   {id:"pilot",cta:"自分で飛んでみる",no:"02",en:"MANUAL FLIGHT",title:"地球のパイロット",text:"自分で操縦して目的地へ。",meta:"方角・距離・到着スタンプ",photo:"w-75",group:"flight",needsMap:true},
@@ -375,7 +385,7 @@
             <button type="button" data-ee="compare-start" class="ee-start-option ee-compare-entry"><strong>写真を比べて<span class="ee-action-ending">発見をまとめる →</span></strong><span>富士山と滝を見くらべる・地図なしで使える</span></button>
           </div>
         </div>
-        <div class="ee-hero-bottom"><div class="ee-hero-credit" data-ee-credit></div><div class="ee-hero-nav" data-ee-hero-nav><button type="button" data-ee="prev" aria-label="前の風景">‹</button><span data-ee-hero-index aria-live="polite"></span><button type="button" data-ee="next" aria-label="次の風景">›</button></div></div>
+        <div class="ee-hero-bottom"><div class="ee-hero-story" data-ee-hero-story hidden><p class="ee-kicker" data-ee-hero-chapter></p><strong class="ee-hero-location" data-ee-hero-location></strong><p class="ee-hero-invitation" data-ee-hero-invitation></p><div class="ee-hero-credit" data-ee-credit></div></div><div class="ee-hero-preview-controls" data-ee-preview-controls hidden><p class="ee-preview-label">絶景の写真予告編</p><div class="ee-hero-nav" data-ee-hero-nav><button type="button" data-ee="prev" aria-label="前の風景">‹</button><span data-ee-hero-index aria-live="polite"></span><button type="button" data-ee="next" aria-label="次の風景">›</button><button type="button" class="ee-hero-preview-toggle" data-ee="preview-toggle" aria-pressed="false">写真予告編を再生</button></div><div class="ee-hero-scenes" data-ee-hero-scenes role="group" aria-label="景色を選ぶ"></div><p class="ee-preview-note" data-ee-preview-note role="status">写真を1枚ずつ表示します。自動再生は選んだときだけ。</p></div><p class="ee-preview-off ee-note" data-ee-preview-off hidden>画像なしでも探検を始められます。</p></div>
       </section>
       <section class="ee-theme-hub" id="ee-theme-hub" aria-labelledby="ee-theme-title"><p class="ee-kicker">FIND YOUR ADVENTURE</p><h2 id="ee-theme-title" tabindex="-1">テーマから探検しよう</h2><p class="ee-zone-note">気になる問いを選ぼう。5つのおすすめコース、各3つの体験。順番は自由で、すべて最初から選べるよ。</p><div class="ee-theme-filters" role="group" aria-label="探検テーマを選ぶ"><button type="button" data-ee="theme-filter" data-theme-id="all" aria-pressed="true">すべて</button><button type="button" data-ee="theme-filter" data-theme-id="nature" aria-pressed="false">自然のふしぎ</button><button type="button" data-ee="theme-filter" data-theme-id="history" aria-pressed="false">歴史と建築</button><button type="button" data-ee="theme-filter" data-theme-id="culture" aria-pressed="false">文化とくらし</button><button type="button" data-ee="theme-filter" data-theme-id="future" aria-pressed="false">地球を守る未来</button><button type="button" data-ee="theme-filter" data-theme-id="travel" aria-pressed="false">自分だけの世界旅行</button></div><p class="ee-note" role="status" data-ee-theme-count>5 / 5 コース</p><section class="ee-theme-gate" data-ee-theme-gate hidden aria-labelledby="ee-theme-gate-title"><div class="ee-gate-visual"><div class="ee-gate-photo" data-ee-gate-photo></div><div class="ee-gate-sign" aria-hidden="true"><span data-ee-gate-no></span><strong data-ee-gate-en></strong></div></div><div class="ee-gate-copy"><p class="ee-kicker">WELCOME TO THE AREA</p><h3 id="ee-theme-gate-title" tabindex="-1"></h3><p class="ee-gate-tagline" data-ee-gate-tagline></p><p class="ee-gate-question" data-ee-gate-question></p><p class="ee-note" data-ee-gate-ready></p><div class="ee-gate-actions" data-ee-gate-action></div><p class="ee-note">入場の待ち時間や順番の制限はありません。下からほかの体験も選べます。</p></div><p class="ee-gate-credit" data-ee-gate-credit></p></section><div class="ee-theme-grid"><article class="ee-theme-course" data-ee-theme-course="nature"><p class="ee-kicker">01 · NATURE</p><h3>自然のふしぎ</h3><p class="ee-theme-question">山・滝・谷の形は、どうやってできたのだろう？</p><ol class="ee-theme-steps"><li><span class="ee-theme-number" aria-hidden="true">1</span><button type="button" class="ee-theme-step" data-ee="theme-launch" data-theme-target="cinema"><strong>絶景シネマの旅 →</strong><span>空から山・滝・谷を見る</span><small data-ee-theme-status>体験を準備中</small></button></li><li><span class="ee-theme-number" aria-hidden="true">2</span><button type="button" class="ee-theme-step" data-ee="theme-launch" data-theme-target="geology"><strong>地形探究パーク →</strong><span>火山・川・氷河の働きを試す</span><small data-ee-theme-status>体験を準備中</small></button></li><li><span class="ee-theme-number" aria-hidden="true">3</span><button type="button" class="ee-theme-step" data-ee="theme-launch" data-theme-target="scale"><strong>地球のものさし →</strong><span>大きさを数でくらべる</span><small data-ee-theme-status>体験を準備中</small></button></li></ol></article><article class="ee-theme-course" data-ee-theme-course="history"><p class="ee-kicker">02 · CIVILIZATIONS</p><h3>歴史と建築</h3><p class="ee-theme-question">昔の人々は、どんな目的で建物を造ったのだろう？</p><ol class="ee-theme-steps"><li><span class="ee-theme-number" aria-hidden="true">1</span><button type="button" class="ee-theme-step" data-ee="theme-launch" data-theme-target="history-gallery"><strong>歴史比較シアター →</strong><span>写真・歴史資料を読みくらべる</span><small data-ee-theme-status>体験を準備中</small></button></li><li><span class="ee-theme-number" aria-hidden="true">2</span><a class="ee-theme-step" href="flight/civilization.html" target="_blank" rel="noopener noreferrer" data-ee-civilization><strong>同じ時代の世界文明比較 ↗</strong><span>12・15・17世紀の建築を年表で比べる</span><small>別タブで開く</small></a></li><li><span class="ee-theme-number" aria-hidden="true">3</span><a class="ee-theme-step" href="flight/architecture.html" target="_blank" rel="noopener noreferrer" data-ee-architecture><strong>建築のひみつ探検 ↗</strong><span>石・木・水の模型を操作する</span><small>別タブで開く</small></a></li></ol></article><article class="ee-theme-course" data-ee-theme-course="culture"><p class="ee-kicker">03 · LIVING CULTURE</p><h3>文化とくらし</h3><p class="ee-theme-question">形や材料、文化を受け継ぐ人々に注目しよう。</p><ol class="ee-theme-steps"><li><span class="ee-theme-number" aria-hidden="true">1</span><button type="button" class="ee-theme-step" data-ee="theme-launch" data-theme-target="gallery"><strong>多角度・超精細ギャラリー →</strong><span>実写や歴史資料の細部に注目する</span><small data-ee-theme-status>体験を準備中</small></button></li><li><span class="ee-theme-number" aria-hidden="true">2</span><a class="ee-theme-step" href="flight/culture.html" target="_blank" rel="noopener noreferrer" data-ee-culture><strong>世界の文化と暮らし探検 ↗</strong><span>食・織物・芸能・保存技術を比べる</span><small>別タブで開く</small></a></li><li><span class="ee-theme-number" aria-hidden="true">3</span><button type="button" class="ee-theme-step" data-ee="theme-launch" data-theme-target="atlas"><strong>高精細探検図鑑 →</strong><span>好きな2地点を比べて考える</span><small data-ee-theme-status>体験を準備中</small></button></li></ol></article><article class="ee-theme-course" data-ee-theme-course="future"><p class="ee-kicker">04 · HERITAGE GUARDIANS</p><h3>地球を守る未来</h3><p class="ee-theme-question">大切な遺産を未来へ残すために何ができる？</p><ol class="ee-theme-steps"><li><span class="ee-theme-number" aria-hidden="true">1</span><a class="ee-theme-step" href="flight/conservation.html" target="_blank" rel="noopener noreferrer" data-ee-conservation><strong>世界遺産保護ミッション ↗</strong><span>10ポイントで保護計画を考える</span><small>別タブで開く</small></a></li><li><span class="ee-theme-number" aria-hidden="true">2</span><button type="button" class="ee-theme-step" data-ee="theme-launch" data-theme-target="expedition"><strong>地球探検ミッション →</strong><span>既存の旅・観察記録から探検を広げる</span><small data-ee-theme-status>体験を準備中</small></button></li><li><span class="ee-theme-number" aria-hidden="true">3</span><button type="button" class="ee-theme-step" data-ee="theme-launch" data-theme-target="discovery"><strong>発見シート →</strong><span>これまでの対応する学習資料と記録を見直す</span><small data-ee-theme-status>体験を準備中</small></button></li></ol></article><article class="ee-theme-course" data-ee-theme-course="travel"><p class="ee-kicker">05 · WORLD JOURNEY</p><h3>自分だけの世界旅行</h3><p class="ee-theme-question">好きな場所を地球儀で探し、旅の順番を考えよう。</p><ol class="ee-theme-steps"><li><span class="ee-theme-number" aria-hidden="true">1</span><button type="button" class="ee-theme-step" data-ee="theme-launch" data-theme-target="globe"><strong>地球儀で調べる →</strong><span>場所・国・遺産の種類を調べる</span><small data-ee-theme-status>体験を準備中</small></button></li><li><span class="ee-theme-number" aria-hidden="true">2</span><button type="button" class="ee-theme-step" data-ee="theme-launch" data-theme-target="flight"><strong>地球の翼 →</strong><span>世界をめぐる7つのコースを選ぶ</span><small data-ee-theme-status>体験を準備中</small></button></li><li><span class="ee-theme-number" aria-hidden="true">3</span><button type="button" class="ee-theme-step" data-ee="theme-launch" data-theme-target="tour"><strong>自分だけの旅 →</strong><span>2〜8か所を選んで旅程をつくる</span><small data-ee-theme-status>体験を準備中</small></button></li></ol></article></div><p class="ee-note">別タブの4つの学習ページは、選択・入力がページ内だけに残ります。発見シート・訪問スタンプとは別の記録です。TXT・印刷があるページでは、必要な文章を持ち帰れます。地球儀が動かないときも、利用できる展示や別タブの体験から始められます。</p></section>
       <section class="ee-journey" aria-label="探検の記録">
@@ -399,12 +409,17 @@
    const scenicRows=attractionCatalog(api.sites,api.attractions,api.scenes,api.films);
    let parkArtUrl=null,parkArtToken=0,batchToken=0,gateway=null,installedArtAbort=null;const districtArtSessions=new Map();
    const districtSound=makeDistrictSound(window);let soundRequest=0,soundActive=false;
-  const heroes=HERO_KEYS.map(k=>api.scenes[k]).filter(safeScene);
+  const heroes=heroSequence(api.scenes),motionQuery=window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  let previewRunning=false,previewTimer=null;
+  for(const [i,item] of heroes.entries()){
+    const b=el("button","ee-hero-scene",item.story.name);b.type="button";b.dataset.ee="hero-scene";b.dataset.sceneIndex=String(i);
+    b.setAttribute("aria-pressed",String(i===hero));$("[data-ee-hero-scenes]").append(b);
+  }
   function state(){return api.state();}
   function homeVisible(){return active&&!studying&&!scenicOpen&&!collectionOpen;}
   function clearHomeMedia(){
-    heroToken++;clearThemeGate();
-    const photo=$("[data-ee-photo]");photo.classList.remove("is-ready");photo.replaceChildren();
+    heroToken++;stopHeroPreview();clearThemeGate();
+    const photo=$("[data-ee-photo]");photo.classList.remove("is-ready");releaseHeroPhoto(photo);
     $("[data-ee-credit]").replaceChildren();$("[data-ee-grid]").replaceChildren();$("[data-ee-zone-nav]").replaceChildren();
   }
 
@@ -457,19 +472,62 @@
     $("[data-ee-theme-count]").textContent=shown+" / "+courses.length+" コースを表示";renderThemeGate();
   }
   function renderHome(){if(homeVisible()){renderHero();renderCards();applyThemeFilter(themeFilter);}}
+  function releaseHeroPhoto(photo){
+    for(const img of photo.querySelectorAll("img")){img.onload=null;img.onerror=null;img.removeAttribute("src");}photo.replaceChildren();
+  }
+  function canPreview(){return previewAllowed({home:homeVisible(),photos:api.photos(),hidden:document.hidden,reduced:!!motionQuery?.matches,count:heroes.length});}
+  function updatePreviewControls(){
+    const toggle=$('[data-ee="preview-toggle"]');toggle.disabled=!canPreview();toggle.setAttribute("aria-pressed",String(previewRunning));
+    toggle.textContent=previewRunning?"写真予告編を停止":"写真予告編を再生";
+    $("[data-ee-hero-index]").setAttribute("aria-live",previewRunning?"off":"polite");
+    for(const b of $$('[data-ee="hero-scene"]'))b.setAttribute("aria-pressed",String(Number(b.dataset.sceneIndex)===hero));
+    if(motionQuery?.matches)$("[data-ee-preview-note]").textContent="動き軽減設定中です。好きな写真を手動で選べます。";
+  }
+  function stopHeroPreview(message){
+    if(previewTimer!==null){window.clearTimeout(previewTimer);previewTimer=null;}
+    const wasRunning=previewRunning;previewRunning=false;updatePreviewControls();
+    if(message)$("[data-ee-preview-note]").textContent=message;
+    else if(wasRunning||!motionQuery?.matches)$("[data-ee-preview-note]").textContent="写真を1枚ずつ表示します。自動再生は選んだときだけ。";
+    if(motionQuery?.matches)$("[data-ee-preview-note]").textContent="動き軽減設定中です。好きな写真を手動で選べます。";
+  }
+  function schedulePreview(){
+    if(!previewRunning||!canPreview()){stopHeroPreview();return;}
+    previewTimer=window.setTimeout(()=>{
+      previewTimer=null;if(!previewRunning||!canPreview()){stopHeroPreview();return;}
+      const next=previewNext(hero,heroes.length);
+      if(next===null){stopHeroPreview("写真予告編はここまで。気になる場所から探検しよう。");return;}
+      hero=next;renderHero();schedulePreview();
+    },HERO_PREVIEW_MS);
+  }
+  function startHeroPreview(){
+    if(!canPreview())return;
+    stopHeroPreview();hero=0;previewRunning=true;
+    $("[data-ee-preview-note]").textContent="写真予告編を再生中。各8秒・一周のみ。いつでも停止できます。";
+    renderHero();schedulePreview();
+  }
+  function selectHero(index){
+    if(!homeVisible()||!api.photos()||!Number.isInteger(index)||index<0||index>=heroes.length)return;
+    stopHeroPreview("手動で景色を選びました。");hero=index;renderHero();
+  }
   function renderHero(){
     if(!homeVisible())return;
-    const token=++heroToken,photo=$("[data-ee-photo]"),credit=$("[data-ee-credit]"),s=heroes[hero];
-    photo.replaceChildren();credit.replaceChildren();
-    photo.classList.remove("is-ready");const enabled=api.photos()&&!!s;
-    $("[data-ee-hero-nav]").hidden=!enabled||heroes.length<2;
+    if(previewRunning&&!canPreview())stopHeroPreview();
+    const token=++heroToken,photo=$("[data-ee-photo]"),credit=$("[data-ee-credit]"),item=heroes[hero],s=item?.scene;
+    releaseHeroPhoto(photo);credit.replaceChildren();photo.classList.remove("is-ready");
+    const enabled=api.photos()&&!!s,controls=$("[data-ee-preview-controls]");
+    controls.hidden=!enabled||heroes.length<2;$("[data-ee-hero-nav]").hidden=controls.hidden;
+    $("[data-ee-hero-story]").hidden=!enabled;$("[data-ee-preview-off]").hidden=enabled;
     $("[data-ee-hero-index]").textContent=heroes.length?(hero+1)+" / "+heroes.length:"";
+    updatePreviewControls();
     if(!enabled){credit.textContent="世界の遺産を探検しよう";return;}
+    $("[data-ee-hero-chapter]").textContent="SCENE "+String(hero+1).padStart(2,"0")+" · "+item.story.chapter;
+    $("[data-ee-hero-location]").textContent=item.story.name+" ｜ "+item.story.region;
+    $("[data-ee-hero-invitation]").textContent=item.story.line;
     const img=el("img","");img.alt=s.title+"の"+s.kind;img.decoding="async";img.fetchPriority="high";img.referrerPolicy="no-referrer";img.style.objectPosition=s.position||"50% 50%";
     img.onload=()=>{if(token!==heroToken)return;photo.classList.add("is-ready");};
-    img.onerror=()=>{if(token!==heroToken)return;photo.replaceChildren();credit.replaceChildren(el("span","","風景写真を読み込めませんでした"));};
-    photo.classList.remove("is-ready");photo.append(img);img.src=s.src;
-    credit.append(el("strong","",s.title+" ｜ "+s.kind),link(s.author,s.source),document.createTextNode(" · "),link(s.license,s.licenseUrl),document.createTextNode(" · トリミング表示"));
+    img.onerror=()=>{if(token!==heroToken)return;releaseHeroPhoto(photo);credit.replaceChildren(el("span","","風景写真を読み込めませんでした。写真なしでも探検できます。"));};
+    photo.append(img);img.src=s.src;
+    credit.append(el("strong","",s.title+" ｜ "+s.kind+"（撮影時の記録）"),link(s.author,s.source),document.createTextNode(" · "),link(s.license,s.licenseUrl),document.createTextNode(" · トリミング表示"));
   }
   function renderCards(){
     if(!homeVisible())return;
@@ -999,7 +1057,7 @@
   }
   function syncImageControl(){const b=$('[data-ee="images"]');b.setAttribute("aria-pressed",String(api.photos()));b.textContent=api.photos()?"画像：ON":"画像：OFF";}
   function syncImages(){
-    syncImageControl();syncParkArt();
+    if(!api.photos())stopHeroPreview();syncImageControl();syncParkArt();
     if(studying)renderStudy();else if(scenicOpen)renderScenic();else if(collectionOpen)renderCollection();else renderHome();
   }
   function backStudy(){
@@ -1023,6 +1081,7 @@
   }
   function maybeOpen(hash){return shouldOpen({hash,preference:get(api.storage,PREF),seen:get(api.session,SEEN),modalSupported:typeof dlg.showModal==="function"})&&open();}
   dlg.addEventListener("click",e=>{
+    if(previewRunning&&!e.target.closest("[data-ee-preview-controls]"))stopHeroPreview("予告編を停止しました。");
     const b=e.target.closest("button[data-ee]");if(!b||b.disabled)return;
     switch(b.dataset.ee){
       case "launch":launchExperience(b.dataset.key);break;
@@ -1068,8 +1127,10 @@
       case "study-resume":{const u=studyFor(study.last);if(u)launchExperience(u.target,u.id);break;}
       case "study-clear":study=normalizeStudy(null);persistStudy();renderStudy();$("#ee-study-title").focus();break;
       case "images":stopDistrictSound();api.setPhotos(!api.photos());syncImages();break;
-      case "prev":hero=nextHero(hero,-1,heroes.length);renderHero();break;
-      case "next":hero=nextHero(hero,1,heroes.length);renderHero();break;
+      case "prev":selectHero(nextHero(hero,-1,heroes.length));break;
+      case "next":selectHero(nextHero(hero,1,heroes.length));break;
+      case "hero-scene":selectHero(Number(b.dataset.sceneIndex));break;
+      case "preview-toggle":if(previewRunning)stopHeroPreview("写真予告編を停止しました。");else startHeroPreview();break;
     }
   });
   $("[data-ee-park-art-batch]").addEventListener("change",e=>{const files=Array.from(e.target.files||[]);if(files.length)loadParkArtBatch(files);});
@@ -1084,10 +1145,12 @@
     for(const note of dlg.querySelectorAll(".ee-album-note"))note.remove();
     const b=$('[data-ee="album-notes"]');b.setAttribute("aria-pressed","false");b.textContent="観察メモを表示する";
   }
-  document.addEventListener("visibilitychange",()=>{if(document.hidden){stopDistrictSound();hidePrivateAlbumNotes();}});
-  window.addEventListener("pagehide",()=>{stopDistrictSound();hidePrivateAlbumNotes();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){stopHeroPreview();stopDistrictSound();hidePrivateAlbumNotes();}else if(homeVisible())updatePreviewControls();});
+  window.addEventListener("pagehide",()=>{stopHeroPreview();stopDistrictSound();hidePrivateAlbumNotes();});
+  motionQuery?.addEventListener?.("change",()=>{if(motionQuery.matches)stopHeroPreview();else if(homeVisible()){stopHeroPreview();updatePreviewControls();}});
+  dlg.addEventListener("focusin",e=>{if(previewRunning&&!e.target.closest("[data-ee-preview-controls]"))stopHeroPreview("予告編を停止しました。");});
   dlg.addEventListener("keydown",e=>e.stopPropagation());
   return {open,close,maybeOpen,active:()=>active};
  }
- return {VERSION,HERO_KEYS,ATTRACTIONS,CINEMA_ENTRY,FILM_GALLERY_ENTRY,HISTORY_GALLERY_ENTRY,ATLAS_ENTRY,GALLERY_ENTRY,GEOLOGY_ENTRY,DISCOVERY_ENTRY,COMPARE_KEYS,TOUR_ENTRY,PARK_ZONES,PARK_EXTRAS,parkCards,ROUTE_ENTRIES,STORY_ENTRIES,STUDY_KEY,GRADES,STUDY_UNITS,normalizeStudy,readStudy,studyUnits,studyAvailable,recommendStudy,studyLaunch,PREF,SEEN,shouldOpen,availability,safeScene,THEME_GATES,themeGate,gateRecommendation,ATTRACTION_FILTERS,attractionCatalog,attractionAvailable,scenicProgress,nextScenic,COLLECTION_FILTERS,scenicCollection,travelAlbum,albumDate,albumSummary,COLLECTION_AWARD_THEMES,COLLECTION_CERTIFICATES,collectionAwards,drawCollectionCertificate,PARK_STORY_CHAPTERS,parkStoryProgress,PARK_ART_DRAFT,PARK_MOUNTAIN_DRAFT,PARK_WATER_DRAFT,PARK_CANYON_DRAFT,PARK_STONE_DRAFT,PARK_DISTRICT_DRAFTS,PARK_ART_SLOTS,PARK_COMPACT_SLOTS,planParkArtBatch,parkPreviewAllowed,parkArtMatches,readInstalledParkArt,DISTRICT_ATMOSPHERES,DISTRICT_SOUND_SECONDS,districtSoundSamples,makeDistrictSound,nextHero,mount};
+ return {VERSION,HERO_KEYS,HERO_STORIES,HERO_PREVIEW_MS,heroSequence,previewNext,previewAllowed,ATTRACTIONS,CINEMA_ENTRY,FILM_GALLERY_ENTRY,HISTORY_GALLERY_ENTRY,ATLAS_ENTRY,GALLERY_ENTRY,GEOLOGY_ENTRY,DISCOVERY_ENTRY,COMPARE_KEYS,TOUR_ENTRY,PARK_ZONES,PARK_EXTRAS,parkCards,ROUTE_ENTRIES,STORY_ENTRIES,STUDY_KEY,GRADES,STUDY_UNITS,normalizeStudy,readStudy,studyUnits,studyAvailable,recommendStudy,studyLaunch,PREF,SEEN,shouldOpen,availability,safeScene,THEME_GATES,themeGate,gateRecommendation,ATTRACTION_FILTERS,attractionCatalog,attractionAvailable,scenicProgress,nextScenic,COLLECTION_FILTERS,scenicCollection,travelAlbum,albumDate,albumSummary,COLLECTION_AWARD_THEMES,COLLECTION_CERTIFICATES,collectionAwards,drawCollectionCertificate,PARK_STORY_CHAPTERS,parkStoryProgress,PARK_ART_DRAFT,PARK_MOUNTAIN_DRAFT,PARK_WATER_DRAFT,PARK_CANYON_DRAFT,PARK_STONE_DRAFT,PARK_DISTRICT_DRAFTS,PARK_ART_SLOTS,PARK_COMPACT_SLOTS,planParkArtBatch,parkPreviewAllowed,parkArtMatches,readInstalledParkArt,DISTRICT_ATMOSPHERES,DISTRICT_SOUND_SECONDS,districtSoundSamples,makeDistrictSound,nextHero,mount};
 })();if(typeof module==='object'&&module.exports)module.exports=m;else root.EarthEntrance=m;})(typeof window!=='undefined'?window:globalThis);

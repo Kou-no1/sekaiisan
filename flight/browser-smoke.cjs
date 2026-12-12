@@ -2417,3 +2417,25 @@ test("area gate previews one credited photograph, falls back without WebGL and r
  await hub.locator('[data-theme-id="nature"]').click();await gate.locator("[data-ee-gate-target]").click();await visible(p,em+"[open]");assert.equal(await gate.locator("img").count(),0);
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),"TEST_KEEP");assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("cinematic photographic prologue is opt-in, finite, manually selectable and stops when leaving or reducing motion",async()=>{const x=await newPage(320,760,{images:true,motion:true});try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");
+ const hero=p.locator(ee+" .ee-hero"),toggle=hero.locator('[data-ee="preview-toggle"]'),index=hero.locator("[data-ee-hero-index]");
+ if((await p.locator(ee+' [data-ee="images"]').getAttribute("aria-pressed"))==="false")await p.locator(ee+' [data-ee="images"]').click();
+ await visible(p,ee+" [data-ee-preview-controls]");assert.equal(await toggle.getAttribute("aria-pressed"),"false");assert.equal(await hero.locator('[data-ee="hero-scene"]').count(),4);assert.equal(await index.textContent(),"1 / 4");
+ await p.evaluate(()=>localStorage.setItem("sekaiisan-museum-v1","TEST_KEEP"));
+ await p.clock.install();
+ await p.clock.fastForward(9000);assert.equal(await index.textContent(),"1 / 4");
+ await hero.locator('[data-scene-index="2"]').click();assert.equal(await index.textContent(),"3 / 4");assert((await hero.locator("[data-ee-hero-location]").textContent()).includes("イグアス"));
+ await toggle.click();assert.equal(await toggle.getAttribute("aria-pressed"),"true");assert.equal(await index.textContent(),"1 / 4");
+ await p.clock.fastForward(8001);assert.equal(await index.textContent(),"2 / 4");
+ await toggle.click();assert.equal(await toggle.getAttribute("aria-pressed"),"false");await p.clock.fastForward(9000);assert.equal(await index.textContent(),"2 / 4");
+ await toggle.click();for(let i=0;i<4;i++)await p.clock.fastForward(8001);
+ assert.equal(await index.textContent(),"4 / 4");assert.equal(await toggle.getAttribute("aria-pressed"),"false");assert((await hero.locator("[data-ee-preview-note]").textContent()).includes("ここまで"));
+ await toggle.click();await p.locator(ee+' [data-ee="study-open"]').click();assert.equal(await hero.locator("[data-ee-photo] img").count(),0);await p.locator(ee+' [data-ee="study-back"]').click();assert.equal(await toggle.getAttribute("aria-pressed"),"false");
+ await toggle.click();await p.emulateMedia({reducedMotion:"reduce"});await wait(p,()=>document.querySelector('[data-ee="preview-toggle"]').disabled);assert.equal(await toggle.getAttribute("aria-pressed"),"false");
+ await hero.locator('[data-scene-index="3"]').click();assert.equal(await index.textContent(),"4 / 4");assert.equal(await hero.locator('[data-ee="hero-scene"][aria-pressed="true"]').count(),1);
+ await p.locator(ee+' [data-ee="images"]').click();assert.equal(await hero.locator("[data-ee-photo] img").count(),0);assert(!(await hero.locator("[data-ee-preview-controls]").isVisible()));
+ assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));await p.setViewportSize({width:1440,height:900});assert(await p.locator(ee+" .ee-scroll").evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),"TEST_KEEP");assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});

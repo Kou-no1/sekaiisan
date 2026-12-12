@@ -478,3 +478,24 @@
 .ee-gate-credit a{color:#f5dca5;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:700px){.ee-theme-gate{grid-template-columns:minmax(0,1fr)}.ee-gate-visual{min-height:0;aspect-ratio:16/9}.ee-gate-copy{padding:14px}.ee-gate-sign{inset:auto 12px 12px}}
 @media(prefers-reduced-motion:reduce){.ee-gate-photo img{transition:none!important;animation:none!important}}
+
+/* v1.35: optional photographic prologue; keep all primary learning controls static and usable. */
+.ee-hero-bottom{align-items:stretch;gap:18px;flex-wrap:wrap;border-top:1px solid #dce8f44d;padding-top:16px}
+.ee-hero-story{flex:1 1 280px;min-width:0;max-width:600px;text-shadow:0 1px 4px #0008}
+.ee-hero-story .ee-kicker{margin:0 0 4px;font-size:12px}
+.ee-hero-location{display:block;color:#fff;font-size:clamp(19px,3vw,28px);line-height:1.45;overflow-wrap:anywhere}
+.ee-hero-invitation{margin:5px 0;color:#f3f5f8;font-size:15px;line-height:1.6}
+.ee-hero-story .ee-hero-credit{max-width:100%;font-size:11px;line-height:1.5}
+.ee-hero-preview-controls{flex:1 1 340px;min-width:0;max-width:620px;align-self:flex-end;background:#0c2235de;border:1px solid #a8c4da63;border-radius:12px;padding:10px 12px}
+.ee-preview-label{font-size:14px;font-weight:700;color:#f0d7a4;margin:0 0 8px}
+.ee-hero-preview-controls .ee-hero-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#ef-entrance-dialog .ee-hero-preview-controls .ee-hero-nav button{min-height:48px}
+#ef-entrance-dialog .ee-hero-preview-controls .ee-hero-preview-toggle{font-size:14px;line-height:1.4;padding:9px 12px;flex:1 1 144px;min-width:0;white-space:normal}
+#ef-entrance-dialog .ee-hero-preview-toggle[aria-pressed=true]{background:#e7d3a5;color:#172f3e;border-color:#f5e2b6}
+.ee-hero-scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+#ef-entrance-dialog .ee-hero-scenes .ee-hero-scene{min-height:48px;min-width:0;font-size:13px;padding:7px 9px;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#ef-entrance-dialog .ee-hero-scene[aria-pressed=true]{border:2px solid #e7d3a5;background:#304c60;color:#fff}
+.ee-preview-note{font-size:12px;color:#dcebf5;line-height:1.5;margin:8px 0 0}
+.ee-preview-off{margin:0;flex:1 1 100%}
+@media(max-width:760px){.ee-hero-bottom{gap:10px;margin-top:14px;padding-top:12px}.ee-hero-story,.ee-hero-preview-controls{flex:1 1 100%;max-width:100%}.ee-hero-story .ee-hero-credit{font-size:11px}.ee-hero-preview-controls{padding:8px}.ee-hero-invitation{font-size:14px}.ee-hero-location{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.ee-hero-photo img{transition:none!important;animation:none!important}}
