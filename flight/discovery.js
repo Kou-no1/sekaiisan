@@ -155,11 +155,85 @@
     return lines.join("\n");
   }
 
-  const ACTIVITY_LABELS=Object.freeze({all:"すべて",museum:"写真・歴史資料",geology:"地形・実験",flight:"空の旅"});
+
+  // Portable lesson evidence: allowlisted identities only, never learner prose or URLs in a reference.
+  const LEARNING_CATALOG=Object.freeze({
+    civilization:[
+      ["c12","12世紀・祈りの建築",[["アンコール・ワット","カンボジア","https://whc.unesco.org/en/list/668"],["シャルトル大聖堂","フランス","https://whc.unesco.org/en/list/81"]],"遠く離れた地域で、祈りの建築にどんな共通点と違いがある？"],
+      ["c15","15世紀・都市と政治・暮らし",[["マチュ・ピチュ","ペルー","https://whc.unesco.org/en/list/274"],["紫禁城（北京の皇宮）","中国","https://whc.unesco.org/en/list/439"]],"建物の目的、土地の使い方、資料の年代の幅を比べよう。"],
+      ["c17","17世紀・城と記念建築",[["姫路城","日本","https://whc.unesco.org/en/list/661"],["タージ・マハル","インド","https://whc.unesco.org/en/list/252"]],"同じ世紀でも、建物の目的と工事の時期はどう違う？"]
+    ],
+    architecture:[
+      ["giza","ギザのピラミッド",[["ギザのピラミッド","エジプト","https://whc.unesco.org/en/list/86/"]],"段の幅を変えると輪郭はどう変わる？"],
+      ["himeji","姫路城",[["姫路城","日本","https://whc.unesco.org/en/list/661/"]],"木・壁・屋根の役割はどう違う？"],
+      ["machu","マチュ・ピチュ",[["マチュ・ピチュ","ペルー","https://whc.unesco.org/en/list/274/"]],"同じ雨でも出口の有無で残る水はどう変わる？"]
+    ],
+    culture:[
+      ["washoku","和食","日本","https://ich.unesco.org/en/RL/washoku-traditional-dietary-cultures-of-the-japanese-notably-for-the-new-year-00869"],
+      ["wood","木造建築を守り伝える技術","日本","https://ich.unesco.org/en/RL/traditional-skills-techniques-and-knowledge-for-the-conservation-and-transmission-of-wooden-architecture-in-japan-02293"],
+      ["krama","クロマー（伝統的な織物）","カンボジア","https://ich.unesco.org/en/RL/cultural-practices-and-expressions-linked-to-krama-a-traditional-woven-textile-in-cambodia-02115"],
+      ["sbek","スバエク・トム（影絵芝居）","カンボジア","https://ich.unesco.org/en/RL/sbek-thom-khmer-shadow-theatre-00108"],
+      ["ceviche","セビーチェの食文化","ペルー","https://ich.unesco.org/en/RL/ceviche-an-expression-of-traditional-peruvian-cuisine-01952"],
+      ["taquile","タキーレ島の織物技術","ペルー","https://ich.unesco.org/en/RL/taquile-and-its-textile-art-00166"]
+    ],
+    conservation:[
+      ["machu","マチュ・ピチュ",[["マチュ・ピチュ","ペルー","https://whc.unesco.org/en/list/274"],["世界遺産委員会の決議","ペルー","https://whc.unesco.org/en/decisions/9104"]],"観光・安全・地域の暮らしを考えて対策を選ぼう。"],
+      ["angkor","アンコール",[["アンコール","カンボジア","https://whc.unesco.org/en/list/668"],["世界遺産委員会の決議","カンボジア","https://whc.unesco.org/en/decisions/8787"]],"建物の保存と住民の参加を考えよう。"],
+      ["reef","グレート・バリア・リーフ",[["グレート・バリア・リーフ","オーストラリア","https://whc.unesco.org/en/list/154/"],["世界遺産委員会の決議","オーストラリア","https://whc.unesco.org/en/decisions/9108"]],"海の環境について短期・長期の取り組みを考えよう。"]
+    ]
+  });
+  const LEARNING_TITLES=Object.freeze({civilization:"同時代の世界文明比較",architecture:"建築のひみつ探検",culture:"世界の文化と暮らし探検",conservation:"世界遺産保護ミッション"});
+  const LEARNING_CAUTION=Object.freeze({
+    civilization:"年代の幅は工事が続いた期間を意味しない。比較した建築・年代は元の教材で確認する。",
+    architecture:"操作模型は簡略化された学習用の模型。実物の断面・寸法・強度・排水量を示さない。",
+    culture:"無形文化遺産は世界遺産と別の制度。個別の実践例は国全体を代表しない。",
+    conservation:"架空の予算・状況を使う学習。実際の費用・効果や政策の評価ではない。"
+  });
+  function learningContext(ref){
+    if(!plain(ref)||ref.kind!=="learning"||!Object.hasOwn(LEARNING_CATALOG,ref.activity)||!Array.isArray(ref.ids)||ref.ids.length!==(ref.activity==="culture"?2:1)||new Set(ref.ids).size!==ref.ids.length||Object.keys(ref).some(k=>!["kind","activity","ids"].includes(k)))return null;
+    const selected=ref.ids.map(id=>LEARNING_CATALOG[ref.activity].find(r=>r[0]===id));if(selected.some(r=>!r))return null;
+    const culture=ref.activity==="culture",first=selected[0];
+    const sources=culture?selected.map(r=>[r[1],r[2],r[3]]):first[2];
+    const places=ref.activity==="conservation"?sources.slice(0,1):sources;
+    const title=LEARNING_TITLES[ref.activity]+"｜"+selected.map(r=>r[1]).join(" × ");
+    return {ref:{kind:"learning",activity:ref.activity,ids:ref.ids.slice()},title,prompt:culture?"材料・道具・受け継ぐ人を比べて、共通点と違いを説明しよう。":first[3],
+      sites:places.map(([name,country])=>({name,country})),
+      facts:[{label:"記録の範囲",value:"教材の選択テーマと、自分が記入した文章。操作状態や回答の復元、観察完了の判定は行いません。"}],
+      materials:sources.map(([name,country,source])=>({label:name+"｜UNESCO公式資料",kind:"explanation",source})),
+      caution:LEARNING_CAUTION[ref.activity]+" 記入文は学習者自身の考察であり、訪問・観察スタンプを増やしません。"};
+  }
+  function learningHref(ref){
+    const c=learningContext(ref);return c?"flight/"+c.ref.activity+".html?lesson="+c.ref.ids.join(","):null;
+  }
+  function lessonIds(activity,value){
+    if(typeof value!=="string"||value.length>100)return null;
+    const c=learningContext({kind:"learning",activity,ids:value.split(",")});return c?c.ref.ids:null;
+  }
+  function learningBackup(ref,fields,now=new Date().toISOString()){
+    const c=learningContext(ref);if(!c)return failure("reference","対応していない探検テーマです。");
+    const checked=normalizeFields(fields);if(!checked.ok)return checked;
+    if(!Object.values(checked.fields).some(v=>v.trim()))return failure("empty","自分の気づきや考えを一つ書いてから持ち帰りましょう。");
+    const date=validDate(now);if(!date)return failure("date","端末の日付を確認してください。");
+    const snapshot={version:SCHEMA_VERSION,records:[{ref:c.ref,...checked.fields,createdAt:date,updatedAt:date}]};
+    const text=backupText(snapshot.records,learningContext);
+    return text?{ok:true,text}:failure("format","発見シートの形式を確認してください。");
+  }
+  // Direct user action only; no storage reads or writes, no transfer via query text.
+  function downloadLearning(ref,fields){
+    const result=learningBackup(ref,fields);if(!result.ok)return result;
+    let url=null,a=null;
+    try{
+      url=URL.createObjectURL(new Blob([result.text],{type:"application/json;charset=utf-8"}));
+      a=document.createElement("a");a.href=url;a.download="heritage-learning-"+ref.activity+"-"+ref.ids.join("-")+".json";document.body.append(a);a.click();a.remove();const u=url;setTimeout(()=>URL.revokeObjectURL(u),1000);
+      return {ok:true,message:"発見シートJSONの保存を開始しました。入口の発見シートで「バックアップを復元」を選んで追加してください。同じ資料の既存記録は上書きしません。"};
+    }catch(e){a?.remove();if(url)URL.revokeObjectURL(url);return failure("download","書き出せませんでした。入力は残っています。");}
+  }
+  const ACTIVITY_LABELS=Object.freeze({all:"すべて",museum:"写真・歴史資料",geology:"地形・実験",flight:"空の旅",learning:"文明・建築・文化・保護"});
   function activityGroup(kind){
     if(["atlas","exhibit","gallery"].includes(kind))return "museum";
     if(["geology","geology-stages","geology-cross","geology-model"].includes(kind))return "geology";
     if(kind==="flight")return "flight";
+    if(kind==="learning")return "learning";
     return "other";
   }
   function searchKey(text){
@@ -407,6 +481,6 @@
       destroy(){if(!close())return false;window.removeEventListener("beforeprint",beforePrint);window.removeEventListener("afterprint",afterPrint);dlg.remove();printRoot.remove();return true;}
     };
   }
-  const lib={VERSION,SCHEMA_VERSION,STORAGE_KEY,MAX_RECORDS,MAX_BACKUP_BYTES,FIELD_LIMITS,safeRef,resolve,normalizeFields,normalizeRecord,normalizeSnapshot,parseBackup,readStore,saveSheet,removeSheet,planImport,restoreSheets,backupText,textReport,activityGroup,searchKey,listSheets,mount};
+  const lib={VERSION,SCHEMA_VERSION,STORAGE_KEY,MAX_RECORDS,MAX_BACKUP_BYTES,FIELD_LIMITS,safeRef,resolve,normalizeFields,normalizeRecord,normalizeSnapshot,parseBackup,readStore,saveSheet,removeSheet,planImport,restoreSheets,backupText,textReport,learningContext,learningHref,lessonIds,learningBackup,downloadLearning,activityGroup,searchKey,listSheets,mount};
   if(typeof module==="object"&&module.exports)module.exports=lib;else root.EarthDiscovery=lib;
 })(typeof window!=="undefined"?window:globalThis);

@@ -175,3 +175,25 @@ test("saved-sheet review searches learner words and canonical place metadata wit
   assert.equal(JSON.stringify(records),before);
   assert.equal(d.activityGroup("gallery"),"museum");assert.equal(d.activityGroup("geology-cross"),"geology");assert.equal(d.activityGroup("unknown"),"other");
 });
+
+test("standalone lessons have allowlisted canonical references, official sources and portable sheets",()=>{
+ const civ=require("./civilization.js"),arch=require("./architecture.js"),cul=require("./culture.js"),co=require("./conservation.js");
+ const refs=[...civ.ERAS.map(e=>({kind:"learning",activity:"civilization",ids:[e.id]})),...arch.SITES.map(e=>({kind:"learning",activity:"architecture",ids:[e.id]})),...co.MISSIONS.map(e=>({kind:"learning",activity:"conservation",ids:[e.id]})),...cul.PRACTICES.flatMap(a=>cul.PRACTICES.filter(b=>a!==b).map(b=>({kind:"learning",activity:"culture",ids:[a.id,b.id]})))];
+ assert.equal(refs.length,39);
+ const now="2026-12-12T00:00:00.000Z",fields={observation:"共通点",reasoning:"根拠",question:"問い"};
+ for(const ref of refs){
+  const c=d.learningContext(ref);assert(c);assert.deepEqual(c.ref,ref);assert(c.materials.every(m=>m.source.startsWith("https://")));assert(d.learningHref(ref).startsWith("flight/"+ref.activity+".html?lesson="));assert.deepEqual(d.lessonIds(ref.activity,ref.ids.join(",")),ref.ids);
+  const result=d.learningBackup(ref,fields,now);assert(result.ok);const parsed=d.parseBackup(result.text,d.learningContext);assert(parsed.ok);assert.deepEqual(parsed.records[0].ref,ref);assert.equal(parsed.records[0].observation,"共通点");
+  assert(!d.learningHref(ref).includes("共通点"));
+ }
+ for(const ref of [{kind:"learning",activity:"culture",ids:["washoku","washoku"]},{kind:"learning",activity:"architecture",ids:["../x"]},{kind:"learning",activity:"constructor",ids:["x"]},{kind:"learning",activity:"civilization",ids:["c12"],url:"https://bad.example"}]){assert.equal(d.learningContext(ref),null);assert.equal(d.learningHref(ref),null);}
+ assert.equal(d.activityGroup("learning"),"learning");assert(!d.learningBackup(refs[0],{observation:"",reasoning:"",question:""}).ok);assert(!d.learningBackup(refs[0],{...fields,question:"あ".repeat(301)}).ok);
+});
+test("a portable lesson import preserves a legacy sheet and skips duplicate learning references",()=>{
+ const ref={kind:"learning",activity:"civilization",ids:["c12"]},fields={observation:"初回",reasoning:"",question:""},now="2026-12-12T00:00:00.000Z";
+ const resolver=x=>d.learningContext(x)||({ref:x,title:"既存の資料"});
+ const legacy={ref:{kind:"flight",keys:["fuji"],media:"map",phase:"view"},...fields,createdAt:now,updatedAt:now};
+ const incoming=d.parseBackup(d.learningBackup(ref,fields,now).text,d.learningContext).records;
+ const result=d.planImport([legacy],incoming,resolver);assert(result.ok);assert.deepEqual(result.records[0],legacy);assert.equal(result.additions.length,1);
+ const duplicate=d.planImport(result.records,[{...incoming[0],observation:"上書きしない"}],resolver);assert(duplicate.ok);assert.equal(duplicate.skipped,1);assert.equal(duplicate.records[1].observation,"初回");
+});

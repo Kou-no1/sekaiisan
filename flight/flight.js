@@ -721,7 +721,7 @@
     }
     function openExhibit(key=null,tab="now"){if(!museum)return;if(mode==="flying"&&!paused)pause();releasePilot();if(tab==="geology-theater")museum.openFormation(key);else museum.open(key,tab);}
     function openAtlas(keys){if(!museum)return false;if(mode==="flying"&&!paused)pause();releasePilot();museum.openAtlas(keys);return museum.active();}
-    function resolveDiscovery(ref){return ref?.kind==="flight"?flightDiscoveryContext(ref,sites,cinemaLib?.FILMS||{}):window.EarthMuseum?.discoveryContext(ref,sites,SCENES,cinemaLib?.FILMS||{},TIME)||null;}
+    function resolveDiscovery(ref){if(ref?.kind==="learning")return window.EarthDiscovery?.learningContext(ref)||null;return ref?.kind==="flight"?flightDiscoveryContext(ref,sites,cinemaLib?.FILMS||{}):window.EarthMuseum?.discoveryContext(ref,sites,SCENES,cinemaLib?.FILMS||{},TIME)||null;}
     function currentDiscoveryRef(){
       if(mode!=="flying"||phases[phaseIndex]?.id!=="view"||!stops[index])return null;
       return {kind:"flight",keys:[stops[index].key],media:root.dataset.scenery||"map",phase:"view"};
@@ -732,6 +732,7 @@
       const opened=discovery.open(ref);if(!opened)api.message("発見シートを開けませんでした。元の展示や記録はそのまま使えます。");return opened;
     }
     function returnToDiscoverySource(ref){
+      if(ref.kind==="learning"){const href=window.EarthDiscovery?.learningHref(ref);if(!href)return false;window.open(href,"_blank","noopener,noreferrer");return true;}
       if(ref.kind!=="flight")return museum?.openInquirySource(ref)||false;
       if(JSON.stringify(currentDiscoveryRef())===JSON.stringify(ref)){$('[data-ef="discovery-current"]').focus({preventScroll:true});return true;}
       if(ref.media==="map"){if(close()===false)return false;api.select(ref.keys[0]);return true;}
