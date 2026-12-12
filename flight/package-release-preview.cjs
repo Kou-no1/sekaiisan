@@ -7,7 +7,7 @@ const ROOT=path.resolve(__dirname,"..");
 const FILES=Object.freeze(["index.html","favicon.ico","favicon.svg","apple-touch-icon.png",...ASSETS,
  "flight/guide.html","flight/pack/preview.html","flight/pack/geology-observation.html","flight/pack/geology-process.html",
  "flight/pack/geology-experiment.html","flight/pack/himeji-evidence.html","flight/pack/stone-land.html","flight/pack/worksheet-catalog.json",
- "flight/civilization.html","flight/civilization.js","flight/architecture.html","flight/architecture.js","flight/architecture.css","flight/culture.html","flight/culture.css","flight/culture.js","flight/conservation.html","flight/conservation.js","flight/conservation.css","flight/local-preview.md","flight/muse-review.html","flight/muse-review.js","flight/muse-review.md","flight/muse-technical.cjs"]);
+ "flight/civilization.html","flight/civilization.js","flight/architecture.html","flight/architecture.js","flight/architecture.css","flight/culture.html","flight/culture.css","flight/culture.js","flight/conservation.html","flight/conservation.js","flight/conservation.css","flight/learning-ui.js","flight/learning-ui.css","flight/local-preview.md","flight/muse-review.html","flight/muse-review.js","flight/muse-review.md","flight/muse-technical.cjs"]);
 function checkEntries(entries){
  if(!Array.isArray(entries)||entries.length!==FILES.length)throw Error("Incomplete preview file list");
  const byName=new Map(entries.map(e=>[e.name,e]));

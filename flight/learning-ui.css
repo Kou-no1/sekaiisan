@@ -1,0 +1,14 @@
+/* Common navigation for the four standalone learning attractions. */
+.learning-quick-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:580px;margin:12px 0}
+.learning-quick-nav button,.learning-transfer-guide .learning-import-entry{box-sizing:border-box;font:inherit;font-size:15px;font-weight:700;min-height:48px;min-width:0;max-width:100%;padding:9px 12px;display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid #d2c28e;border-radius:9px;color:#173945;background:#f1e4bb;white-space:normal;overflow-wrap:anywhere;text-decoration:none;cursor:pointer}
+.learning-quick-nav button[hidden]{display:none!important}
+.learning-quick-nav button:focus-visible,.learning-transfer-guide summary:focus-visible,.learning-transfer-guide .learning-import-entry:focus-visible{outline:3px solid #ffda90;outline-offset:3px}
+.learning-transfer-guide{max-width:680px;margin:8px 0 12px;padding:8px 12px;background:#244b56;border:1px solid #b2c7ce;border-radius:10px;color:#fff;font-size:14px;line-height:1.65}
+.learning-transfer-guide summary{min-height:48px;display:list-item;padding:12px 0;font-size:15px;font-weight:700;cursor:pointer}
+.learning-transfer-guide ol{padding-left:1.5em;margin:4px 0 10px}
+.learning-transfer-guide li{margin:5px 0}
+.learning-transfer-guide p{margin:6px 0}
+.learning-transfer-guide .learning-import-entry{display:inline-flex;margin:4px 0}
+.learning-transfer-guide .learning-guide-note{font-size:13px;color:#e3edf0}
+@media(max-width:420px){.learning-quick-nav{gap:6px;margin:8px 0}.learning-quick-nav button{font-size:14px;padding:8px}.learning-transfer-guide{padding:6px 10px}}
+@media print{.learning-quick-nav,.learning-transfer-guide{display:none!important}}
