@@ -45,11 +45,35 @@ function checkMetadata(role,meta){
  const ok=role==="1080p"?width===1920&&height===1080:role==="720p"?width===1280&&height===720:(width===1920&&height===1080)||(width===1280&&height===720);
  return {ok,reason:"video-dimensions"};
 }
-function makeReport(plan,metadata,review){
- const rows=(plan?.accepted||[]).map(x=>({id:x.id,role:x.role,name:x.file.name,bytes:x.file.size,metadata:metadata.get(x.id+":"+x.role)||null}));
- return {version:1,status:"local-review-only",publicationReady:false,scope:"browser metadata and self-reported review only; no codec, rights, content or device certification",received:rows,rejected:plan?.rejected||[],review:SLOTS.map(s=>({id:s.id,checked:CHECKS.filter(([id])=>review.get(s.id)?.has(id)).map(([id])=>id)})).filter(s=>s.checked.length)};
+
+const TECH_REPORT_MAX=2*MB, BROWSER_HASH_MAX=80*MB;
+function readTechnicalReport(text){
+ if(typeof text!=="string"||text.length>TECH_REPORT_MAX)return null;
+ let data;try{data=JSON.parse(text);}catch{return null;}
+ if(!data||data.version!==1||data.status!=="local-technical-review-only"||data.publicationReady!==false||!Array.isArray(data.files)||data.files.length>500)return null;
+ const index=new Map();
+ for(const row of data.files){
+  if(!row||typeof row.name!=="string"||!Number.isSafeInteger(row.bytes))return null;
+  const c=classify({name:row.name,size:row.bytes,type:""});
+  if(!c.ok||c.id!==row.id||c.role!==row.role||!(row.sha256===null||typeof row.sha256==="string"&&/^[a-f0-9]{64}$/.test(row.sha256)))return null;
+  const k=c.id+":"+c.role;if(index.has(k))return null;
+  index.set(k,Object.freeze({id:c.id,role:c.role,name:row.name,bytes:row.bytes,sha256:row.sha256}));
+ }
+ return index;
 }
-const api={SLOTS,ROLES,CHECKS,localAllowed,classify,planFiles,checkMetadata,makeReport};
+function compareIdentity(entry,expected,digest){
+ if(!expected)return "not-in-report";
+ if(!expected.sha256)return "no-hash";
+ if(entry?.file?.name!==expected.name||entry?.file?.size!==expected.bytes)return "name-or-size-mismatch";
+ if(entry.role==="master"||entry.file.size>BROWSER_HASH_MAX)return "cli-only";
+ if(typeof digest!=="string"||! /^[a-f0-9]{64}$/.test(digest))return "unverified";
+ return digest===expected.sha256?"match":"hash-mismatch";
+}
+function makeReport(plan,metadata,review,identity=new Map()){
+ const rows=(plan?.accepted||[]).map(x=>({id:x.id,role:x.role,name:x.file.name,bytes:x.file.size,metadata:metadata.get(x.id+":"+x.role)||null}));
+ return {version:1,status:"local-review-only",publicationReady:false,scope:"browser metadata, local file identity and self-reported review only; no codec, rights, content or device certification",received:rows,rejected:plan?.rejected||[],review:SLOTS.map(s=>({id:s.id,checked:CHECKS.filter(([id])=>review.get(s.id)?.has(id)).map(([id])=>id)})).filter(s=>s.checked.length),technicalIdentity:rows.flatMap(r=>{const v=identity.get(r.id+":"+r.role);return v?[{id:r.id,role:r.role,state:v}]:[];})};
+}
+const api={SLOTS,ROLES,CHECKS,localAllowed,classify,planFiles,checkMetadata,readTechnicalReport,compareIdentity,makeReport};
 if(typeof module==="object"&&module.exports){module.exports=api;return;}
 if(!root.document)return;
 root.EarthMuseReview=api;
@@ -58,6 +82,7 @@ function start(){
  if(!localAllowed(root.location)){$("review-blocked").hidden=false;return;}
  $("review-app").hidden=false;
  let selected=SLOTS[0],filter="ALL",plan={accepted:[],rejected:[]},metadata=new Map(),review=new Map(),objectUrl=null,epoch=0,timeout=0;
+ let technicalIndex=null,identity=new Map(),identityEpoch=0,reportEpoch=0,hashBusy=false;
  const reason={unrecognized:"命名規則外",duplicate:"同じ枠の重複（両方保留）",size:"空または容量上限超過",type:"ファイル形式が不一致",metadata:"寸法を取得できない",duration:"24秒±0.5秒の範囲外","poster-dimensions":"ポスターの寸法・比率","video-dimensions":"動画の寸法",decode:"読み込み失敗・未対応形式"};
  function element(tag,content){const e=doc.createElement(tag);if(content!==undefined)e.textContent=content;return e;}
  function button(text,fn){const b=element("button",text);b.type="button";b.addEventListener("click",fn);return b;}
@@ -71,12 +96,49 @@ function start(){
  }
  $("review-count").textContent=SLOTS.filter(s=>plan.accepted.some(x=>x.id===s.id)).length+" / 36 枠に受領ファイルあり（選択中のファイルのみ）";
  }
+ const identityLabels={"not-in-report":"検査JSONに同じ枠がありません","no-hash":"検査JSONにハッシュがありません","name-or-size-mismatch":"名前・容量が不一致","cli-only":"原本・大容量はCLIで照合","unverified":"SHA-256未照合","match":"SHA-256一致（内容・権利の承認ではない）","hash-mismatch":"SHA-256不一致","error":"照合に失敗しました"};
+ function identityKey(entry){return entry.id+":"+entry.role;}
+ function currentIdentity(entry){const key=identityKey(entry);return identity.get(key)||compareIdentity(entry,technicalIndex?.get(key),null);}
+ async function verifyIdentity(entry){
+  if(hashBusy||!technicalIndex)return;
+  const key=identityKey(entry),expected=technicalIndex.get(key),initial=compareIdentity(entry,expected,null);
+  if(initial!=="unverified"){identity.set(key,initial);renderDetail();return;}
+  const token=identityEpoch;hashBusy=true;
+  $("review-technical-status").textContent="選んだファイルのSHA-256を端末内で計算中…";
+  let result;
+  try{
+   const bytes=await entry.file.arrayBuffer(),hash=await root.crypto.subtle.digest("SHA-256",bytes);
+   const digest=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+   result=compareIdentity(entry,expected,digest);
+  }catch{result="error";}
+  hashBusy=false;
+  if(token!==identityEpoch)return;
+  identity.set(key,result);$("review-technical-status").textContent=entry.file.name+"： "+identityLabels[result];
+  renderDetail();doc.querySelector('[data-identity-role="'+entry.role+'"]')?.focus({preventScroll:true});
+ }
+ async function loadTechnical(file){
+  const ticket=++reportEpoch;identityEpoch++;technicalIndex=null;identity=new Map();
+  if(!file){$("review-technical-status").textContent="検査JSON未選択。公開承認は行いません。";renderDetail();return;}
+  $("review-technical-status").textContent="検査JSONを確認中…";renderDetail();
+  let index=null;try{if(file.size<=TECH_REPORT_MAX)index=readTechnicalReport(await file.text());}catch{}
+  if(ticket!==reportEpoch)return;
+  technicalIndex=index;identityEpoch++;
+  $("review-technical-status").textContent=index?"検査JSON "+index.size+"件を読込。ファイルごとにSHA-256を照合してください（未承認）。":"検査JSONの形式・容量・枠を確認してください。読込できませんでした。";
+  renderDetail();
+ }
  function renderDetail(){
  $("review-detail-title").textContent=String(selected.number).padStart(2,"0")+" "+selected.name+"｜"+selected.label;
  $("review-id").textContent=selected.id+(selected.prior?" ／ 既存台帳 "+selected.prior:"");
  $("review-prompt").href=selected.prompt;
  const host=$("review-roles");host.replaceChildren();
- for(const r of ROLES){const entry=received(selected.id,r.id),row=element("div");row.className="role";const label=element("div");label.append(element("strong",r.label),element("small",entry?entry.file.name+"（"+(entry.file.size/MB).toFixed(2)+" MB）":selected.id+"-"+r.suffixes[0]));row.append(label);row.append(element("span",entry?"受領候補":"未受領"));if(entry&&["1080p","720p","poster","silent"].includes(r.id)){const b=button("プレビュー",()=>preview(entry));b.dataset.preview=r.id;row.append(b);}host.append(row);}
+ for(const r of ROLES){const entry=received(selected.id,r.id),row=element("div");row.className="role";const label=element("div");label.append(element("strong",r.label),element("small",entry?entry.file.name+"（"+(entry.file.size/MB).toFixed(2)+" MB）":selected.id+"-"+r.suffixes[0]));row.append(label);row.append(element("span",entry?"受領候補":"未受領"));if(entry&&["1080p","720p","poster","silent"].includes(r.id)){const b=button("プレビュー",()=>preview(entry));b.dataset.preview=r.id;row.append(b);}
+ if(entry&&technicalIndex){
+  const group=element("div");group.className="identity-row";
+  const result=element("span",identityLabels[currentIdentity(entry)]);result.dataset.identityStatus=r.id;group.append(result);
+  if(compareIdentity(entry,technicalIndex.get(identityKey(entry)),null)==="unverified"){const b=button("SHA-256を照合",()=>verifyIdentity(entry));b.dataset.identityRole=r.id;group.append(b);}
+  row.append(group);
+ }
+ host.append(row);}
  const c=$("review-checks");c.replaceChildren();for(const [id,label] of CHECKS){const row=element("label"),b=element("input");b.type="checkbox";b.checked=review.get(selected.id)?.has(id)||false;b.addEventListener("change",()=>{const set=review.get(selected.id)||new Set();if(b.checked)set.add(id);else set.delete(id);review.set(selected.id,set);});row.append(b,doc.createTextNode(" "+label));c.append(row);}
  }
  function preview(entry){
@@ -87,13 +149,15 @@ function start(){
  media.addEventListener("error",()=>finish({},{ok:false,reason:"decode"}));
  try{objectUrl=URL.createObjectURL(entry.file);host.append(media);timeout=root.setTimeout(()=>finish({},{ok:false,reason:"decode"}),10000);media.src=objectUrl;}catch(e){finish({},{ok:false,reason:"decode"});}
  }
- function load(files){stopPreview();metadata=new Map();review=new Map();plan=planFiles(Array.from(files))||{accepted:[],rejected:[{name:"選択全体",reason:"500ファイル以内で選び直してください"}]};
+ function load(files){stopPreview();identityEpoch++;identity=new Map();metadata=new Map();review=new Map();plan=planFiles(Array.from(files))||{accepted:[],rejected:[{name:"選択全体",reason:"500ファイル以内で選び直してください"}]};
  $("review-intake").textContent="受領候補 "+plan.accepted.length+"件／保留 "+plan.rejected.length+"件。選び直すと今回の確認状態を初期化します。";
  const rejected=$("review-rejected");rejected.replaceChildren();for(const r of plan.rejected)rejected.append(element("li",r.name+"： "+(reason[r.reason]||r.reason)));renderList();renderDetail();}
  $("review-files").addEventListener("change",e=>load(e.target.files));
+ $("review-technical").addEventListener("change",e=>loadTechnical(e.target.files[0]));
+ $("review-technical-clear").addEventListener("click",()=>{$("review-technical").value="";loadTechnical(null);});
  for(const b of doc.querySelectorAll("[data-filter]"))b.addEventListener("click",()=>{filter=b.dataset.filter;for(const x of doc.querySelectorAll("[data-filter]"))x.setAttribute("aria-pressed",String(x===b));renderList();});
  $("review-reset").addEventListener("click",()=>{$("review-files").value="";load([]);});
- $("review-export").addEventListener("click",()=>{const data=JSON.stringify(makeReport(plan,metadata,review),null,2)+"\n",url=URL.createObjectURL(new Blob([data],{type:"application/json"})),a=element("a");a.href=url;a.download="sekaiisan-muse-review.json";doc.body.append(a);a.click();a.remove();root.setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ $("review-export").addEventListener("click",()=>{const data=JSON.stringify(makeReport(plan,metadata,review,identity),null,2)+"\n",url=URL.createObjectURL(new Blob([data],{type:"application/json"})),a=element("a");a.href=url;a.download="sekaiisan-muse-review.json";doc.body.append(a);a.click();a.remove();root.setTimeout(()=>URL.revokeObjectURL(url),1000);});
  root.addEventListener("pagehide",stopPreview);
  doc.addEventListener("visibilitychange",()=>{if(doc.hidden)for(const v of $("review-media").querySelectorAll("video"))v.pause();});
  renderList();renderDetail();

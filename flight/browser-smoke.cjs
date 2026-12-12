@@ -2379,3 +2379,18 @@ test("theme routes respect map readiness and retain existing navigation and reco
  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
  await hub.locator('[data-theme-target="geology"]').click();await visible(p,em+"[open]");assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("local Muse reviewer verifies file SHA-256 against the technical report without changing storage",async()=>{const x=await newPage(320,760);try{
+ const p=x.page;await p.goto(origin+"/flight/muse-review.html");await visible(p,"#review-app");const before=await p.evaluate(()=>JSON.stringify(localStorage));
+ const bytes=Buffer.from("synthetic fixture"),name="SEK-FUJI-FLIGHT-1080p.mp4",hash=require("node:crypto").createHash("sha256").update(bytes).digest("hex");
+ const report={version:1,status:"local-technical-review-only",publicationReady:false,files:[{id:"SEK-FUJI-FLIGHT",role:"1080p",name,bytes:bytes.length,sha256:hash}]};
+ await p.locator("#review-files").setInputFiles([{name,mimeType:"video/mp4",buffer:bytes}]);
+ const input=p.locator("#review-technical"),setReport=async data=>input.setInputFiles({name:"sekaiisan-muse-technical.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))});
+ await setReport(report);await wait(p,()=>document.querySelector("#review-technical-status").textContent.includes("1件を読込"));
+ await p.locator('[data-identity-role="1080p"]').click();await wait(p,()=>document.querySelector('[data-identity-status="1080p"]')?.textContent.includes("SHA-256一致"));
+ const dl=p.waitForEvent("download");await p.locator("#review-export").click();const exported=JSON.parse(fs.readFileSync(await (await dl).path(),"utf8"));assert.equal(exported.publicationReady,false);assert.deepEqual(exported.technicalIdentity,[{id:"SEK-FUJI-FLIGHT",role:"1080p",state:"match"}]);
+ await setReport({...report,files:[{...report.files[0],sha256:"b".repeat(64)}]});await wait(p,()=>document.querySelector("#review-technical-status").textContent.includes("1件を読込"));
+ await p.locator('[data-identity-role="1080p"]').click();await wait(p,()=>document.querySelector('[data-identity-status="1080p"]')?.textContent.includes("SHA-256不一致"));
+ await setReport({...report,publicationReady:true});await wait(p,()=>document.querySelector("#review-technical-status").textContent.includes("読込できませんでした"));assert.equal(await p.locator("[data-identity-role]").count(),0);
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ }finally{await x.close();}});

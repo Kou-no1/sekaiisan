@@ -25,3 +25,14 @@ test("Muse review is loopback-only and not loaded by the public application",()=
  const html=fs.readFileSync(path.join(__dirname,"muse-review.html"),"utf8"),index=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
  assert(html.includes("connect-src 'none'"));assert(html.includes("id=\"review-app\" hidden"));assert(!index.includes("muse-review"));
 });
+
+test("browser imports only bounded technical identities and compares exact name, length and SHA-256",()=>{
+ const row={id:"SEK-FUJI-FLIGHT",role:"1080p",name:"SEK-FUJI-FLIGHT-1080p.mp4",bytes:1024,sha256:"a".repeat(64)};
+ const report={version:1,status:"local-technical-review-only",publicationReady:false,files:[row]},index=m.readTechnicalReport(JSON.stringify(report));
+ const entry={id:row.id,role:row.role,file:file(row.name,"video/mp4",row.bytes)},expected=index.get(row.id+":"+row.role);
+ assert.deepEqual(expected,row);assert.equal(m.compareIdentity(entry,expected,null),"unverified");assert.equal(m.compareIdentity(entry,expected,"a".repeat(64)),"match");assert.equal(m.compareIdentity(entry,expected,"b".repeat(64)),"hash-mismatch");assert.equal(m.compareIdentity(entry,{...expected,bytes:1023},"a".repeat(64)),"name-or-size-mismatch");
+ assert.equal(m.compareIdentity(entry,{...expected,sha256:null},null),"no-hash");assert.equal(m.compareIdentity(entry,null,null),"not-in-report");
+ const master={...row,role:"master",name:"SEK-FUJI-FLIGHT-master.mp4"};assert.equal(m.compareIdentity({role:"master",file:file(master.name,"video/mp4",master.bytes)},master,null),"cli-only");
+ for(const bad of [{...report,publicationReady:true},{...report,files:[row,row]},{...report,files:[{...row,sha256:"bad"}]},{...report,files:[{...row,name:"bad.mp4"}]}])assert.equal(m.readTechnicalReport(JSON.stringify(bad)),null);
+ const exported=m.makeReport(m.planFiles([entry.file]),new Map(),new Map(),new Map([[row.id+":"+row.role,"match"]]));assert.equal(exported.publicationReady,false);assert.deepEqual(exported.technicalIdentity,[{id:row.id,role:row.role,state:"match"}]);
+});
