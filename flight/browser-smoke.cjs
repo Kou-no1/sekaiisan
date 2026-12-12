@@ -2286,3 +2286,18 @@ test("discovery review searches and filters saved sheets without modifying their
  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-discovery-v1")),raw);
  assert(await p.locator(ed+' [data-ed-content]').evaluate(n=>n.scrollWidth<=n.clientWidth+1));assert.deepEqual(x.errors,[]);
  }finally{await x.close();}});
+
+test("civilization comparison opens from the entrance and works without map or external media",async()=>{const x=await newPage(320,760);try{
+ const p=x.page;await p.goto(origin);await visible(p,ee+"[open]");const link=p.locator(ee+" [data-ee-civilization]");assert.equal(await link.getAttribute("href"),"flight/civilization.html");assert.equal(await link.getAttribute("target"),"_blank");
+ await p.evaluate(()=>localStorage.setItem("sekaiisan-museum-v1","TEST_KEEP"));
+ await p.goto(origin+"/flight/civilization.html");await visible(p,"[data-cv-content] .cv-card");
+ assert.equal(await p.locator("[data-cv-era]").count(),3);assert.equal(await p.locator("[data-cv-site]").count(),2);
+ await p.locator('[data-cv-note="similar"]').fill("祈りの建築");
+ await p.locator('[data-cv-era="c15"]').click();assert.equal(await p.locator("[data-cv-site]").count(),2);assert((await p.locator('[data-cv-site="w-439"]').textContent()).includes("瀋陽"));
+ await p.locator('[data-cv-choice="1"]').click();assert((await p.locator("[data-cv-feedback]").textContent()).includes("正解"));
+ await p.locator('[data-cv-era="c17"]').click();assert.equal(await p.locator('[data-cv-globe="himeji"]').getAttribute("href"),"../index.html#himeji");
+ assert.equal(await p.locator('[data-cv-note="similar"]').inputValue(),"");await p.locator('[data-cv-era="c12"]').click();assert.equal(await p.locator('[data-cv-note="similar"]').inputValue(),"祈りの建築");
+ const dl=p.waitForEvent("download");await p.locator("[data-cv-export]").click();const file=await dl;assert(fs.readFileSync(await file.path(),"utf8").includes("祈りの建築"));
+ assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-museum-v1")),"TEST_KEEP");assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await p.setViewportSize({width:1440,height:900});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}});
