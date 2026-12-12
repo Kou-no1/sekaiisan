@@ -69,15 +69,34 @@
     view:{bpm:72,chords:[[48,55,60,64],[47,55,59,62],[45,52,57,60],[41,48,53,60]],motif:[[76,null,74,72],[71,null,74,79],[76,null,72,69],[72,null,69,65]],wind:.035,energy:.72},
     night:{bpm:68,chords:[[45,52,57,60],[41,48,53,57],[48,55,60,64],[43,50,55,62]],motif:[[76,null,72,null],[72,null,69,null],[79,null,76,null],[74,null,67,null]],wind:.02,energy:.58}
   });
-  function scorePlan(stage,bar){
-    const theme=SCORE[stage]||SCORE.cross,i=((Math.trunc(bar||0)%4)+4)%4,beat=60/theme.bpm,notes=[];
-    const add=(midi,offset,beats,velocity,kind)=>notes.push({midi,offset:offset*beat,duration:beats*beat,velocity:velocity*theme.energy,kind});
+  // Original synthetic sound textures; no field recordings or imitation of local music.
+  const SOUND_SCENES=Object.freeze({
+    mountain:Object.freeze({label:"山岳の風",cutoff:580,wind:.052,bell:1.05}),
+    water:Object.freeze({label:"水の広がり",cutoff:1550,wind:.075,bell:.85}),
+    canyon:Object.freeze({label:"峡谷の風",cutoff:320,wind:.065,bell:.7}),
+    stone:Object.freeze({label:"静かな空間",cutoff:760,wind:.018,bell:.9}),
+    default:Object.freeze({label:"空の旅",cutoff:450,wind:.035,bell:1})
+  });
+  function soundScene(site,night=false){
+    const theme=attractionFor(site,night)?.theme;
+    return theme&&Object.hasOwn(SOUND_SCENES,theme)?theme:"default";
+  }
+  function soundTexture(phase,scene="default"){
+    const texture=SOUND_SCENES[Object.hasOwn(SOUND_SCENES,scene)?scene:"default"];
+    const score=SCORE[Object.hasOwn(SCORE,phase)?phase:"cross"];
+    if(phase==="view")return {label:texture.label,cutoff:texture.cutoff,wind:texture.wind,bell:texture.bell};
+    if(phase==="approach")return {label:texture.label,cutoff:(texture.cutoff+450)/2,wind:(texture.wind+score.wind)/2,bell:(texture.bell+1)/2};
+    return {label:phase==="night"?"夜の旅":"空の旅",cutoff:450,wind:score.wind,bell:1};
+  }
+  function scorePlan(stage,bar,scene="default"){
+    const theme=Object.hasOwn(SCORE,stage)?SCORE[stage]:SCORE.cross,i=((Math.trunc(bar||0)%4)+4)%4,beat=60/theme.bpm,notes=[],texture=soundTexture(stage,scene);
+    const add=(midi,offset,beats,velocity,kind)=>notes.push({midi,offset:offset*beat,duration:beats*beat,velocity:velocity*theme.energy*(kind==="bell"?texture.bell:1),kind});
     theme.chords[i].forEach((midi,j)=>add(midi,0,4.1,j===0?.19:.11,"pad"));
     theme.motif[i].forEach((midi,j)=>{if(midi!==null)add(midi,j,stage==="approach"?1.3:1.8,.15,"bell");});
     if(stage==="cross"||stage==="approach"){
       for(let j=0;j<8;j++)add(theme.chords[i][j%4]+12,j*.5,.62,j%2===0?.075:.045,"pluck");
     }
-    return {seconds:4*beat,wind:theme.wind,notes};
+    return {seconds:4*beat,wind:texture.wind,notes};
   }
   const TIME=Object.freeze({
   "w-86": {
@@ -586,7 +605,7 @@
     }catch(e){return {visits:{},completed:{}};}
   }
   function makeSound(env=typeof window!=="undefined"?window:null){
-    let ctx=null,master=null,windGain=null,noise=null,timer=0,active=false,stage="cross",bar=0,next=0,ducked=false;
+    let ctx=null,master=null,windGain=null,noise=null,noiseFilter=null,timer=0,active=false,stage="cross",scene="default",bar=0,next=0,ducked=false;
     const voices=new Set();
     const clock=()=>ctx?.currentTime||0;
     function level(){if(master&&ctx)master.gain.setTargetAtTime(active?(ducked?.095:.27):0,clock(),.14);}
@@ -601,7 +620,7 @@
           const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),a=b.getChannelData(0);let prev=0;
           for(let i=0;i<a.length;i++){prev=(prev+(Math.random()-.5)*.06)*.985;a[i]=prev;}
           noise=ctx.createBufferSource();noise.buffer=b;noise.loop=true;
-          const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=450;noise.connect(f).connect(windGain);noise.start();
+          noiseFilter=ctx.createBiquadFilter();noiseFilter.type="lowpass";noiseFilter.frequency.value=450;noise.connect(noiseFilter).connect(windGain);noise.start();
         }
         if(ctx.state==="suspended")ctx.resume().catch(()=>{});
         return true;
@@ -622,15 +641,18 @@
       if(!active||!ctx||ctx.state!=="running")return;
       const now=clock();if(next<now-.1)next=now+.05;
       if(next<=now+.25){
-        const plan=scorePlan(stage,bar++);
+        const plan=scorePlan(stage,bar++,scene);
         windGain.gain.setTargetAtTime(plan.wind,next,.35);
         for(const n of plan.notes)play(n,next);
         next+=plan.seconds;
       }
     }
-    function start(phase="cross"){
+    function start(phase="cross",theme="default"){
       if(!arm())return false;
-      stage=Object.hasOwn(SCORE,phase)?phase:"cross";
+      stage=Object.hasOwn(SCORE,phase)?phase:"cross";scene=Object.hasOwn(SOUND_SCENES,theme)?theme:"default";
+      const texture=soundTexture(stage,scene);
+      noiseFilter.frequency.setTargetAtTime(texture.cutoff,clock(),.4);
+      windGain.gain.setTargetAtTime(texture.wind,clock(),.4);
       if(!active){active=true;bar=0;next=clock()+.07;level();tick();timer=env.setInterval(tick,90);}
       else level();
       return true;
@@ -643,7 +665,7 @@
       }
     }
     function close(){
-      quiet();if(ctx){const old=ctx;ctx=null;master=null;windGain=null;noise=null;voices.clear();ducked=false;old.close().catch(()=>{});}
+      quiet();if(ctx){const old=ctx;ctx=null;master=null;windGain=null;noise=null;noiseFilter=null;voices.clear();ducked=false;old.close().catch(()=>{});}
     }
     return {arm,start,duck,quiet,close};
   }
@@ -702,6 +724,8 @@
     const images=new Map(),localArt=new Map(),artErrors=new Map();
     function discardLocalArt(){for(const url of localArt.values())URL.revokeObjectURL(url);localArt.clear();artErrors.clear();}
     function musicStage(){const phase=phases[phaseIndex]?.id;return route?.night?"night":phase==="depart"?"cross":phase||"view";}
+    function musicScene(){return soundScene(stops[index],!!route?.night);}
+    function startFlightSound(){return sound.start(musicStage(),musicScene());}
     function previewLocalArt(key,file){
       if(!validLocalArt(file)){artErrors.set(key,"PNG・JPEG・WebPの12MB以下の画像を選んでね。");renderTime();return;}
       const url=URL.createObjectURL(file),image=new Image();
@@ -794,10 +818,10 @@
     const root=document.createElement("div");root.id="ef-root";root.hidden=true;
     root.innerHTML=`<div class="ef-scene" data-ef-scene hidden></div><div class="ef-film" data-ef-film-layer hidden></div><div class="ef-cloud" aria-hidden="true"></div><div class="ef-theater-sweep" aria-hidden="true" hidden></div><div class="ef-flight-atmosphere" data-ef-flight-atmosphere aria-hidden="true" hidden></div><div class="ef-vignette" aria-hidden="true"></div>
     <header class="ef-head"><div class="ef-brand"><span class="ef-kicker">MANABITANE · EARTH FLIGHT</span><span class="ef-brand-name">地球の翼</span></div><div class="ef-top-actions"><button type="button" data-ef="park" aria-label="テーマパークの入口へ戻る">入口へ</button><button type="button" data-ef="full">全画面</button><button type="button" data-ef="exit" aria-label="フライトを閉じて地球儀へ戻る">とじる ×</button></div></header>
-    <section class="ef-sheet" data-ef-view="lobby"><div class="ef-hero"><div class="ef-kicker">THE WORLD IS YOUR CLASSROOM</div><h2 id="ef-title">地球を、飛ぼう。</h2><p>空から見る世界遺産。きみだけの旅に出発しよう。</p></div><div class="ef-options"><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="sound" aria-pressed="false">音楽：OFF</button><button type="button" data-ef="film" aria-pressed="true">映像：標準</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF（試験）</button><button type="button" data-ef="photos" aria-pressed="true">絶景写真：ON</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button><button type="button" data-ef="passport">地球のパスポート <span data-ef-count></span></button></div><button type="button" class="ef-museum-banner" data-ef="museum"><span><small>EARTH MUSEUM · 新しい展示室</small><strong>世界遺産ミュージアム</strong><span>写真と歴史資料をじっくり観察</span></span><span aria-hidden="true">↗</span></button><button type="button" class="ef-expedition-banner" data-ef="expedition"><span><small>EARTH EXPEDITION</small><strong>地球探検ミッション</strong><span data-ef-expedition-rank>きみだけの探検家ランク</span></span><span aria-hidden="true">↗</span></button><button type="button" data-ef="film-tour" class="ef-film-banner"><span class="ef-kicker">EARTH CINEMA · REAL FOOTAGE</span><strong>実写シネマの旅</strong><span>富士山・イグアスの滝・ヨセミテ・グランドキャニオン</span><span data-ef-film-note>動画のある地点は、実際に撮影された映像で観賞します。</span></button><section class="ef-story-select" aria-labelledby="ef-story-title"><div class="ef-kicker">STORY ADVENTURE</div><h3 id="ef-story-title">物語の旅に出よう</h3><p>3つの景色をめぐり、ひとつの問いの答えを探そう。</p><div class="ef-story-grid" data-ef-story-routes></div></section><section class="ef-pack-entry" aria-label="先生・保護者向け教材"><strong>先生・保護者の方へ</strong><span>観察・比較・旅程づくりを紙でも楽しめます。</span><a href="flight/pack/preview.html" target="_blank" rel="noopener noreferrer">A4探検ワークを試す（未販売の試作） ↗</a></section><div class="ef-routes" data-ef-routes></div><p class="ef-note">地球儀から実写動画・風景写真へ。動画は標準480pまたは高画質。実写シネマは長めの観賞時間を確保します（長い素材は一部再生）。対応端末で再生し、通信状況により写真や地図に戻ります。映像は撮影時の風景で、現在のライブ映像ではありません。</p><button type="button" data-ef="sources">写真・動画の出典</button></section>
+    <section class="ef-sheet" data-ef-view="lobby"><div class="ef-hero"><div class="ef-kicker">THE WORLD IS YOUR CLASSROOM</div><h2 id="ef-title">地球を、飛ぼう。</h2><p>空から見る世界遺産。きみだけの旅に出発しよう。</p></div><div class="ef-options"><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="sound" aria-pressed="false">音楽・環境音：OFF</button><button type="button" data-ef="film" aria-pressed="true">映像：標準</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF（試験）</button><button type="button" data-ef="photos" aria-pressed="true">絶景写真：ON</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button><button type="button" data-ef="passport">地球のパスポート <span data-ef-count></span></button></div><button type="button" class="ef-museum-banner" data-ef="museum"><span><small>EARTH MUSEUM · 新しい展示室</small><strong>世界遺産ミュージアム</strong><span>写真と歴史資料をじっくり観察</span></span><span aria-hidden="true">↗</span></button><button type="button" class="ef-expedition-banner" data-ef="expedition"><span><small>EARTH EXPEDITION</small><strong>地球探検ミッション</strong><span data-ef-expedition-rank>きみだけの探検家ランク</span></span><span aria-hidden="true">↗</span></button><button type="button" data-ef="film-tour" class="ef-film-banner"><span class="ef-kicker">EARTH CINEMA · REAL FOOTAGE</span><strong>実写シネマの旅</strong><span>富士山・イグアスの滝・ヨセミテ・グランドキャニオン</span><span data-ef-film-note>動画のある地点は、実際に撮影された映像で観賞します。</span></button><section class="ef-story-select" aria-labelledby="ef-story-title"><div class="ef-kicker">STORY ADVENTURE</div><h3 id="ef-story-title">物語の旅に出よう</h3><p>3つの景色をめぐり、ひとつの問いの答えを探そう。</p><div class="ef-story-grid" data-ef-story-routes></div></section><section class="ef-pack-entry" aria-label="先生・保護者向け教材"><strong>先生・保護者の方へ</strong><span>観察・比較・旅程づくりを紙でも楽しめます。</span><a href="flight/pack/preview.html" target="_blank" rel="noopener noreferrer">A4探検ワークを試す（未販売の試作） ↗</a></section><div class="ef-routes" data-ef-routes></div><p class="ef-note">地球儀から実写動画・風景写真へ。動画は標準480pまたは高画質。実写シネマは長めの観賞時間を確保します（長い素材は一部再生）。対応端末で再生し、通信状況により写真や地図に戻ります。映像は撮影時の風景で、現在のライブ映像ではありません。</p><button type="button" data-ef="sources">写真・動画の出典</button></section>
     <section class="ef-sheet" data-ef-view="sources" hidden><button type="button" data-ef="lobby">← コースへ</button><h2>写真・動画の出典</h2><p class="ef-note">Wikimedia Commonsの実写素材の原本と個別ライセンスを掲載します。写真は表示範囲・拡大を演出、動画は無音・冒頭から一部再生します。タイムラプスは時間を短くした撮影映像です。</p><div data-ef-source-list></div></section><section class="ef-sheet" data-ef-view="free" hidden><button type="button" data-ef="lobby">← コースへ</button><h2>どこへ飛ぶ？</h2><div class="ef-free-style" role="group" aria-label="飛び方を選ぶ"><button type="button" data-ef="free-style" data-ef-key="auto" aria-pressed="true"><strong>おまかせ飛行</strong><span>空の旅をゆっくり楽しむ</span></button><button type="button" data-ef="free-style" data-ef-key="pilot" aria-pressed="false"><strong>自分で操縦</strong><span>目的地を見つけよう</span></button><button type="button" data-ef="free-style" data-ef-key="tour" aria-pressed="false"><strong>自分の旅をつくる</strong><span>2〜8か所を選んで飛ぼう</span></button></div><section class="ef-tour-builder" data-ef-tour-builder hidden aria-labelledby="ef-tour-title"><h3 id="ef-tour-title">きみだけの旅程</h3><p class="ef-tour-help">下の遺産を押して追加。上下ボタンで順番を変えられるよ。</p><p data-ef-tour-count role="status" tabindex="-1"></p><ol class="ef-tour-list" data-ef-tour-list></ol><p data-ef-tour-distance></p><div class="ef-tour-actions"><button type="button" data-ef="tour-start" disabled>この旅に出発 →</button><button type="button" data-ef="tour-export" disabled>旅程を書き出す</button><button type="button" data-ef="tour-clear" disabled>選択をすべて外す</button></div><p class="ef-note" data-ef-tour-status></p></section><label class="ef-search">世界遺産・国の名前<input type="search" data-ef-search placeholder="例：富士山、ペルー" autocomplete="off"></label><p class="ef-note" data-ef-resultcount></p><div class="ef-free-list" data-ef-results></div><button type="button" data-ef="more">もっと見る</button></section>
     <section class="ef-sheet" data-ef-view="passport" hidden><button type="button" data-ef="lobby">← コースへ</button><div class="ef-kicker">MY EARTH PASSPORT</div><h2>地球のパスポート</h2><div data-ef-passport></div></section>
-    <section class="ef-flight" data-ef-view="flying" hidden><div class="ef-hud"><div class="ef-kicker" data-ef-course></div><div class="ef-progress-row"><progress data-ef-progress max="1" value="0" aria-label="フライトの進み具合"></progress><span data-ef-step></span></div><div class="ef-journey-leg"><span data-ef-leg-current></span><span data-ef-leg-next></span></div><div class="ef-theater-progress" data-ef-theater-progress hidden><strong data-ef-theater-label></strong><ol class="ef-theater-steps" aria-label="この地点のフライトの流れ"><li data-phase="depart">離陸</li><li data-phase="cross">移動</li><li data-phase="approach">接近</li><li data-phase="view">観賞</li></ol><span data-ef-theater-note>地図による演出</span></div></div><div class="ef-caption" aria-live="polite"><div class="ef-location" data-ef-country></div><h2 data-ef-name></h2><p class="ef-attraction-label" data-ef-attraction hidden></p><p data-ef-status></p><p data-ef-observation class="ef-observation" hidden></p><p data-ef-story class="ef-story-prompt" hidden></p><div data-ef-voice-note class="ef-medium"></div><div data-ef-medium class="ef-medium"></div><div data-ef-photo-credit class="ef-photo-credit" hidden></div><div data-ef-film-credit class="ef-photo-credit ef-film-credit" hidden></div><a data-ef-terrain-credit hidden class="ef-terrain-credit" href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener noreferrer">立体地形：© Mapterhorn・各標高データ提供元</a></div><div class="ef-controls"><div class="ef-primary-controls" role="group" aria-label="フライトの主な操作"><button type="button" data-ef="pause">一時停止</button><button type="button" data-ef="arrive-view" hidden disabled title="現在の目的地の景色へ進みます。観賞完了にはなりません">絶景へ進む</button><button type="button" data-ef="replay-view" disabled title="目的地に到着すると、景色をもう一度見られます">もう一度見る</button><button type="button" data-ef="next">次へ</button><button type="button" data-ef="wide" aria-pressed="false">景色を広く</button><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="flight-settings" aria-expanded="false" aria-controls="ef-flight-settings">設定・展示</button></div><div id="ef-flight-settings" data-ef-flight-settings class="ef-flight-settings" role="group" aria-label="フライトの設定と展示" hidden><strong>設定・展示</strong><div class="ef-flight-settings-grid"><button type="button" data-ef="lobby">コース</button><button type="button" data-ef="museum-current">展示を見る</button><button type="button" data-ef="sound" aria-pressed="false">音楽：OFF</button><button type="button" data-ef="film" aria-pressed="true">映像：標準</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button></div></div></div></section>
+    <section class="ef-flight" data-ef-view="flying" hidden><div class="ef-hud"><div class="ef-kicker" data-ef-course></div><div class="ef-progress-row"><progress data-ef-progress max="1" value="0" aria-label="フライトの進み具合"></progress><span data-ef-step></span></div><div class="ef-journey-leg"><span data-ef-leg-current></span><span data-ef-leg-next></span></div><div class="ef-theater-progress" data-ef-theater-progress hidden><strong data-ef-theater-label></strong><ol class="ef-theater-steps" aria-label="この地点のフライトの流れ"><li data-phase="depart">離陸</li><li data-phase="cross">移動</li><li data-phase="approach">接近</li><li data-phase="view">観賞</li></ol><span data-ef-theater-note>地図による演出</span></div></div><div class="ef-caption" aria-live="polite"><div class="ef-location" data-ef-country></div><h2 data-ef-name></h2><p class="ef-attraction-label" data-ef-attraction hidden></p><p data-ef-status></p><p data-ef-observation class="ef-observation" hidden></p><p data-ef-story class="ef-story-prompt" hidden></p><div data-ef-voice-note class="ef-medium"></div><div data-ef-medium class="ef-medium"></div><div data-ef-photo-credit class="ef-photo-credit" hidden></div><div data-ef-film-credit class="ef-photo-credit ef-film-credit" hidden></div><a data-ef-terrain-credit hidden class="ef-terrain-credit" href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener noreferrer">立体地形：© Mapterhorn・各標高データ提供元</a></div><div class="ef-controls"><div class="ef-primary-controls" role="group" aria-label="フライトの主な操作"><button type="button" data-ef="pause">一時停止</button><button type="button" data-ef="arrive-view" hidden disabled title="現在の目的地の景色へ進みます。観賞完了にはなりません">絶景へ進む</button><button type="button" data-ef="replay-view" disabled title="目的地に到着すると、景色をもう一度見られます">もう一度見る</button><button type="button" data-ef="next">次へ</button><button type="button" data-ef="wide" aria-pressed="false">景色を広く</button><button type="button" data-ef="gentle" aria-pressed="false">動きをおさえる</button><button type="button" data-ef="flight-settings" aria-expanded="false" aria-controls="ef-flight-settings">設定・展示</button></div><div id="ef-flight-settings" data-ef-flight-settings class="ef-flight-settings" role="group" aria-label="フライトの設定と展示" hidden><strong>設定・展示</strong><p class="ef-note">音楽・環境音はオリジナルの合成音です（現地録音ではありません）。</p><div class="ef-flight-settings-grid"><button type="button" data-ef="lobby">コース</button><button type="button" data-ef="museum-current">展示を見る</button><button type="button" data-ef="sound" aria-pressed="false">音楽・環境音：OFF</button><button type="button" data-ef="film" aria-pressed="true">映像：標準</button><button type="button" data-ef="terrain" aria-pressed="false">3D地形：OFF</button><button type="button" data-ef="narration" aria-pressed="false">音声ガイド：OFF</button></div></div></div></section>
     <section class="ef-pilot" data-ef-view="pilot" hidden>
       <div class="ef-pilot-target"><div class="ef-kicker">MANUAL FLIGHT · 地球のパイロット</div><h2 data-pilot-name></h2><p data-pilot-country></p><div class="ef-pilot-readout"><div class="ef-pilot-compass" aria-hidden="true"><span>進</span><i data-pilot-arrow>↑</i></div><div><strong data-pilot-distance></strong><span data-pilot-direction></span></div></div><p class="ef-pilot-goal" data-pilot-status role="status"></p></div>
       <div class="ef-pilot-pin" data-pilot-pin hidden aria-hidden="true"><span>目的地</span><i></i></div>
@@ -829,7 +853,7 @@
     });
     function syncOptions(){
       $$('[data-ef="gentle"]').forEach(b=>{b.setAttribute("aria-pressed",String(gentle));b.textContent=gentle?"動き：ひかえめ":"動きをおさえる";});
-      $$('[data-ef="sound"]').forEach(b=>{b.setAttribute("aria-pressed",String(soundOn));b.textContent=soundOn?"音楽：ON":"音楽：OFF";});
+      $$('[data-ef="sound"]').forEach(b=>{b.setAttribute("aria-pressed",String(soundOn));b.textContent=soundOn?"音楽・環境音：ON":"音楽・環境音：OFF";b.title="オリジナル音楽と合成した環境音です。現地録音ではありません。";});
       $$('[data-ef="film"]').forEach(b=>{b.hidden=!cinema;b.disabled=gentle||!photoOn;b.setAttribute("aria-pressed",String(!gentle&&photoOn&&filmQuality!=="off"));b.textContent=gentle?"映像：動きひかえめ":!photoOn?"映像：画像OFF":cinemaLib?.modeLabel(filmQuality)||"映像：OFF";b.title="押すと標準・高画質・OFFを切り替えます";});
       const tour=$('[data-ef="film-tour"]');tour.hidden=!cinema;tour.disabled=gentle||!photoOn;
       $("[data-ef-film-note]").textContent=gentle?"動きをおさえる設定を解除すると映像を楽しめます。":!photoOn?"絶景写真をONにすると映像を楽しめます。":"実写4地点 · 標準480p／高画質 · 端末に応じて写真に切り替え";
@@ -1187,7 +1211,7 @@
       }else{clearScene();if(ph.id==="approach"&&clip)cinema?.prepare(clip,filmQuality);else if(ph.id==="cross"||ph.id==="depart")cinema?.reset();}
       root.classList.remove("ef-scene-paused");
       root.classList.toggle("ef-crossing",ph.id==="cross"&&!gentle&&!route.night);
-      if(soundOn&&!sound.start(musicStage())){soundOn=false;syncOptions();}
+      if(soundOn&&!startFlightSound()){soundOn=false;syncOptions();}
       const id=++token;startedAt=performance.now();const ms=Math.max(0,remaining);
       try{if(gentle){map.jumpTo(ph.camera);}else{map[ph.method]({...ph.camera,duration:ms,essential:false});}}catch(e){try{map.jumpTo({...ph.camera,pitch:0,bearing:0});}catch(e2){api.message("地球儀の表示を続けられませんでした");close();return;}}
       timer=setTimeout(()=>{if(id!==token||paused||mode!=="flying")return;map.stop();root.classList.remove("ef-crossing");
@@ -1327,7 +1351,7 @@
        case "arrive-view":arriveView();break;
        case "replay-view":replayView();break;
       case "terrain":if(!terrainFailed&&!gentle){terrainOn=!terrainOn;syncOptions();if(mode==="flying")applyRelief();}break;
-      case "sound":soundOn=!soundOn;if(!soundOn)sound.quiet();else if(!sound.arm())soundOn=false;else if(mode==="flying"&&!paused&&!sound.start(musicStage()))soundOn=false;syncOptions();break;
+      case "sound":soundOn=!soundOn;if(!soundOn)sound.quiet();else if(!sound.arm())soundOn=false;else if(mode==="flying"&&!paused&&!startFlightSound())soundOn=false;syncOptions();break;
       case "gentle":gentle=!gentle;if(gentle){cinema?.reset();setRelief(false);}syncOptions();if(mode==="flying"){const wasPaused=paused,oldPhase=phases[phaseIndex]?.id;stopPhase();const s=stops[index];phases=currentPlan(s);phaseIndex=phaseForMode(phases,oldPhase);remaining=phases[phaseIndex].ms;drawTheater(phases[phaseIndex].id);syncViewActions();if(!wasPaused)runPhase();}else if(mode==="lobby")renderRoutes();else if(mode==="pilot"){releasePilot();updatePilot();}break;
       }
     });
@@ -1436,7 +1460,7 @@
     syncOptions();
     return {active:()=>mode!=="closed"||!!museum?.active()||!!expedition?.active()||!!entrance?.active(),mapActive:()=>mode!=="closed",close};
   }
-  return {VERSION,ROUTES,STORY_ROUTES,storyFor,storyChapter,storyReport,SCENES,COVERS,TIME,RECONSTRUCTIONS,reconstructionFor,validLocalArt,SCORE,scorePlan,makeSound,pilotDestination,pilotDistance,pilotBearing,pilotInitial,pilotStep,pilotRadius,pilotArrived,pilotDirection,compassName,readPilotStamps,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,cameraProfile,ATTRACTIONS,attractionFor,theaterPlan,phaseForMode,theaterCue,parkNextChoices,flightLeg,legDistanceLabel,cinemaBudget,TOUR_KEY,TOUR_MAX,normalizeTour,readTour,changeTour,tourDistance,readPassport,mount,validSite};
+  return {VERSION,ROUTES,STORY_ROUTES,storyFor,storyChapter,storyReport,SCENES,COVERS,TIME,RECONSTRUCTIONS,reconstructionFor,validLocalArt,SCORE,SOUND_SCENES,soundScene,soundTexture,scorePlan,makeSound,pilotDestination,pilotDistance,pilotBearing,pilotInitial,pilotStep,pilotRadius,pilotArrived,pilotDirection,compassName,readPilotStamps,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,cameraProfile,ATTRACTIONS,attractionFor,theaterPlan,phaseForMode,theaterCue,parkNextChoices,flightLeg,legDistanceLabel,cinemaBudget,TOUR_KEY,TOUR_MAX,normalizeTour,readTour,changeTour,tourDistance,readPassport,mount,validSite};
 })();
   if(typeof module==='object'&&module.exports)module.exports=lib;
   else root.EarthFlight=lib;
