@@ -2544,7 +2544,18 @@ test("shared learning navigation jumps to current writing sections and explains 
     await guide.locator("summary").click();assert(await guide.evaluate(e=>e.open));
     const link=guide.locator("[data-learning-import-entry]");assert.equal(await link.getAttribute("target"),"_blank");assert.equal(await link.getAttribute("href"),"../index.html");assert((await link.boundingBox()).height>=48);
     assert((await guide.textContent()).includes("上書きしません"));assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
-    await p.emulateMedia({media:"print"});assert(!(await nav.isVisible()));assert(!(await guide.isVisible()));await p.emulateMedia({media:"screen"});
+    const panel=p.locator("[data-learning-actions]"),copy=panel.locator("[data-learning-copy]"),fallback=panel.locator("[data-learning-copy-text]"),status=panel.locator("[data-learning-copy-status]");
+    assert(await panel.isVisible());assert((await copy.boundingBox()).height>=48);
+    await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.__testCopied=text;}}}));
+    await copy.click();assert((await status.textContent()).includes("まだありません"));assert(!(await fallback.isVisible()));
+    const notes=p.locator("[data-learning-export]").locator("xpath=ancestor::section[1]").locator("textarea:visible").first();
+    await notes.fill("TEST_OBSERVATION");
+    await copy.click();await p.waitForFunction(()=>window.__testCopied?.includes("TEST_OBSERVATION")&&document.querySelector("[data-learning-copy-status]").textContent.includes("コピーしました"));assert(!(await fallback.isVisible()));
+    await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async()=>{throw Error("denied");}}}));
+    await copy.click();await fallback.waitFor({state:"visible"});assert((await fallback.inputValue()).includes("TEST_OBSERVATION"));assert(await fallback.evaluate(e=>e===document.activeElement));
+    await panel.locator("[data-learning-back]").click();assert(!(await fallback.isVisible()));assert.equal(await fallback.inputValue(),"");assert.equal(await notes.inputValue(),"TEST_OBSERVATION");assert(await p.evaluate(()=>document.activeElement===document.querySelector("main h2")));
+    assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
+    await p.emulateMedia({media:"print"});assert(!(await nav.isVisible()));assert(!(await guide.isVisible()));assert(!(await panel.isVisible()));await p.emulateMedia({media:"screen"});
    }
    assert.deepEqual(x.errors,[]);
   }finally{await x.close();}

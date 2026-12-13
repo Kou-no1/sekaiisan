@@ -12,3 +12,12 @@
 .learning-transfer-guide .learning-guide-note{font-size:13px;color:#e3edf0}
 @media(max-width:420px){.learning-quick-nav{gap:6px;margin:8px 0}.learning-quick-nav button{font-size:14px;padding:8px}.learning-transfer-guide{padding:6px 10px}}
 @media print{.learning-quick-nav,.learning-transfer-guide{display:none!important}}
+
+.learning-copy-panel{margin:24px 0 0;padding:14px 16px;background:#fff;border:1px solid #a9b9b7;border-radius:12px;color:#173945;max-width:680px;overflow-wrap:anywhere}
+.learning-copy-panel h2{font-size:20px;margin:0 0 8px}
+.learning-copy-panel p{font-size:14px;margin:8px 0;line-height:1.65}
+.learning-copy-panel [hidden],.learning-copy-panel[hidden]{display:none!important}
+.learning-copy-panel textarea{box-sizing:border-box;width:100%;max-width:100%;min-height:104px;font:inherit;color:#173945;background:#f6f5ed;border:2px solid #78959b;border-radius:8px;padding:10px}
+.learning-copy-panel [role=status]{min-height:1.5em}
+@media(max-width:420px){.learning-copy-panel{padding:12px}.learning-copy-panel .learning-quick-nav{grid-template-columns:1fr}}
+@media print{.learning-copy-panel{display:none!important}}
