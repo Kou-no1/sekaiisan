@@ -1,7 +1,7 @@
 "use strict";
 // Local-only controlled browser QA; never contacts external sites.
 const {test}=require("node:test"),assert=require("node:assert/strict"),http=require("node:http"),fs=require("node:fs"),path=require("node:path"),{chromium}=require("playwright");
-const root=path.resolve(__dirname,"../.."),prefix="/sekaiisan/",allow=new Set(["flight/museum.js","flight/architecture.js",...["index.html","architecture.html","architecture-model.mjs","architecture-app.mjs","terrain.css","model.mjs","app.mjs","renderer.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/LICENSE"].map(p=>"flight/terrain3d/"+p)]);
+const root=path.resolve(__dirname,"../.."),prefix="/sekaiisan/",allow=new Set(["flight/museum.js","flight/architecture.js",...["index.html","architecture.html","architecture-model.mjs","architecture-app.mjs","comparison.html","comparison-model.mjs","comparison-app.mjs","terrain.css","model.mjs","app.mjs","renderer.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/LICENSE"].map(p=>"flight/terrain3d/"+p)]);
 let server,browser,origin;
 test.before(async()=>{
  server=http.createServer((req,res)=>{const pathname=new URL(req.url,"http://localhost").pathname;if(!pathname.startsWith(prefix)||!allow.has(pathname.slice(prefix.length))){res.writeHead(404);return res.end();}const file=path.join(root,pathname.slice(prefix.length));res.setHeader("Content-Type",file.endsWith(".html")?"text/html; charset=utf-8":file.endsWith(".css")?"text/css":/\.m?js$/.test(file)?"application/javascript":"text/plain");fs.createReadStream(file).pipe(res);});
@@ -100,5 +100,54 @@ test("architecture blocked Three.js keeps the same prediction, part buttons and 
   await p.locator('[data-part="water"]').click();assert((await p.locator("#part-detail").textContent()).includes("水の通り道"));
   assert.equal(await p.locator('[data-answer="2"]').getAttribute("aria-pressed"),"true");
   await p.locator("#check").click();assert((await p.locator("#feedback").textContent()).includes("一致"));assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+
+test("two terrain panels share view, step and zoom, preserve before-after and recover together",async()=>{
+ for(const [width,height] of [[320,740],[768,1024],[1440,900]]){
+  const {p,context,errors,requests}=await pageAt(width,height,false,"comparison.html");
+  try{
+   assert.equal(requests.some(u=>u.includes("renderer.mjs")||u.includes("/vendor/")),false);
+   const course=id=>p.locator('[data-course="'+id+'"]'),step=n=>p.locator('[data-step="'+n+'"]');
+   assert.equal(await p.locator("[data-course]").count(),6);
+   await course("water-ice").click();await step(5).click();
+   assert((await p.locator("#stage-label-a").textContent()).includes("流水｜5回"));assert((await p.locator("#stage-label-b").textContent()).includes("氷河｜5回"));
+   await p.locator("#prediction").fill("TEST_COMPARE_PREDICTION");await p.locator("#notes").fill("TEST_COMPARE_EVIDENCE");
+   await p.locator("#show3d").click();await p.locator("#view-controls").waitFor({state:"visible"});
+   assert.equal(await p.locator(".compare-stage canvas").count(),2);
+   const read=async()=>Promise.all(["a","b"].map(async s=>JSON.parse(await p.locator("#stage-"+s).getAttribute("data-camera"))));
+   const sync=async()=>{const [a,b]=await read();for(const k of ["yaw","pitch","zoom"])assert(Math.abs(a[k]-b[k])<1e-8,k);return a;};
+   const original=await sync();
+   await p.locator('[data-view="left"]').click();const rotated=await sync();assert.notEqual(rotated.yaw,original.yaw);
+   await p.locator('[data-view="in"]').click();assert((await sync()).zoom>original.zoom);
+   const canvas=p.locator("#stage-b canvas");await canvas.focus();await p.keyboard.press("ArrowUp");assert((await sync()).pitch>1.4);
+   await p.locator('[data-view="reset"]').click();const reset=await sync();assert(Math.abs(reset.zoom-1)<1e-8);
+   // Exercise actual drag on the second pane; the first one must follow.
+   await canvas.scrollIntoViewIfNeeded();const rect=await canvas.boundingBox();const point={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+   await p.mouse.move(point.x,point.y);await p.mouse.down();await p.mouse.move(point.x+25,point.y+8,{steps:3});await p.mouse.up();
+   const moved=await sync();assert(Math.abs(moved.yaw-reset.yaw)>.1);
+   await p.locator("#cut").click();assert.equal(await p.locator("#cut").getAttribute("aria-pressed"),"false");
+   await p.locator("#quality").click();assert.equal(await p.locator("#quality").getAttribute("aria-pressed"),"true");await sync();
+   for(const key of ["before-volcano","before-river","before-glacier"]){
+    await course(key).click();await step(3).click();assert((await p.locator("#stage-label-a").textContent()).endsWith("0回"));assert((await p.locator("#stage-label-b").textContent()).endsWith("3回"));await sync();
+   }
+   await course("water-ice").click();await step(5).click();assert.equal(await p.locator("#notes").inputValue(),"TEST_COMPARE_EVIDENCE");assert.equal(await p.locator("#prediction").inputValue(),"TEST_COMPARE_PREDICTION");
+   await p.locator("#reveal").click();assert(await p.locator("#explanation").isVisible());assert((await p.locator("#explanation").textContent()).includes("どちらも岩を削り"));
+   await p.locator("#stage-b canvas").evaluate(c=>c.dispatchEvent(new Event("webglcontextlost",{cancelable:true})));
+   await p.locator("#canvas-a").waitFor({state:"visible"});assert(await p.locator("#canvas-b").isVisible());assert.equal(await p.locator(".compare-stage canvas").count(),0);
+   assert.equal(await p.locator("#step").textContent(),"5 / 5 回");assert.equal(await p.locator("#notes").inputValue(),"TEST_COMPARE_EVIDENCE");
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert((await p.locator("#show3d").boundingBox()).height>=48);
+   assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert(requests.every(u=>u.startsWith(origin)));
+  }finally{await context.close();}
+ }
+});
+test("blocked Three.js preserves both comparison profiles and independent predictions",async()=>{
+ const {p,context,errors}=await pageAt(390,844,true,"comparison.html");
+ try{
+  await p.locator('[data-course="before-river"]').click();await p.locator('[data-step="4"]').click();await p.locator("#prediction").fill("TEST_BLOCKED");
+  const before=await p.locator("#facts-a").textContent(),after=await p.locator("#facts-b").textContent();
+  await p.locator("#show3d").click();await p.waitForFunction(()=>document.querySelector("#display-status").textContent.includes("読み込めません"));
+  assert(await p.locator("#canvas-a").isVisible());assert(await p.locator("#canvas-b").isVisible());assert.equal(await p.locator("#facts-a").textContent(),before);assert.equal(await p.locator("#facts-b").textContent(),after);
+  assert.equal(await p.locator("#prediction").inputValue(),"TEST_BLOCKED");await p.locator("#advance").click();assert.equal(await p.locator("#step").textContent(),"5 / 5 回");assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });

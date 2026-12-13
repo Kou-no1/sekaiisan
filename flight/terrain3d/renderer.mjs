@@ -2,7 +2,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 const palettes={volcano:[0x8d7158,0xd6a76b,0xa96443,0xe0b88a,0x945949,0xc58a5b],river:[0xd3a46c,0xa96947,0xe1c293,0xb5845f,0xd9b48b,0x98694f],glacier:[0x918e89]};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function mountTerrain(host,{onError,onView,onPart,ariaLabel="模式地形の3D模型。矢印キーで視点、プラスとマイナスで拡大縮小。"}={}){
+export function mountTerrain(host,{onError,onView,onPart,comparison=false,ariaLabel="模式地形の3D模型。矢印キーで視点、プラスとマイナスで拡大縮小。"}={}){
  if(String(THREE.REVISION)!=="180")throw Error("Unexpected Three.js version");
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
  const canvas=renderer.domElement;
@@ -32,10 +32,10 @@ export function mountTerrain(host,{onError,onView,onPart,ariaLabel="模式地形
  function resize(){
   if(disposed)return;
   const width=Math.max(1,Math.floor(host.clientWidth)),height=Math.max(1,Math.floor(host.clientHeight));
-  const ratio=width/height,span=5.8;
+  const ratio=width/height,span=comparison?7.8:5.8;
   camera.left=-span/2*Math.max(1,ratio);camera.right=-camera.left;
   camera.top=span/2*Math.max(1,1/ratio);camera.bottom=-camera.top;
-  renderer.setPixelRatio(quality==="low"?1:Math.min(1.25,window.devicePixelRatio||1));
+  renderer.setPixelRatio(quality==="low"||comparison?1:Math.min(1.25,window.devicePixelRatio||1));
   renderer.setSize(width,height,false);camera.updateProjectionMatrix();request();
  }
  function makeMesh(positions,color,indices=null){
@@ -53,7 +53,7 @@ export function mountTerrain(host,{onError,onView,onPart,ariaLabel="模式地形
    const g=new THREE.BufferGeometry().setAttribute("position",new THREE.Float32BufferAttribute(data.before,3));
    const l=new THREE.Line(g,new THREE.LineDashedMaterial({color:0x173f61,dashSize:.065,gapSize:.04,depthTest:false}));l.computeLineDistances();l.renderOrder=5;group.add(l);
   }
-  target.set(0,1.05,cut?-.9:0);updateCamera();
+  target.set(0,comparison?1.6:1.05,cut?-.9:0);updateCamera();
  }
  // Named procedural parts share the same camera, touch, resize and GPU lifecycle.
  function setParts(parts,selected=null){
@@ -76,6 +76,11 @@ export function mountTerrain(host,{onError,onView,onPart,ariaLabel="模式地形
   if(!bounds.isEmpty())bounds.getCenter(target);
   updateCamera();
  }
+ function getView(){return {yaw,pitch,zoom};}
+ function setView(value){
+  if(disposed||!value||![value.yaw,value.pitch,value.zoom].every(Number.isFinite))return;
+  yaw=((value.yaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2);pitch=clamp(value.pitch,.05,Math.PI/2-.025);zoom=clamp(value.zoom,.7,2);updateCamera();
+ }
  function changeView(action){
   if(disposed)return;
   if(action==="left")yaw-=Math.PI/12;
@@ -85,7 +90,7 @@ export function mountTerrain(host,{onError,onView,onPart,ariaLabel="模式地形
   if(action==="front"){yaw=0;pitch=.05;}
   if(action==="top"){yaw=0;pitch=Math.PI/2-.025;}
   if(action==="reset"){yaw=.72;pitch=.48;zoom=1;}
-  updateCamera();onView?.();
+  updateCamera();onView?.(getView());
  }
  const pointers=new Map();
  function down(e){if(e.button!==0&&e.pointerType==="mouse")return;const multi=pointers.size>0;for(const p of pointers.values())p.moved=true;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:multi});try{canvas.setPointerCapture(e.pointerId);}catch{}}
@@ -94,7 +99,7 @@ export function mountTerrain(host,{onError,onView,onPart,ariaLabel="模式地形
   const other=[...pointers].find(([k])=>k!==e.pointerId)?.[1];
   if(other&&pointers.size===2){const before=Math.hypot(old.x-other.x,old.y-other.y),after=Math.hypot(e.clientX-other.x,e.clientY-other.y);if(before>8)zoom=clamp(zoom*after/before,.7,2);}
   else if(pointers.size===1){yaw-=(e.clientX-old.x)*.007;pitch=clamp(pitch+(e.clientY-old.y)*.005,.05,Math.PI/2-.025);}
-  old.moved=old.moved||Math.hypot(e.clientX-old.startX,e.clientY-old.startY)>6||pointers.size>1;old.x=e.clientX;old.y=e.clientY;updateCamera();
+  old.moved=old.moved||Math.hypot(e.clientX-old.startX,e.clientY-old.startY)>6||pointers.size>1;old.x=e.clientX;old.y=e.clientY;updateCamera();onView?.(getView());
  }
  function up(e){
   const old=pointers.get(e.pointerId);pointers.delete(e.pointerId);
@@ -119,5 +124,5 @@ export function mountTerrain(host,{onError,onView,onPart,ariaLabel="模式地形
   document.removeEventListener("visibilitychange",visibility);for(const [name,fn] of events)canvas.removeEventListener(name,fn);
   pointers.clear();disposeGroup();renderer.dispose();try{renderer.forceContextLoss();}catch{}canvas.remove();
  }
- return {setModel,setParts,changeView,setQuality(value){quality=value==="low"?"low":"standard";resize();},dispose,getStats(){return {triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio()};}};
+ return {setModel,setParts,changeView,getView,setView,setQuality(value){quality=value==="low"?"low":"standard";resize();},dispose,getStats(){return {triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio()};}};
 }

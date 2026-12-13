@@ -13,3 +13,17 @@
 .arch-dots span.filled{background:#287fbc;border:2px solid #153c60}
 @media(max-width:400px){.arch-counts>div{padding:6px}.arch-dots{gap:3px}.arch-counts strong{font-size:14px}}
 @media print{.arch-check{display:none!important}}
+
+/* Two equally sized model viewports, with a common model coordinate scale. */
+.compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;margin:12px 0}
+.compare-card{min-width:0;background:#f8fafb;border:1px solid #b1c7d1;border-radius:12px;padding:12px}
+.compare-card h3{font-size:22px;margin:0;line-height:1.4;color:#244b56}
+.compare-label{font-weight:700;min-height:3.4em;line-height:1.65;margin:8px 0}
+.compare-stage{width:100%;height:auto;aspect-ratio:8/5;min-height:0}
+.compare-canvas{display:block;width:100%;height:auto;aspect-ratio:8/5;border:1px solid #b1c7d1;border-radius:10px;background:#e6eff3}
+.compare-facts{background:#eaf2ee;padding:10px;border-radius:6px;font-weight:700;font-variant-numeric:tabular-nums}
+.compare-sources{display:grid;gap:4px;margin-top:8px}
+.compare-sources a{display:flex;align-items:center;min-height:48px;color:#15556b;text-underline-offset:.2em;font-size:14px;overflow-wrap:anywhere}
+.compare-steps{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:660px){.compare-grid{grid-template-columns:minmax(0,1fr)}.compare-label{min-height:0}.compare-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media print{.compare-stage{display:none!important}.compare-canvas[hidden]{display:block!important}.compare-card{break-inside:avoid}}
