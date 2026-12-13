@@ -208,3 +208,19 @@ test("comparison exports only current course notes and canonical evidence withou
   assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });
+
+test("six comparison courses recommend matching free worksheets without changing notes",async()=>{
+ const {p,context,errors}=await pageAt(390,844,true,"comparison.html");
+ try{
+  const pairs=[["build-carve","geology-process.html"],["water-ice","geology-observation.html"],["mountain-valley","geology-process.html"],["before-volcano","geology-process.html"],["before-river","geology-experiment.html"],["before-glacier","geology-observation.html"]];
+  await p.locator("#notes").fill("KEEP_NOTE");
+  for(const [id,file] of pairs){
+   await p.locator('[data-course="'+id+'"]').click();
+   assert.equal(await p.locator("#paper-recommended").getAttribute("href"),"../pack/"+file);
+   assert.equal(await p.locator("#paper-recommended").getAttribute("target"),"_blank");
+   assert((await p.locator("#paper-task").textContent()).includes("実際の寸法や年代"));
+   assert(fs.existsSync(path.join(root,"flight","pack",file)));
+  }
+  await p.locator('[data-course="build-carve"]').click();assert.equal(await p.locator("#notes").inputValue(),"KEEP_NOTE");assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});

@@ -44,6 +44,18 @@ function start(){
   for(const b of courseButtons)b.setAttribute("aria-pressed",String(b.dataset.course===state.course));
   for(const b of stepButtons)b.setAttribute("aria-pressed",String(Number(b.dataset.step)===state.step));
   $("question").textContent=c.question;
+  const tasks={
+   "build-carve":["geology-process.html","大地はどう変わる？","物質が加わる場所と削られる場所を、断面に印を付けて説明しよう。"],
+   "water-ice":["geology-observation.html","谷のかたちを比べよう","谷底と側面をそれぞれなぞり、形の違いを説明しよう。"],
+   "mountain-valley":["geology-process.html","大地はどう変わる？","山と谷の変化を比べ、物質が加わる場合と削られる場合を考えよう。"],
+   "before-volcano":["geology-process.html","大地はどう変わる？","0回と5回の輪郭を描き、変化した場所を示そう。"],
+   "before-river":["geology-experiment.html","地形実験の紙教材","0回と5回の谷底を比べ、変化した場所を記録しよう。"],
+   "before-glacier":["geology-observation.html","谷のかたちを比べよう","0回と5回の谷底と側面を比べ、変化を説明しよう。"]
+  };
+  const [file,title,task]=tasks[c.id];
+  $("paper-task").textContent=task+" 模型だけでは実際の寸法や年代は分かりません。";
+  $("paper-recommended").href="../pack/"+file;
+  $("paper-recommended").textContent="おすすめ："+title+"（別タブ）";
   $("condition").textContent=c.kind==="before"?"Aは0回に固定。Bだけを変化させる。同じ模型の前後を比較します。":"AとBを同じ操作回数で変化させる。異なる作用の現実の速度や年代が同じという意味ではありません。";
   $("step").textContent=state.step+" / 5 回";$("progress").value=state.step;$("advance").disabled=state.step===5;$("undo").disabled=state.step===0;
   for(const [id,flag,label] of [["cut",state.cut,"断面"],["outline",state.outline,"はじめの輪郭"],["quality",state.quality==="low","軽量表示"]]){$(id).setAttribute("aria-pressed",String(flag));$(id).textContent=label+"："+(flag?"ON":"OFF");}
