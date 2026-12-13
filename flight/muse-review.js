@@ -37,6 +37,19 @@ function planFiles(files){
  for(const {file,result:r} of items){const k=r.id+":"+r.role;if(r.id&&counts.get(k)>1)rejected.push({name:file.name,reason:"duplicate"});else if(!r.ok)rejected.push({name:String(file?.name||"不明"),reason:r.reason});else accepted.push({id:r.id,role:r.role,file});}
  return {accepted,rejected};
 }
+// Local three-chapter rehearsal. Choose only accepted files of the exact production slot.
+// A poster is a still image, never a completed or approved film.
+const REHEARSAL_MODES=Object.freeze(["standard","high","silent"]);
+function chapterPlan(key,plan,mode="standard"){
+ if(!REHEARSAL_MODES.includes(mode))return [];
+ const priorities=mode==="high"?["1080p","720p","poster"]:mode==="silent"?["silent","poster"]:["720p","1080p","poster"];
+ const accepted=Array.isArray(plan?.accepted)?plan.accepted:[];
+ return SLOTS.filter(s=>s.key===key).map(slot=>{
+  let entry=null;
+  for(const role of priorities){entry=accepted.find(x=>x.id===slot.id&&x.role===role)||null;if(entry)break;}
+  return {slot,entry,role:entry?.role||null,medium:entry?entry.role==="poster"?"poster":"video":"missing"};
+ });
+}
 function checkMetadata(role,meta){
  if(!["1080p","720p","poster","silent"].includes(role)||!meta||!Number.isFinite(meta.width)||!Number.isFinite(meta.height)||meta.width<=0||meta.height<=0)return {ok:false,reason:"metadata"};
  const {width,height,duration}=meta;
@@ -73,7 +86,7 @@ function makeReport(plan,metadata,review,identity=new Map()){
  const rows=(plan?.accepted||[]).map(x=>({id:x.id,role:x.role,name:x.file.name,bytes:x.file.size,metadata:metadata.get(x.id+":"+x.role)||null}));
  return {version:1,status:"local-review-only",publicationReady:false,scope:"browser metadata, local file identity and self-reported review only; no codec, rights, content or device certification",received:rows,rejected:plan?.rejected||[],review:SLOTS.map(s=>({id:s.id,checked:CHECKS.filter(([id])=>review.get(s.id)?.has(id)).map(([id])=>id)})).filter(s=>s.checked.length),technicalIdentity:rows.flatMap(r=>{const v=identity.get(r.id+":"+r.role);return v?[{id:r.id,role:r.role,state:v}]:[];})};
 }
-const api={SLOTS,ROLES,CHECKS,localAllowed,classify,planFiles,checkMetadata,readTechnicalReport,compareIdentity,makeReport};
+const api={SLOTS,ROLES,CHECKS,REHEARSAL_MODES,localAllowed,classify,planFiles,chapterPlan,checkMetadata,readTechnicalReport,compareIdentity,makeReport};
 if(typeof module==="object"&&module.exports){module.exports=api;return;}
 if(!root.document)return;
 root.EarthMuseReview=api;
@@ -82,7 +95,7 @@ function start(){
  if(!localAllowed(root.location)){$("review-blocked").hidden=false;return;}
  $("review-app").hidden=false;
  let selected=SLOTS[0],filter="ALL",plan={accepted:[],rejected:[]},metadata=new Map(),review=new Map(),objectUrl=null,epoch=0,timeout=0;
- let technicalIndex=null,identity=new Map(),identityEpoch=0,reportEpoch=0,hashBusy=false;
+ let technicalIndex=null,identity=new Map(),identityEpoch=0,reportEpoch=0,hashBusy=false,rehearsalMode="standard";
  const reason={unrecognized:"命名規則外",duplicate:"同じ枠の重複（両方保留）",size:"空または容量上限超過",type:"ファイル形式が不一致",metadata:"寸法を取得できない",duration:"24秒±0.5秒の範囲外","poster-dimensions":"ポスターの寸法・比率","video-dimensions":"動画の寸法",decode:"読み込み失敗・未対応形式"};
  function element(tag,content){const e=doc.createElement(tag);if(content!==undefined)e.textContent=content;return e;}
  function button(text,fn){const b=element("button",text);b.type="button";b.addEventListener("click",fn);return b;}
@@ -126,10 +139,28 @@ function start(){
   $("review-technical-status").textContent=index?"検査JSON "+index.size+"件を読込。ファイルごとにSHA-256を照合してください（未承認）。":"検査JSONの形式・容量・枠を確認してください。読込できませんでした。";
   renderDetail();
  }
+ function renderRehearsal(){
+  const chapters=chapterPlan(selected.key,plan,rehearsalMode),host=$("review-chapters");
+  $("review-rehearsal-title").textContent=selected.name+"｜3章の上映確認";
+  $("review-rehearsal-count").textContent=chapters.filter(c=>c.medium==="video").length+" / 3 章に動画候補あり。静止画や未受領の章は動画に数えません。";
+  host.replaceChildren();
+  for(const [i,c] of chapters.entries()){
+   const b=button((i+1)+"｜"+c.slot.label,()=>{
+    stopPreview();selected=c.slot;renderList();renderDetail();
+    if(c.entry)preview(c.entry);else $("review-result").textContent="この章の選択条件に合う素材は未受領です。他の遺産の素材では代用しません。";
+    $("review-chapters").querySelector('[data-chapter="'+c.slot.id+'"]')?.focus({preventScroll:true});
+   });
+   b.dataset.chapter=c.slot.id;b.setAttribute("aria-pressed",String(selected.id===c.slot.id));
+   b.append(element("small",c.medium==="missing"?"該当素材なし":c.medium==="poster"?"静止画候補":byRole.get(c.role).label+"・動画候補"));
+   host.append(b);
+  }
+  for(const b of doc.querySelectorAll("[data-rehearsal-mode]"))b.setAttribute("aria-pressed",String(b.dataset.rehearsalMode===rehearsalMode));
+ }
  function renderDetail(){
  $("review-detail-title").textContent=String(selected.number).padStart(2,"0")+" "+selected.name+"｜"+selected.label;
  $("review-id").textContent=selected.id+(selected.prior?" ／ 既存台帳 "+selected.prior:"");
  $("review-prompt").href=selected.prompt;
+ renderRehearsal();
  const host=$("review-roles");host.replaceChildren();
  for(const r of ROLES){const entry=received(selected.id,r.id),row=element("div");row.className="role";const label=element("div");label.append(element("strong",r.label),element("small",entry?entry.file.name+"（"+(entry.file.size/MB).toFixed(2)+" MB）":selected.id+"-"+r.suffixes[0]));row.append(label);row.append(element("span",entry?"受領候補":"未受領"));if(entry&&["1080p","720p","poster","silent"].includes(r.id)){const b=button("プレビュー",()=>preview(entry));b.dataset.preview=r.id;row.append(b);}
  if(entry&&technicalIndex){
@@ -152,6 +183,15 @@ function start(){
  function load(files){stopPreview();identityEpoch++;identity=new Map();metadata=new Map();review=new Map();plan=planFiles(Array.from(files))||{accepted:[],rejected:[{name:"選択全体",reason:"500ファイル以内で選び直してください"}]};
  $("review-intake").textContent="受領候補 "+plan.accepted.length+"件／保留 "+plan.rejected.length+"件。選び直すと今回の確認状態を初期化します。";
  const rejected=$("review-rejected");rejected.replaceChildren();for(const r of plan.rejected)rejected.append(element("li",r.name+"： "+(reason[r.reason]||r.reason)));renderList();renderDetail();}
+ for(const b of doc.querySelectorAll("[data-rehearsal-mode]"))b.addEventListener("click",()=>{
+  const mode=b.dataset.rehearsalMode;if(!REHEARSAL_MODES.includes(mode)||mode===rehearsalMode)return;
+  stopPreview();rehearsalMode=mode;renderRehearsal();
+ });
+ $("review-theater-toggle").addEventListener("click",()=>{
+  const expanded=$("review-theater").classList.toggle("is-expanded");
+  $("review-theater-toggle").setAttribute("aria-pressed",String(expanded));
+  $("review-theater-toggle").textContent=expanded?"通常サイズに戻す":"大画面で確認する";
+ });
  $("review-files").addEventListener("change",e=>load(e.target.files));
  $("review-technical").addEventListener("change",e=>loadTechnical(e.target.files[0]));
  $("review-technical-clear").addEventListener("click",()=>{$("review-technical").value="";loadTechnical(null);});

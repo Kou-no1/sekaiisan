@@ -36,3 +36,23 @@ test("browser imports only bounded technical identities and compares exact name,
  for(const bad of [{...report,publicationReady:true},{...report,files:[row,row]},{...report,files:[{...row,sha256:"bad"}]},{...report,files:[{...row,name:"bad.mp4"}]}])assert.equal(m.readTechnicalReport(JSON.stringify(bad)),null);
  const exported=m.makeReport(m.planFiles([entry.file]),new Map(),new Map(),new Map([[row.id+":"+row.role,"match"]]));assert.equal(exported.publicationReady,false);assert.deepEqual(exported.technicalIdentity,[{id:row.id,role:row.role,state:"match"}]);
 });
+
+test("rehearsal maps all 12 attractions into three exact slots and never substitutes another site or a duplicate",()=>{
+ for(const key of Object.keys(f.ATTRACTIONS)){
+  const rows=m.chapterPlan(key,{accepted:[]});assert.equal(rows.length,3);
+  assert.deepEqual(rows.map(r=>r.slot.type),["FLIGHT","HISTORY","OBSERVE"]);assert(rows.every(r=>r.medium==="missing"&&r.entry===null&&r.slot.key===key));
+ }
+ const plan=m.planFiles([file("SEK-FUJI-FLIGHT-720p.mp4"),file("SEK-FUJI-FLIGHT-1080p.mp4"),file("SEK-FUJI-HISTORY-poster.webp","image/webp"),file("SEK-FUJI-OBSERVE-silent.mp4"),file("SEK-W-75-OBSERVE-720p.mp4")]);
+ const roles=mode=>m.chapterPlan("fuji",plan,mode).map(r=>r.role);
+ assert.deepEqual(roles("standard"),["720p","poster",null]);assert.deepEqual(roles("high"),["1080p","poster",null]);assert.deepEqual(roles("silent"),[null,"poster","silent"]);
+ assert.deepEqual(m.chapterPlan("unknown",plan),[]);assert.deepEqual(m.chapterPlan("fuji",plan,"unknown"),[]);
+ const dup=m.planFiles([file("SEK-FUJI-FLIGHT-720p.mp4"),file("SEK-FUJI-FLIGHT-720p.mp4")]);assert.equal(m.chapterPlan("fuji",dup)[0].medium,"missing");
+ const onlyHigh=m.planFiles([file("SEK-FUJI-FLIGHT-1080p.mp4")]);assert.equal(m.chapterPlan("fuji",onlyHigh)[0].role,"1080p");
+ const onlyLow=m.planFiles([file("SEK-FUJI-FLIGHT-720p.mp4")]);assert.equal(m.chapterPlan("fuji",onlyLow,"high")[0].role,"720p");
+});
+test("rehearsal remains in the local-only package and is never linked from the public site",()=>{
+ const {PUBLIC_FILES}=require("./package-public-candidate.cjs");
+ const html=fs.readFileSync(path.join(__dirname,"muse-review.html"),"utf8");
+ assert(html.includes("review-chapters")&&html.includes("AI生成候補・未承認")&&html.includes("connect-src 'none'"));
+ assert(!PUBLIC_FILES.includes("flight/muse-review.js"));assert(!PUBLIC_FILES.includes("flight/muse-review.html"));
+});

@@ -2594,3 +2594,28 @@ test("RC3 classroom and tablet viewports scale the entrance and learning pages w
   }finally{await x.close();}
  }
 });
+
+test("local Muse rehearsal switches exact chapters and preview sizes without autoplay or changing records",async()=>{
+ for(const [width,height] of [[320,740],[1440,900]]){
+  const x=await newPage(width,height);try{
+   const p=x.page;await p.goto(origin+"/flight/muse-review.html");await visible(p,"#review-app");const before=await p.evaluate(()=>JSON.stringify(localStorage));
+   const chapters=p.locator("#review-chapters"),flight=chapters.locator('[data-chapter="SEK-FUJI-FLIGHT"]'),history=chapters.locator('[data-chapter="SEK-FUJI-HISTORY"]'),observe=chapters.locator('[data-chapter="SEK-FUJI-OBSERVE"]');
+   assert.equal(await chapters.locator("button").count(),3);assert((await p.locator("#review-rehearsal-count").textContent()).startsWith("0 / 3"));
+   const webp=Buffer.from("UklGRjgAAABXRUJQVlA4ICwAAADwAQCdASoEAAQAAUAmJaACdLoB+AAETAAA/vSIh/5Z8/hs49/996A3gYAAAA==","base64");
+   await p.locator("#review-files").setInputFiles([{name:"SEK-FUJI-FLIGHT-720p.mp4",mimeType:"video/mp4",buffer:Buffer.from("test only")},{name:"SEK-FUJI-FLIGHT-1080p.mp4",mimeType:"video/mp4",buffer:Buffer.from("high test only")},{name:"SEK-FUJI-HISTORY-poster.webp",mimeType:"image/webp",buffer:webp},{name:"SEK-W-75-OBSERVE-720p.mp4",mimeType:"video/mp4",buffer:Buffer.from("other site")}]);
+   assert((await p.locator("#review-rehearsal-count").textContent()).startsWith("1 / 3"));assert((await flight.textContent()).includes("720p"));assert((await history.textContent()).includes("静止画"));
+   await flight.click();assert.equal(await p.locator("#review-media video").count(),1);assert(await p.locator("#review-media video").evaluate(v=>v.paused&&v.muted&&!v.autoplay));
+   await p.locator('[data-rehearsal-mode="high"]').click();assert.equal(await p.locator("#review-media video").count(),0);assert((await flight.textContent()).includes("1080p"));
+   await history.click();await p.locator("#review-media img").waitFor();assert.equal(await p.locator("#review-media video").count(),0);
+   assert((await p.locator("#review-id").textContent()).startsWith("SEK-FUJI-HISTORY"));assert.equal(await history.getAttribute("aria-pressed"),"true");
+   const image=p.locator("#review-media img"),src=await image.getAttribute("src"),size=p.locator("#review-theater-toggle");
+   await size.click();assert.equal(await size.getAttribute("aria-pressed"),"true");assert.equal(await image.getAttribute("src"),src);
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));await size.click();assert.equal(await image.getAttribute("src"),src);
+   await observe.click();assert.equal(await p.locator("#review-media img, #review-media video").count(),0);assert((await p.locator("#review-result").textContent()).includes("未受領"));
+   await p.locator('[data-rehearsal-mode="silent"]').click();assert((await p.locator("#review-rehearsal-count").textContent()).startsWith("0 / 3"));
+   await p.locator('[data-slot="SEK-W-75-OBSERVE"]').click();assert.equal(await chapters.locator('[data-chapter^="SEK-W-75-"]').count(),3);
+   await p.locator("#review-reset").click();assert((await p.locator("#review-rehearsal-count").textContent()).startsWith("0 / 3"));assert.equal(await p.locator("#review-media img, #review-media video").count(),0);
+   assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+ }
+});
