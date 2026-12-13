@@ -1541,7 +1541,7 @@ test("v2.7 visual geology worksheet prints two A4 pages, accepts verified drafts
  }
  await p.route(/\/flight\/museum\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
  await p.goto(origin+"/flight/pack/preview.html");assert.equal(await p.locator(".sheet").count(),5);
- await p.locator('a[href="geology-observation.html"]').click();
+ await p.locator('a.pack-card[href="geology-observation.html"]').click();
  assert.equal(await p.locator(".sheet").count(),2);
  assert.equal(await p.locator("svg.model").count(),4);
  assert.equal(await p.locator("img[data-art]:not([hidden])").count(),0);
@@ -1578,7 +1578,7 @@ test("v2.7 cross-site geology process worksheet verifies both sites, prints and 
  }
  await p.route(/\/flight\/museum\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:"text/javascript; charset=utf-8",body:source}));
  await p.goto(origin+"/flight/pack/preview.html");assert.equal(await p.locator(".sheet").count(),5);
- await p.locator('a[href="geology-process.html"]').click();
+ await p.locator('a.pack-card[href="geology-process.html"]').click();
  assert.equal(await p.locator(".sheet").count(),2);
  assert.equal(await p.locator("svg.model").count(),4);
  assert.equal(await p.locator("img[data-art]:not([hidden])").count(),0);
@@ -1609,7 +1609,7 @@ test("v2.7 Himeji evidence worksheet loads images only on request, preserves fal
  const p=x.page,requests=[];
  await p.route(/thumb\.wikimedia\.org\/.*Himeji/i,route=>{const u=route.request().url();requests.push(u);return u.includes("Early-Meiji")?route.abort():route.fulfill({status:200,contentType:"image/png",body:pixel});});
  await p.goto(origin+"/flight/pack/preview.html");assert.equal(await p.locator(".sheet").count(),5);
- await p.locator('a[href="himeji-evidence.html"]').click();
+ await p.locator('a.pack-card[href="himeji-evidence.html"]').click();
  assert.equal(await p.locator(".sheet").count(),2);assert.equal(await p.locator("svg.model").count(),2);
  assert.equal(await p.locator("img[data-source][src]").count(),0);assert.equal(requests.length,0);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
@@ -1630,7 +1630,7 @@ test("v2.7 Himeji evidence worksheet loads images only on request, preserves fal
 test("v2.7 stone architecture worksheet prints two A4 pages, loads photos explicitly and retains the diagrams on failure",async()=>{const x=await newPage(390,844);try{
  const p=x.page,requests=[];let fail=true;
  await p.route(/thumb\.wikimedia\.org\/.*(?:The_Giza_pyramid_complex|Terraces_at_Machu_Picchu)/i,route=>{const u=route.request().url();requests.push(u);return fail&&u.includes("Terraces_at_Machu_Picchu")?route.abort():route.fulfill({status:200,contentType:"image/png",body:pixel});});
- await p.goto(origin+"/flight/pack/preview.html");assert.equal(await p.locator(".sheet").count(),5);await p.locator('a[href="stone-land.html"]').click();
+ await p.goto(origin+"/flight/pack/preview.html");assert.equal(await p.locator(".sheet").count(),5);await p.locator('a.pack-card[href="stone-land.html"]').click();
  assert.equal(await p.locator(".sheet").count(),2);assert.equal(await p.locator("svg.model").count(),4);assert.equal(await p.locator("img[data-source][src]").count(),0);assert.equal(requests.length,0);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
  await p.locator("#load").click();await p.waitForFunction(()=>document.querySelector("#asset-status").textContent.includes("表示：1枚／取得できなかった資料：1枚"));
@@ -2695,7 +2695,7 @@ test("final candidate serves only its packaged 39 files at the production subpat
   await p.locator(ed+' [data-ed="save"]').click();assert((await p.locator(ed+" [data-ed-status]").textContent()).includes("保存しました"));
   const saved=await p.evaluate(()=>localStorage.getItem("sekaiisan-discovery-v1"));assert(saved&&saved.includes("RC6_PACKAGED_FIXTURE"));
   await p.locator(ed+' [data-ed="close"]').click();
-  await p.goto(base+"#himeji");await visible(p,"#cardView");assert((await p.locator("#cardView h2").textContent()).includes("姫路城"));
+  await p.goto(base+"index.html#himeji");await visible(p,"#cardView");assert((await p.locator("#cardView h2").textContent()).includes("姫路城"));
   for(const [page,lesson] of [["civilization","c15"],["architecture","himeji"],["culture","krama,taquile"],["conservation","reef"]]){
    await p.goto(base+"flight/"+page+".html?lesson="+lesson);await visible(p,'[data-learning-jump="writing"]');
    await p.locator('[data-learning-jump="writing"]').click();assert(await p.locator("[data-learning-export]").isVisible());
