@@ -136,3 +136,15 @@
 .ed-record-question{width:100%;min-width:0;padding:8px 12px;margin:4px 0 12px;border-left:4px solid #957337;background:#f8f2e4;overflow-wrap:anywhere}
 .ed-record-question p{margin:4px 0!important}
 @media(max-width:480px){.ed-list-filters{padding:12px}.ed-list-groups button{flex:1 1 40%}.ed-search-row>button{flex:1 1 auto}}
+
+/* RC5: explicit print contents, no learner text in classroom handout mode. */
+.ed-print-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px;min-width:0}
+#ef-discovery-dialog .ed-print-modes button{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+#ef-discovery-dialog .ed-print-modes button[aria-pressed="true"]{background:#215b64;border-color:#215b64;color:#fff}
+.ed-print-options [data-ed-print-hint]{flex-basis:100%;margin:0}
+@media(max-width:360px){.ed-print-modes{grid-template-columns:1fr}}
+@media print{
+ .ed-print-root.ed-blank .ed-print-answer{break-inside:avoid}
+ .ed-print-root.ed-blank .ed-print-answer p{min-height:23mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(7mm - .25pt),#82929a calc(7mm - .25pt),#82929a 7mm);background-size:100% 7mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .ed-print-root.ed-blank.ed-mono .ed-print-answer p{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(7mm - .25pt),#777 calc(7mm - .25pt),#777 7mm)}
+}

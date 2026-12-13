@@ -2619,3 +2619,42 @@ test("local Muse rehearsal switches exact chapters and preview sizes without aut
   }finally{await x.close();}
  }
 });
+
+test("RC5 blank classroom handout excludes both saved and unsaved learner text and preserves the source and draft",async()=>{
+ const x=await newPage(390,844);try{
+  const p=x.page;await p.goto(origin);await p.locator(ee+' [data-ee="compare-start"]').click();await p.locator(em+' [data-em-discovery="atlas"]').click();
+  const dialog=p.locator(ed),field=k=>dialog.locator('[data-ed-field="'+k+'"]'),blank=dialog.locator('[data-ed="print-blank"]'),filled=dialog.locator('[data-ed="print-filled"]');
+  await field("observation").fill("PRIVATE_SAVED_RC5");await dialog.locator('[data-ed="save"]').click();await field("reasoning").fill("PRIVATE_DRAFT_RC5");await field("question").fill("PRIVATE_QUESTION_RC5");
+  const saved=await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+  assert.equal(await filled.getAttribute("aria-pressed"),"true");assert((await blank.boundingBox()).height>=48);
+  await p.evaluate(()=>window.print=()=>{window.dispatchEvent(new Event("beforeprint"));});
+  await blank.click();assert.equal(await blank.getAttribute("aria-pressed"),"true");assert.equal(await filled.getAttribute("aria-pressed"),"false");
+  for(const mode of ["color","mono"]){
+   if(mode==="mono")await dialog.locator('[data-ed="monochrome"]').click();
+   await dialog.locator('[data-ed="print"]').click();
+   await p.emulateMedia({media:"print"});
+   const print=p.locator("[data-ed-print]");assert(await print.isVisible());assert((await print.locator("h1").textContent()).includes("空欄"));
+   assert.equal(await print.locator(".ed-user-text").count(),3);
+   for(const node of await print.locator(".ed-user-text").all())assert.equal(await node.textContent(),"");
+   assert(!(await print.textContent()).includes("PRIVATE_"));
+   assert.equal(await print.locator(".ed-sketch-box").count(),2);assert(await print.locator(".ed-print-sources a").count()>0);
+   const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true});const pages=(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length;assert(pages>=1&&pages<=6);
+   await p.emulateMedia({media:"screen"});await p.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+  }
+  assert.equal(await field("observation").inputValue(),"PRIVATE_SAVED_RC5");assert.equal(await field("reasoning").inputValue(),"PRIVATE_DRAFT_RC5");assert.equal(await field("question").inputValue(),"PRIVATE_QUESTION_RC5");
+  assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),saved);
+  await filled.click();await dialog.locator('[data-ed="print"]').click();assert.equal(await p.locator('[data-ed-print-field="reasoning"] .ed-user-text').textContent(),"PRIVATE_DRAFT_RC5");
+  await p.evaluate(()=>window.dispatchEvent(new Event("afterprint")));assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
+test("RC5 teacher time routes link existing printable materials and never alter the five-page pack",async()=>{
+ for(const [width,height] of [[320,844],[1440,900]]){const x=await newPage(width,height);try{
+  const p=x.page;await p.goto(origin+"/flight/pack/preview.html");const planner=p.locator(".pack-lesson-plans");
+  assert.equal(await planner.locator("details").count(),3);
+  for(const time of ["5","15","45"]){const d=planner.locator('[data-pack-lesson="'+time+'"]');assert(!(await d.evaluate(n=>n.open)));const summary=d.locator("summary");assert((await summary.boundingBox()).height>=48);await summary.click();assert(await d.evaluate(n=>n.open));assert(await d.locator("li").count()>=3);}
+  assert.equal(await planner.locator("a").count(),6);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  await p.emulateMedia({media:"print"});assert(!(await planner.isVisible()));assert.equal(await p.locator(".sheet:visible").count(),5);
+  const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true});assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,5);
+  await p.emulateMedia({media:"screen"});assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}}
+});

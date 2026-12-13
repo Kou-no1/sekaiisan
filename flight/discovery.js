@@ -259,7 +259,7 @@
     if(typeof document==="undefined"||typeof api?.resolveContext!=="function")throw new Error("EarthDiscovery requires a document and resolveContext.");
     if(document.getElementById("ef-discovery-dialog"))throw new Error("EarthDiscovery is already mounted.");
     const resolver=api.resolveContext;
-    let state=readStore(api.storage,resolver),active=false,context=null,draft=null,baseline="",priorFocus=null,pendingImport=null,fileSequence=0,view="list",monochrome=false;
+    let state=readStore(api.storage,resolver),active=false,context=null,draft=null,baseline="",priorFocus=null,pendingImport=null,fileSequence=0,view="list",monochrome=false,printBlank=false;
     let listQuery="",listGroup="all",questionsOnly=false;
     const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
     const button=(label,action)=>{const b=el("button","",label);b.type="button";b.dataset.ed=action;return b;};
@@ -362,7 +362,11 @@
       });
       main.append(form,el("p","ed-hint","自動保存はしません。「この端末に保存」で残します。読み書きだけで訪問・観察のスタンプは増えません。"));
       const actions=el("div","ed-actions ed-save-actions"),save=button("この端末に保存","save");save.className="ed-primary";save.disabled=!state.ok;actions.append(save,button("TXTで保存","export-text"),button("印刷する","print"));main.append(actions);
-      const printOptions=el("div","ed-print-options"),mono=button(monochrome?"印刷：白黒":"印刷：カラー","monochrome");mono.setAttribute("aria-pressed",String(monochrome));printOptions.append(mono,el("span","ed-hint","A4・白地。スケッチ欄に描き足せます。"));main.append(printOptions);
+      const printOptions=el("div","ed-print-options"),mono=button(monochrome?"印刷：白黒":"印刷：カラー","monochrome");mono.setAttribute("aria-pressed",String(monochrome));
+      const modes=el("div","ed-print-modes");modes.setAttribute("role","group");modes.setAttribute("aria-label","印刷する記述");
+      for(const [action,label,pressed] of [["print-filled","記入済みを印刷",!printBlank],["print-blank","空欄ワークシート",printBlank]]){const b=button(label,action);b.setAttribute("aria-pressed",String(pressed));modes.append(b);}
+      const hint=el("p","ed-hint",printBlank?"空欄版：入力した文章を紙面に載せません。資料・出典・スケッチ欄は残します。":"記入済み版：この画面の文章を印刷します。配布用には空欄ワークシートを選んでください。");hint.dataset.edPrintHint="";
+      printOptions.append(modes,mono,hint);main.append(printOptions);
       appendMaterials(main,c);
       const navigation=el("div","ed-actions ed-secondary-actions");if(typeof api.onReturn==="function")navigation.append(button("資料を見直す →","return"));
       if(currentRecord()){const remove=button("このシートを削除","delete");remove.className="ed-danger";navigation.append(remove);}main.append(navigation);showStorageMessage();
@@ -371,7 +375,7 @@
       const next=resolve(ref,resolver);if(!next){say("この資料の発見シートを開けませんでした。",true);return false;}
       if(context&&refKey(context.ref)===refKey(next.ref)&&view==="editor"){focusHeading();return true;}
       if(!confirmDiscard())return false;
-      context=next;draft=fieldsOf(state.records.find(r=>refKey(r.ref)===refKey(next.ref)));baseline=JSON.stringify(draft);say("");renderEditor();focusHeading();return true;
+      context=next;printBlank=false;draft=fieldsOf(state.records.find(r=>refKey(r.ref)===refKey(next.ref)));baseline=JSON.stringify(draft);say("");renderEditor();focusHeading();return true;
     }
     function download(text,name,type){
       let url=null,a=null;try{url=URL.createObjectURL(new Blob([text],{type}));a=el("a","");a.href=url;a.download=name;dlg.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return true;}
@@ -413,16 +417,16 @@
     }
     function preparePrint(){
       if(!active||!context||!draft)return false;
-      const checked=currentFields();if(!checked.ok){say(checked.message,true);return false;}
-      const c=contextParts(context);printRoot.replaceChildren();printRoot.classList.toggle("ed-mono",monochrome);
-      const head=el("header","ed-print-head");head.append(el("span","","まなびたね｜世界遺産ちきゅうぎ"),el("h1","","発見シート"),el("h2","",c.title),el("p","","名前は不要です。資料を見て、自分の言葉でまとめよう。"));printRoot.append(head);
+      const checked=printBlank?{ok:true,fields:{}}:currentFields();if(!checked.ok){say(checked.message,true);return false;}
+      const c=contextParts(context);printRoot.replaceChildren();printRoot.classList.toggle("ed-mono",monochrome);printRoot.classList.toggle("ed-blank",printBlank);
+      const head=el("header","ed-print-head");head.append(el("span","","まなびたね｜世界遺産ちきゅうぎ"),el("h1","",printBlank?"発見ワークシート（空欄）":"発見シート"),el("h2","",c.title),el("p","","名前は不要です。資料を見て、自分の言葉でまとめよう。"));printRoot.append(head);
       const flow=el("ol","ed-print-flow");["1 見つける","2 根拠と考え","3 次の問い"].forEach(label=>flow.append(el("li","",label)));printRoot.append(flow);
       appendContext(printRoot,c,true);
       const sketch=el("section","ed-print-sketch");sketch.append(el("h2","","形・位置・共通点を描いてみよう"),el("p","","観察スケッチ。写真と同じ縮尺である必要はありません。見つけた場所へ言葉や矢印を書き足そう。"));
       const gallery=context.ref.kind==="gallery";
       const sketchGrid=el("div","ed-sketch-grid"),sketchSites=gallery?c.materials.slice(0,2).map(m=>({name:m.label})):c.sites.length?c.sites.slice(0,2):[{name:"見つけた形・しくみ"}];
       sketchSites.forEach((site,i)=>{const box=el("div","ed-sketch-box");box.append(el("strong","",(!gallery&&sketchSites.length>1?String.fromCharCode(65+i)+" · ":"")+site.name));sketchGrid.append(box);});sketch.append(sketchGrid);printRoot.append(sketch);
-      Object.entries(FIELD_LABELS).forEach(([key,label],index)=>{const section=el("section","ed-print-answer");section.dataset.edPrintField=key;section.append(el("h2","",(index+1)+" · "+label),el("p","ed-user-text",checked.fields[key]||"（ここに書き足せます）"));printRoot.append(section);});
+      Object.entries(FIELD_LABELS).forEach(([key,label],index)=>{const section=el("section","ed-print-answer");section.dataset.edPrintField=key;section.append(el("h2","",(index+1)+" · "+label),el("p","ed-user-text",printBlank?"":checked.fields[key]||"（ここに書き足せます）"));printRoot.append(section);});
       appendMaterials(printRoot,c,true);printRoot.append(el("footer","ed-print-footer","観察したことと、資料から考えたことを分けて振り返ろう。"));
       document.body.classList.add("ed-printing");return true;
     }
@@ -459,6 +463,16 @@
         case "backup":{refresh();if(!state.ok){say(state.message,true);break;}const text=backupText(state.records,resolver);if(text&&download(text,"world-heritage-discovery-backup.json","application/json;charset=utf-8"))say("バックアップの保存を開始しました。観察の文章も含まれるので、大切に保管してください。");break;}
         case "import":fileInput.value="";fileInput.click();break;
         case "confirm-import":confirmImport();break;
+        case "print-filled":
+        case "print-blank":
+          if(view==="editor"){
+            printBlank=b.dataset.ed==="print-blank";
+            main.querySelector('[data-ed="print-filled"]')?.setAttribute("aria-pressed",String(!printBlank));
+            main.querySelector('[data-ed="print-blank"]')?.setAttribute("aria-pressed",String(printBlank));
+            const hint=main.querySelector("[data-ed-print-hint]");if(hint)hint.textContent=printBlank?"空欄版：入力した文章を紙面に載せません。資料・出典・スケッチ欄は残します。":"記入済み版：この画面の文章を印刷します。配布用には空欄ワークシートを選んでください。";
+            afterPrint();printRoot.replaceChildren();
+          }
+          break;
         case "monochrome":monochrome=!monochrome;b.setAttribute("aria-pressed",String(monochrome));b.textContent=monochrome?"印刷：白黒":"印刷：カラー";break;
         case "print":if(preparePrint()){try{window.print();}catch(err){afterPrint();say("印刷を開始できませんでした。TXT保存も利用できます。",true);}}break;
       }
