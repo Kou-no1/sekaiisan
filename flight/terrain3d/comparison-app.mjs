@@ -80,6 +80,13 @@ function start(){
   finally{if(token===sequence){loading=false;$("show3d").disabled=false;}}
  }
  for(const id of ["advance","undo","cut","outline","quality"])$(id).addEventListener("click",()=>set({type:id}));
+ $("export-notes").addEventListener("click",()=>{
+  const c=model.course(state.course),panels=model.panels(state),record=notes.get(state.course);
+  const lines=["まなびたね｜3D地形比較・観察記録",c.label,"操作回数："+state.step+" / 5","模式模型・実測値ではありません。操作回数は実際の年月ではありません。","問い："+c.question,...panels.flatMap(p=>[p.label+" "+p.title+"｜"+p.step+"回","模型中央の高さ："+p.centerStart+" → "+p.center+"（任意目盛）",...p.sources.map(([label,url])=>label+" "+url)]),"予想："+(record.prediction.trim()||"（未記入）"),"観察・考察："+(record.notes.trim()||"（未記入）")];
+  const url=URL.createObjectURL(new Blob([lines.join("\n")+"\n"],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");
+  a.href=url;a.download="terrain-observation.txt";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $("export-status").textContent="観察記録の保存を開始しました。";
+ });
  $("reset").addEventListener("click",()=>set({type:"step",value:0}));
  $("reveal").addEventListener("click",()=>{revealed=!revealed;update();});
  $("show2d").addEventListener("click",()=>show2d());$("show3d").addEventListener("click",show3d);

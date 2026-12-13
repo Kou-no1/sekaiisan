@@ -195,3 +195,16 @@ test("invalid and blocked models cannot load external resources or become public
   assert.deepEqual(errors,[]);assert(requests.every(u=>u.startsWith(origin)));
  }finally{await context.close();}
 });
+
+test("comparison exports only current course notes and canonical evidence without persistence",async()=>{
+ const {p,context,errors}=await pageAt(390,844,true,"comparison.html");
+ try{
+  await p.locator("#notes").fill("OTHER_COURSE");
+  await p.locator('[data-course="before-river"]').click();await p.locator('[data-step="4"]').click();
+  await p.locator("#notes").fill("CURRENT_EVIDENCE");
+  const pending=p.waitForEvent("download");await p.locator("#export-notes").click();
+  const txt=fs.readFileSync(await (await pending).path(),"utf8");
+  assert(txt.includes("CURRENT_EVIDENCE"));assert(!txt.includes("OTHER_COURSE"));assert(txt.includes("（未記入）"));assert(txt.includes("4 / 5"));assert(txt.includes("実測値ではありません"));assert(txt.includes("https://"));
+  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
