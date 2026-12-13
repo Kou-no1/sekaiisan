@@ -357,3 +357,26 @@
 /* Explicit recording pauses the trip; the observation disclosure stays display-only. */
 #ef-root .ef-discovery-current{display:block;min-height:48px;max-width:100%;margin:12px 0 0;padding:10px 14px;font-size:16px;line-height:1.5;white-space:normal;pointer-events:auto;background:#163e55;border-color:#82b8cd;color:#f3fbff;text-shadow:none}
 #ef-root .ef-discovery-list{min-height:48px;font-size:16px;margin-bottom:12px}
+
+/* RC3: classroom-sized landscape viewport. Keep media and attribution visible. */
+@media screen and (min-width:1600px) and (min-height:900px){
+ #ef-root .ef-flight .ef-controls{max-width:min(1060px,calc(100% - 140px));padding:10px}
+ #ef-root .ef-primary-controls{gap:9px}
+ #ef-root .ef-primary-controls button,#ef-root .ef-flight-settings-grid button{min-height:60px!important;font-size:18px!important;padding:9px 12px!important}
+ #ef-root .ef-flight .ef-caption{bottom:max(172px,calc(env(safe-area-inset-bottom) + 130px));max-width:min(1080px,calc(100% - 140px));overflow:auto}
+ #ef-root .ef-caption h2{font-size:clamp(48px,3.5vw,72px)}
+ #ef-root .ef-caption p{font-size:21px;line-height:1.55}
+ #ef-root .ef-caption .ef-observation{font-size:21px!important;max-width:100%}
+ #ef-root .ef-caption .ef-attraction-label{font-size:18px}
+ #ef-root .ef-caption .ef-medium,#ef-root .ef-caption .ef-photo-credit,#ef-root .ef-caption .ef-film-credit,#ef-root .ef-caption .ef-terrain-credit{font-size:15px;line-height:1.55}
+ #ef-root.ef-wide .ef-flight .ef-controls{max-width:1060px}
+ #ef-root.ef-wide .ef-flight .ef-observe-bar{max-width:min(920px,100%)}
+ #ef-root .ef-observe-summary strong{font-size:23px}
+ #ef-root .ef-observe-summary span{font-size:17px}
+ #ef-root .ef-observe-bar button,#ef-root .ef-observe-panel-head button{min-height:60px;font-size:18px}
+ #ef-root.ef-wide.ef-observe-open .ef-flight #ef-observe-panel{max-width:1060px;scroll-padding-block:90px 12px}
+ #ef-root.ef-wide.ef-observe-open #ef-observe-panel h2{font-size:38px!important}
+ #ef-root.ef-wide.ef-observe-open #ef-observe-panel p,#ef-root.ef-wide.ef-observe-open #ef-observe-panel .ef-observation,#ef-root.ef-wide.ef-observe-open #ef-observe-panel .ef-story-prompt{font-size:21px!important;line-height:1.6}
+ #ef-root.ef-wide.ef-observe-open #ef-observe-panel .ef-location,#ef-root.ef-wide.ef-observe-open #ef-observe-panel .ef-attraction-label,#ef-root.ef-wide.ef-observe-open #ef-observe-panel .ef-medium,#ef-root.ef-wide.ef-observe-open #ef-observe-panel .ef-photo-credit,#ef-root.ef-wide.ef-observe-open #ef-observe-panel .ef-terrain-credit{font-size:17px}
+ #ef-root .ef-observe-panel-head>strong{font-size:18px}
+}

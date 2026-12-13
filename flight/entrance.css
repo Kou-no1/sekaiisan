@@ -547,3 +547,26 @@
  .ee-start-option>span,.ee-start-options .ee-study-main>span{font-size:12px;line-height:1.4}
  #ef-entrance-dialog .ee-passport-shortcut{width:100%;margin-top:8px}
 }
+
+/* RC3: readable classroom entrance and touch-first tablet controls. */
+@media screen and (min-width:761px) and (max-width:1100px){
+ #ef-entrance-dialog .ee-start-option,#ef-entrance-dialog .ee-start-options .ee-study-main{min-height:96px}
+ .ee-card-description,.ee-card-cta{font-size:15px}
+ .ee-card-meta{font-size:13px}
+}
+@media screen and (min-width:1600px) and (min-height:900px){
+ .ee-hero{padding-inline:max(36px,calc((100% - 1480px)/2))}
+ .ee-hero-content{max-width:1050px}
+ .ee-hero h1{font-size:clamp(72px,5vw,104px)}
+ .ee-lead{font-size:32px}
+ .ee-start-options{max-width:1050px;gap:14px}
+ #ef-entrance-dialog .ee-start-option,#ef-entrance-dialog .ee-start-options .ee-study-main{min-height:112px;padding:16px}
+ .ee-start-option strong,.ee-start-options .ee-study-main strong{font-size:23px}
+ .ee-start-option>span,.ee-start-options .ee-study-main>span{font-size:17px}
+ .ee-attractions,.ee-theme-hub,.ee-journey{max-width:1480px}
+ .ee-card-body>strong{font-size:26px}
+ .ee-card-description,.ee-card-cta,.ee-zone-note{font-size:19px}
+ .ee-card-meta,.ee-card-credit{font-size:15px}
+ .ee-hero-invitation{font-size:19px}
+ .ee-hero-story .ee-hero-credit{font-size:15px}
+}

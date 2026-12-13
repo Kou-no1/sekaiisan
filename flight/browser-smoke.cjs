@@ -291,15 +291,16 @@ test("observation view supports keyboard disclosure, exclusive settings and clea
 
 test("observation view remains readable across screen sizes and keeps image-off explanations available",async()=>{
  const captures=[];
- for(const [tag,width,height] of [["small",320,568],["phone",390,844],["landscape",844,390],["desktop",1440,900]]){const x=await newPage(width,height,{map:true,images:true});try{
+ for(const [tag,width,height] of [["small",320,568],["phone",390,844],["landscape",844,390],["desktop",1440,900],["classroom",1920,1080]]){const x=await newPage(width,height,{map:true,images:true});try{
   const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="photo");
   const flight=p.locator("#ef-root"),wide=flight.locator('[data-ef="wide"]'),info=flight.locator('[data-ef="observe-info"]'),panel=flight.locator("#ef-observe-panel"),bar=flight.locator("[data-ef-observe-bar]"),pause=flight.locator('[data-ef="pause"]'),dock=flight.locator(".ef-controls");
   await pause.click();await wide.click();const before=await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
   const inside=async(locator,label,minHeight=0)=>{const b=await locator.boundingBox();assert(b&&b.x>=-1&&b.y>=-1&&b.x+b.width<=width+1&&b.y+b.height<=height+1&&b.height>=minHeight,label+" outside "+width+"×"+height+": "+JSON.stringify(b));return b;};
   const barBox=await inside(bar,"summary");await inside(info,"source trigger",48);for(const b of await dock.locator(".ef-primary-controls button:visible").all())await inside(b,"primary action",48);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
-  const capture=async state=>{if(!process.env.PARK_OBSERVE_CAPTURE_DIR||tag==="small")return;const dir=path.resolve(process.env.PARK_OBSERVE_CAPTURE_DIR);fs.mkdirSync(dir,{recursive:true});const filename=tag+"-observation-"+state+".png";await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:path.join(dir,filename),animations:"allow",caret:"hide"});captures.push({filename,width,height,state,paused:true});};
+  const capture=async state=>{if(!process.env.PARK_OBSERVE_CAPTURE_DIR||tag==="small"||tag==="classroom")return;const dir=path.resolve(process.env.PARK_OBSERVE_CAPTURE_DIR);fs.mkdirSync(dir,{recursive:true});const filename=tag+"-observation-"+state+".png";await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:path.join(dir,filename),animations:"allow",caret:"hide"});captures.push({filename,width,height,state,paused:true});};
   await capture("closed");await info.click();const panelBox=await inside(panel,"observation panel"),dockBox=await dock.boundingBox();assert(panelBox.y>=barBox.y+barBox.height-2,"panel overlaps summary at "+width);assert(panelBox.y+panelBox.height<=dockBox.y+2,"panel overlaps dock at "+width);
+  if(tag==="classroom"){assert((await info.boundingBox()).height>=60);assert(await panel.locator("h2").evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=36));assert(await panel.locator("[data-ef-observation]").evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=20));}
   await inside(panel.locator('[data-ef="observe-close"]'),"close action",48);assert(await panel.locator("[data-ef-observation]").isVisible());assert.equal(await panel.evaluate(n=>n.scrollWidth>n.clientWidth+2),false);
   await panel.locator("[data-ef-photo-credit] a").last().scrollIntoViewIfNeeded();await inside(panel.locator('[data-ef="observe-close"]'),"sticky close action",48);await capture("open");
   await flight.locator('[data-ef="flight-settings"]').click();await flight.locator('[data-ef="museum-current"]').click();await p.locator(em+' [data-em="photo"]').click();await p.locator(em+' [data-em="close"]').click();
@@ -2556,6 +2557,38 @@ test("shared learning navigation jumps to current writing sections and explains 
     await panel.locator("[data-learning-back]").click();assert(!(await fallback.isVisible()));assert.equal(await fallback.inputValue(),"");assert.equal(await notes.inputValue(),"TEST_OBSERVATION");assert(await p.evaluate(()=>document.activeElement===document.querySelector("main h2")));
     assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
     await p.emulateMedia({media:"print"});assert(!(await nav.isVisible()));assert(!(await guide.isVisible()));assert(!(await panel.isVisible()));await p.emulateMedia({media:"screen"});
+   }
+   assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+ }
+});
+
+test("RC3 classroom and tablet viewports scale the entrance and learning pages without changing records or print",async()=>{
+ for(const [width,height] of [[390,844],[768,1024],[1920,1080]]){
+  const x=await newPage(width,height,{map:true});try{
+   const p=x.page;await p.goto(origin);await visible(p,ee);
+   const entrance=p.locator(ee),option=entrance.locator(".ee-start-option:visible,.ee-start-options .ee-study-main:visible").first();
+   await option.waitFor({state:"visible"});
+   const size=await option.boundingBox();assert(size.height>=48);
+   if(width===768)assert(size.height>=96);
+   if(width===1920){assert(size.height>=112);assert(await entrance.locator(".ee-hero h1").evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=72));}
+   assert(await entrance.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+   const before=await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+   for(const [page,lesson] of [["civilization","c15"],["architecture","himeji"],["culture","krama,taquile"],["conservation","reef"]]){
+    await p.goto(origin+"/flight/"+page+".html?lesson="+lesson);
+    const nav=p.locator("[data-learning-nav]"),writing=nav.locator('[data-learning-jump="writing"]');
+    await writing.waitFor({state:"visible"});
+    const buttonStyle=await writing.evaluate(n=>({font:parseFloat(getComputedStyle(n).fontSize),height:n.getBoundingClientRect().height}));
+    assert(buttonStyle.height>=48);
+    if(width===390)assert(buttonStyle.font>=16);
+    if(width===1920){assert(buttonStyle.height>=60&&buttonStyle.font>=20);assert(await p.locator("main h2").first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=36));}
+    await writing.click();
+    const notes=p.locator("[data-learning-export]").locator("xpath=ancestor::section[1]").locator("textarea:visible").first();
+    await notes.fill("RC3_LAYOUT");
+    assert(await notes.evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=16));
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    await p.emulateMedia({media:"print"});assert(!(await nav.isVisible()));assert(!(await p.locator("[data-learning-actions]").isVisible()));await p.emulateMedia({media:"screen"});
+    assert.equal(await notes.inputValue(),"RC3_LAYOUT");assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);
    }
    assert.deepEqual(x.errors,[]);
   }finally{await x.close();}
