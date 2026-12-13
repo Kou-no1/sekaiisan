@@ -27,3 +27,13 @@
 .compare-steps{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:660px){.compare-grid{grid-template-columns:minmax(0,1fr)}.compare-label{min-height:0}.compare-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media print{.compare-stage{display:none!important}.compare-canvas[hidden]{display:block!important}.compare-card{break-inside:avoid}}
+
+/* Local adult model intake, never part of a public lesson. */
+#file{display:block;width:100%;min-height:48px;max-width:100%;font:inherit}
+.model-metadata{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:7px;padding:12px;background:#edf3f3;border-radius:10px}
+.model-metadata dt,.model-metadata dd{margin:0;overflow-wrap:anywhere}
+.model-metadata dd{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.model-hash{display:block;padding:10px;background:#eef3f6;border-radius:6px;overflow-wrap:anywhere;font-size:13px}
+.model-checks{display:grid;gap:8px;margin:12px 0}
+.model-checks label{display:flex;align-items:center;gap:10px;border:1px solid #a4bac2;padding:12px;min-height:48px;border-radius:8px;margin:0}
+.model-checks input{width:22px;height:22px;flex-shrink:0;accent-color:#215c64}

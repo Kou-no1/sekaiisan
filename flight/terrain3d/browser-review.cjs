@@ -1,7 +1,7 @@
 "use strict";
 // Local-only controlled browser QA; never contacts external sites.
 const {test}=require("node:test"),assert=require("node:assert/strict"),http=require("node:http"),fs=require("node:fs"),path=require("node:path"),{chromium}=require("playwright");
-const root=path.resolve(__dirname,"../.."),prefix="/sekaiisan/",allow=new Set(["flight/museum.js","flight/architecture.js",...["index.html","architecture.html","architecture-model.mjs","architecture-app.mjs","comparison.html","comparison-model.mjs","comparison-app.mjs","terrain.css","model.mjs","app.mjs","renderer.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/LICENSE"].map(p=>"flight/terrain3d/"+p)]);
+const root=path.resolve(__dirname,"../.."),prefix="/sekaiisan/",allow=new Set(["flight/museum.js","flight/architecture.js",...["index.html","architecture.html","architecture-model.mjs","architecture-app.mjs","comparison.html","comparison-model.mjs","comparison-app.mjs","model-review.html","model-review.mjs","model-intake.mjs","model-loader.mjs","vendor/addons/loaders/GLTFLoader.js","vendor/addons/utils/BufferGeometryUtils.js","terrain.css","model.mjs","app.mjs","renderer.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/LICENSE"].map(p=>"flight/terrain3d/"+p)]);
 let server,browser,origin;
 test.before(async()=>{
  server=http.createServer((req,res)=>{const pathname=new URL(req.url,"http://localhost").pathname;if(!pathname.startsWith(prefix)||!allow.has(pathname.slice(prefix.length))){res.writeHead(404);return res.end();}const file=path.join(root,pathname.slice(prefix.length));res.setHeader("Content-Type",file.endsWith(".html")?"text/html; charset=utf-8":file.endsWith(".css")?"text/css":/\.m?js$/.test(file)?"application/javascript":"text/plain");fs.createReadStream(file).pipe(res);});
@@ -149,5 +149,49 @@ test("blocked Three.js preserves both comparison profiles and independent predic
   await p.locator("#show3d").click();await p.waitForFunction(()=>document.querySelector("#display-status").textContent.includes("読み込めません"));
   assert(await p.locator("#canvas-a").isVisible());assert(await p.locator("#canvas-b").isVisible());assert.equal(await p.locator("#facts-a").textContent(),before);assert.equal(await p.locator("#facts-b").textContent(),after);
   assert.equal(await p.locator("#prediction").inputValue(),"TEST_BLOCKED");await p.locator("#advance").click();assert.equal(await p.locator("#step").textContent(),"5 / 5 回");assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+
+test("local reviewer validates GLB, lazily opens Three.js, exports non-approved metadata and releases GPU",async()=>{
+ const {fixture,embeddedFixture}=await import("./model-fixture.mjs");
+ const {p,context,errors,requests}=await pageAt(390,844,false,"model-review.html");
+ try{
+  assert.equal(requests.some(u=>u.includes("/vendor/")),false);
+  const name="SEK-3D-ARCH-GIZA-01.glb",bytes=Buffer.from(fixture().glb());
+  await p.locator("#file").setInputFiles({name,mimeType:"model/gltf-binary",buffer:bytes});
+  await p.waitForFunction(()=>document.querySelector("#intake-status").textContent.includes("基本条件に一致"));
+  assert.equal(await p.locator('[data-fact="triangles"]').textContent(),"1");
+  assert.equal(await p.locator("#hash").textContent(),require("node:crypto").createHash("sha256").update(bytes).digest("hex"));
+  assert.equal(requests.some(u=>u.includes("/vendor/")),false);
+  await p.locator("#preview").click();await p.locator("#view-controls").waitFor({state:"visible"});
+  assert.equal(await p.locator("#stage canvas").count(),1);
+  await p.locator('[data-view="left"]').click();await p.locator('[data-view="in"]').click();
+  await p.locator("#stage canvas").focus();await p.keyboard.press("Home");
+  await p.locator('[data-check="shape"]').check();await p.locator("#memo").fill("TEST_REVIEW");
+  const dl=p.waitForEvent("download");await p.locator("#report").click();const report=JSON.parse(fs.readFileSync(await (await dl).path(),"utf8"));
+  assert.equal(report.publicationReady,false);assert.equal(report.previewOpened,true);assert.equal(report.file.stats.triangles,1);assert.deepEqual(report.selfChecks,["shape"]);
+  assert(!JSON.stringify(report).includes("base64"));
+  await p.locator("#stage canvas").evaluate(c=>c.dispatchEvent(new Event("webglcontextlost",{cancelable:true})));await p.locator("#stage").waitFor({state:"hidden"});
+  assert.equal(await p.locator("#stage canvas").count(),0);assert(await p.locator("#metadata").isVisible());
+  await p.locator("#file").setInputFiles({name:"SEK-3D-ARCH-GIZA-01.gltf",mimeType:"model/gltf+json",buffer:Buffer.from(embeddedFixture())});
+  await p.waitForFunction(()=>document.querySelector('[data-fact="format"]')?.textContent==="gltf");
+  assert.equal(await p.locator("#memo").inputValue(),"");assert(!(await p.locator('[data-check="shape"]').isChecked()));
+  await p.locator('[data-slot="SEK-3D-ARCH-HIMEJI-01"]').click();assert(await p.locator("#preview").isDisabled());assert(!(await p.locator("#metadata").isVisible()));
+  assert(await p.evaluate(()=>localStorage.length+sessionStorage.length===0&&document.documentElement.scrollWidth<=innerWidth+2));
+  assert.deepEqual(errors,[]);assert(requests.every(u=>u.startsWith(origin)));
+ }finally{await context.close();}
+});
+test("invalid and blocked models cannot load external resources or become public",async()=>{
+ const {fixture}=await import("./model-fixture.mjs");
+ const {p,context,errors,requests}=await pageAt(320,740,true,"model-review.html");
+ try{
+  const name="SEK-3D-ARCH-GIZA-01.glb",f=fixture();f.doc.buffers[0].uri="https://example.invalid/model.bin";
+  await p.locator("#file").setInputFiles({name,mimeType:"model/gltf-binary",buffer:Buffer.from(f.glb())});
+  await p.waitForFunction(()=>document.querySelector("#intake-status").textContent.startsWith("保留"));assert(await p.locator("#preview").isDisabled());assert(await p.locator("#report").isDisabled());
+  await p.locator("#file").setInputFiles({name,mimeType:"model/gltf-binary",buffer:Buffer.from(fixture().glb())});
+  await p.waitForFunction(()=>document.querySelector("#intake-status").textContent.includes("基本条件に一致"));
+  await p.locator("#preview").click();await p.waitForFunction(()=>document.querySelector("#display-status").textContent.includes("表示できませんでした"));
+  assert(await p.locator("#metadata").isVisible());assert(await p.locator("#fallback").isVisible());assert.equal(await p.locator("#stage canvas").count(),0);
+  assert.deepEqual(errors,[]);assert(requests.every(u=>u.startsWith(origin)));
  }finally{await context.close();}
 });

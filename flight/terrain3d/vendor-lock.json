@@ -8,8 +8,17 @@
   "files": {
     "three.module.min.js": "20d3c112761a519c7780a5ccc9f72a40937fa83b",
     "three.core.min.js": "70c40977daa0f6e1e312c6b58e9bfe49cb5a87a4",
-    "LICENSE": "cf781430404b0ae0ba7d8dea3457a3515dd7c9b9"
+    "LICENSE": "cf781430404b0ae0ba7d8dea3457a3515dd7c9b9",
+    "addons/loaders/GLTFLoader.js": "060fe0c9d08081ee5013793a17313a335ae716ab",
+    "addons/utils/BufferGeometryUtils.js": "a609adeb1bcab12714784904ffaf495d8760b549"
   },
   "hashType": "Git SHA-1 blob",
-  "distribution": "exact upstream browser modules; no npm transitive dependencies; no CDN"
+  "distribution": "upstream browser modules plus two addons with relative import paths; no CDN",
+  "addons": {
+    "sourceBlobs": {
+      "addons/loaders/GLTFLoader.js": "38f8c14fb500631f01d39cd54c202eefddcf0987",
+      "addons/utils/BufferGeometryUtils.js": "c84dc7b2bbc99849373e17a6efae609e326f9536"
+    },
+    "onlyChange": "from 'three'; -> from '../../three.module.min.js';"
+  }
 }

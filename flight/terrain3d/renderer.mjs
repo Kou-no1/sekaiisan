@@ -2,6 +2,11 @@
 import * as THREE from "./vendor/three.module.min.js";
 const palettes={volcano:[0x8d7158,0xd6a76b,0xa96443,0xe0b88a,0x945949,0xc58a5b],river:[0xd3a46c,0xa96947,0xe1c293,0xb5845f,0xd9b48b,0x98694f],glacier:[0x918e89]};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function disposeObject(root){
+ const geometries=new Set(),materials=new Set(),textures=new Set(),images=new Set();
+ root?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m){materials.add(m);for(const v of Object.values(m))if(v?.isTexture){textures.add(v);if(v.image?.close)images.add(v.image);}}});
+ for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();for(const i of images)i.close();
+}
 export function mountTerrain(host,{onError,onView,onPart,comparison=false,ariaLabel="模式地形の3D模型。矢印キーで視点、プラスとマイナスで拡大縮小。"}={}){
  if(String(THREE.REVISION)!=="180")throw Error("Unexpected Three.js version");
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
@@ -16,8 +21,7 @@ export function mountTerrain(host,{onError,onView,onPart,comparison=false,ariaLa
  let disposed=false,raf=0,yaw=.72,pitch=.48,zoom=1,quality="standard";
  let target=new THREE.Vector3(0,1.05,0);
  function disposeGroup(){
-  for(const object of group.children){object.geometry?.dispose();object.material?.dispose();}
-  group.clear();
+  disposeObject(group);group.clear();
  }
  function fail(message){if(!disposed){dispose();onError?.(message);}}
  function request(){
@@ -76,6 +80,18 @@ export function mountTerrain(host,{onError,onView,onPart,comparison=false,ariaLa
   if(!bounds.isEmpty())bounds.getCenter(target);
   updateCamera();
  }
+ // Adopt an already validated detached scene. Normalize for viewing only, not measurement.
+ function setImportedScene(object){
+  if(disposed||!object?.isObject3D||object.parent)throw Error("Invalid imported scene");
+  object.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(object,true),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),extent=Math.max(size.x,size.y,size.z);
+  if(bounds.isEmpty()||![...size.toArray(),...center.toArray()].every(Number.isFinite)||extent<=1e-8||extent>1e8||center.length()>1e8)throw Error("Invalid imported bounds");
+  disposeGroup();group.scale.setScalar(1);
+  const wrapper=new THREE.Group(),factor=3.8/extent;
+  wrapper.scale.setScalar(factor);wrapper.position.copy(center).multiplyScalar(-factor);wrapper.add(object);group.add(wrapper);
+  target.set(0,0,0);updateCamera();
+  return size.toArray();
+ }
  function getView(){return {yaw,pitch,zoom};}
  function setView(value){
   if(disposed||!value||![value.yaw,value.pitch,value.zoom].every(Number.isFinite))return;
@@ -124,5 +140,5 @@ export function mountTerrain(host,{onError,onView,onPart,comparison=false,ariaLa
   document.removeEventListener("visibilitychange",visibility);for(const [name,fn] of events)canvas.removeEventListener(name,fn);
   pointers.clear();disposeGroup();renderer.dispose();try{renderer.forceContextLoss();}catch{}canvas.remove();
  }
- return {setModel,setParts,changeView,getView,setView,setQuality(value){quality=value==="low"?"low":"standard";resize();},dispose,getStats(){return {triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio()};}};
+ return {setModel,setParts,setImportedScene,changeView,getView,setView,setQuality(value){quality=value==="low"?"low":"standard";resize();},dispose,getStats(){return {triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio()};}};
 }
