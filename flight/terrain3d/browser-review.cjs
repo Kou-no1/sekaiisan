@@ -1,7 +1,7 @@
 "use strict";
 // Local-only controlled browser QA; never contacts external sites.
 const {test}=require("node:test"),assert=require("node:assert/strict"),http=require("node:http"),fs=require("node:fs"),path=require("node:path"),{chromium}=require("playwright");
-const root=path.resolve(__dirname,"../.."),prefix="/sekaiisan/",allow=new Set(["flight/museum.js",...["index.html","terrain.css","model.mjs","app.mjs","renderer.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/LICENSE"].map(p=>"flight/terrain3d/"+p)]);
+const root=path.resolve(__dirname,"../.."),prefix="/sekaiisan/",allow=new Set(["flight/museum.js","flight/architecture.js",...["index.html","architecture.html","architecture-model.mjs","architecture-app.mjs","terrain.css","model.mjs","app.mjs","renderer.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/LICENSE"].map(p=>"flight/terrain3d/"+p)]);
 let server,browser,origin;
 test.before(async()=>{
  server=http.createServer((req,res)=>{const pathname=new URL(req.url,"http://localhost").pathname;if(!pathname.startsWith(prefix)||!allow.has(pathname.slice(prefix.length))){res.writeHead(404);return res.end();}const file=path.join(root,pathname.slice(prefix.length));res.setHeader("Content-Type",file.endsWith(".html")?"text/html; charset=utf-8":file.endsWith(".css")?"text/css":/\.m?js$/.test(file)?"application/javascript":"text/plain");fs.createReadStream(file).pipe(res);});
@@ -9,11 +9,11 @@ test.before(async()=>{
  browser=await chromium.launch({headless:true,channel:"chromium",args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 });
 test.after(async()=>{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));});
-async function pageAt(width,height,block=false){
+async function pageAt(width,height,block=false,page="index.html"){
  const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce"}),p=await context.newPage(),errors=[],requests=[];
  p.on("pageerror",e=>errors.push(e.message));p.on("request",r=>requests.push(r.url()));
  await p.route("**/*",route=>!route.request().url().startsWith(origin)||block&&route.request().url().includes("/vendor/")?route.abort():route.continue());
- await p.goto(origin+"flight/terrain3d/index.html");await p.locator("#app").waitFor({state:"visible"});return {p,context,errors,requests};
+ await p.goto(origin+"flight/terrain3d/"+page);await p.locator("#app").waitFor({state:"visible"});return {p,context,errors,requests};
 }
 test("3D lazy loading, 3 types, touch-size buttons, section and fallback preserve state",async()=>{
  for(const [width,height] of [[320,720],[768,1024],[1440,900]]){
@@ -55,5 +55,50 @@ test("WebGL context loss switches to 2D without dropping the experiment or text"
   await p.locator("#stage3d canvas").evaluate(c=>c.dispatchEvent(new Event("webglcontextlost",{cancelable:true})));
   await p.locator("#section2d").waitFor({state:"visible"});assert.equal(await p.locator("#stage3d canvas").count(),0);
   assert.equal(await p.locator("#step").textContent(),"1 / 5 回");assert.equal(await p.locator("#notes").inputValue(),"TEST_CONTEXT_LOST");assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+
+test("architecture 3D uses the same stack widths, selected parts and water counts as the accessible 2D view",async()=>{
+ for(const [width,height] of [[320,740],[768,1024],[1440,900]]){
+  const {p,context,errors,requests}=await pageAt(width,height,false,"architecture.html");
+  try{
+   assert.equal(requests.some(u=>u.includes("renderer.mjs")||u.includes("/vendor/")),false);
+   const act=id=>p.locator('[data-action="'+id+'"]'),choose=id=>p.locator('[data-site="'+id+'"]'),part=id=>p.locator('[data-part="'+id+'"]');
+   for(let i=0;i<4;i++)await act("plus").click();
+   assert(await act("plus").isDisabled());assert((await p.locator("#result").textContent()).includes("100・82・64・46・28"));
+   await p.locator("#notes").fill("TEST_GIZA");await p.locator('[data-answer="0"]').click();await p.locator("#check").click();assert((await p.locator("#feedback").textContent()).includes("一致"));
+   await p.locator("#show3d").click();await p.locator("#view-controls").waitFor({state:"visible"});
+   await p.locator('[data-view="front"]').click();await p.locator("#stage3d canvas").click();assert.equal(await part("shape").getAttribute("aria-pressed"),"true");
+   assert((await p.locator("#part-detail").textContent()).includes("全体の輪郭"));
+   await p.locator('[data-view="top"]').click();await p.locator('[data-view="in"]').click();await p.locator('[data-view="reset"]').click();
+   await act("straight").click();assert((await p.locator("#result").textContent()).includes("100・100・100・100・100"));
+   await choose("himeji").click();await act("explode").click();assert.equal(await act("explode").getAttribute("aria-pressed"),"true");
+   await part("wood").click();assert((await p.locator("#part-detail").textContent()).includes("木の構造"));await act("layer-wood").click();assert((await p.locator("#part-detail").textContent()).includes("非表示"));
+   assert((await p.locator("#result").textContent()).includes("2 / 3"));await act("layer-wood").click();await act("explode").click();
+   await p.locator("#notes").fill("TEST_HIMEJI");
+   await choose("machu").click();for(let i=0;i<3;i++)await act("rain").click();assert(await act("rain").isDisabled());
+   assert((await p.locator('[data-count="remaining"] strong').textContent()).includes("3個"));assert.equal(await p.locator('[data-count="remaining"] .filled').count(),3);
+   await act("closed").click();assert.equal(await p.locator('[data-count="remaining"] .filled').count(),9);assert((await p.locator("#result").textContent()).includes("9 − 出た水 0 = 残った水 9"));
+   await p.locator("#quality").click();assert.equal(await p.locator("#quality").getAttribute("aria-pressed"),"true");
+   await p.locator("#stage3d canvas").evaluate(c=>c.dispatchEvent(new Event("webglcontextlost",{cancelable:true})));
+   await p.locator("#section2d").waitFor({state:"visible"});assert.equal(await p.locator("#stage3d canvas").count(),0);assert.equal(await p.locator('[data-count="remaining"] .filled').count(),9);
+   await choose("giza").click();assert.equal(await p.locator("#notes").inputValue(),"TEST_GIZA");assert((await p.locator("#result").textContent()).includes("100・100・100・100・100"));
+   await choose("himeji").click();assert.equal(await p.locator("#notes").inputValue(),"TEST_HIMEJI");
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert((await p.locator("#show3d").boundingBox()).height>=48);
+   assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);
+   assert(requests.every(u=>u.startsWith(origin)));
+  }finally{await context.close();}
+ }
+});
+test("architecture blocked Three.js keeps the same prediction, part buttons and count-based task in 2D",async()=>{
+ const {p,context,errors}=await pageAt(390,844,true,"architecture.html");
+ try{
+  await p.locator('[data-site="machu"]').click();await p.locator('[data-action="rain"]').click();await p.locator('[data-answer="2"]').click();
+  await p.locator("#show3d").click();await p.waitForFunction(()=>document.querySelector("#display-status").textContent.includes("読み込めません"));
+  assert(await p.locator("#section2d").isVisible());assert.equal(await p.locator('[data-count="remaining"] .filled').count(),1);
+  await p.locator('[data-action="closed"]').click();assert.equal(await p.locator('[data-count="remaining"] .filled').count(),3);
+  await p.locator('[data-part="water"]').click();assert((await p.locator("#part-detail").textContent()).includes("水の通り道"));
+  assert.equal(await p.locator('[data-answer="2"]').getAttribute("aria-pressed"),"true");
+  await p.locator("#check").click();assert((await p.locator("#feedback").textContent()).includes("一致"));assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });

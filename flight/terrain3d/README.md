@@ -12,3 +12,6 @@
 model.mjs: 学習状態と描画用数値を生成する純粋ロジック（museum.jsの正本を利用）。
 renderer.mjs: Three.js r180／WebGL2の描画、カメラ、入力、サイズ・品質、解放、エラー通知。app.mjs: HTML操作と状態・2D代替。vendor-lock.json: 公式コミット、MITライセンス、各Git blob SHAを固定。公式原本3ファイルとバイト一致。依存CDNなし。更新は別コミット・全テスト・ライセンス照合。GLB読込はこの初版では未実装。
 `node --test flight/terrain3d/model.test.cjs`、ブラウザ回帰はplaywright 1.56.1＋Chromium、`node --test flight/terrain3d/browser-review.cjs`。新しい専用CIで実行する。実機・FPS・印刷・読み上げ・児童試用・監修は別途必要。詳細はDESIGN.mdとMODEL-BRIEFS.md。
+
+## Phase 2 / 建築3D（2026-12-13）
+Phase1の専用CI 49085681752・既存総合CI 49085681710は全成功。独立試作ページ architecture.html を追加し、地形試作との相互移動を用意。従来の建築学習、公開候補39ファイル、mainは変更しない。ギザでは1〜5段の幅を既存stackModelに従って表示。姫路では一般化された木・漆喰・屋根の表示切替・説明用分離。正面壁は観察用に省略し、実物の部材配置ではない。マチュ・ピチュでは段々の土地の説明と別に、既存waterModelで計数する水の収支模型（流体解析なし）。3D描画は共通rendererの名前付き部位・Raycasterを使い、ドラッグと短い選択タップを区別する。ボタンと文字の説明は同じ部位ID、2D代替でも数値・選択・予想・文章が残る。サイト別の状態・文章はページ内だけで保持し、永続保存・外部送信なし。GLB未制作・未読込。実機・性能・実際の建物との照合は別工程。新CI結果はPR #10の最新コミットで確認。
