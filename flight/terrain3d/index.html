@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:"><title>大地のひみつ｜3D地形実験室（開発試作）</title><link rel="stylesheet" href="terrain.css"><script src="../museum.js" defer></script><script type="module" src="app.mjs"></script></head>
+<body><header><div class="wrap"><a href="../../index.html">← 世界遺産ちきゅうぎへ</a><p class="eyebrow">MANABITANE · EARTH LAB / 開発試作</p><h1>大地のひみつ 3D実験室</h1><p>山や谷の形を予想して、横から、上から、断面から確かめよう。</p></div></header>
+<main class="wrap">
+<p class="notice"><strong>学習用の模式模型</strong>：実際の富士山・峡谷・ヨセミテの測量地形ではありません。高さ・幅・操作回数に実際の単位はなく、噴火や災害を予測するものではありません。既存2D実験の形を立体に広げています。</p>
+<noscript><p>操作にはJavaScriptが必要です。<a href="../pack/geology-experiment.html">紙の地形実験教材</a>でも学べます。</p></noscript>
+<div id="app" hidden>
+<section class="panel"><h2>1. 大地のはたらきを選ぼう</h2><div class="buttons modes" id="modes" role="group" aria-label="地形のはたらき"></div><p id="theme"></p><h3>まず予想しよう</h3><p id="question"></p><div class="buttons" id="predictions" role="group" aria-label="変化の予想"></div><p class="hint">予想を選ばなくても実験できます。正誤は記録しません。</p></section>
+<section class="panel experiment"><h2>2. 形を変えて、見比べよう</h2>
+<div class="buttons" role="group" aria-label="表示方法"><button id="show2d" aria-pressed="true">2D断面</button><button id="show3d" aria-pressed="false">3D模型を開く</button></div>
+<p id="display-status" role="status">2D断面で学習できます。3Dは自分で選んだときだけ読み込みます。</p>
+<div class="stage" id="stage3d" hidden></div><canvas id="section2d" width="800" height="380" role="img" aria-label="現在の模式断面">断面は下の説明でも確認できます。</canvas>
+<p class="hint" id="legend">実線＝現在の断面。点線＝はじめの断面（比較ON時）。</p>
+<div id="view-controls" hidden>
+<p class="hint">模型の上でドラッグ・ピンチ、または下のボタンで視点を変えよう。自動回転はありません。</p>
+<div class="buttons view" role="group" aria-label="視点を変える"><button data-view="left">左へ回す</button><button data-view="right">右へ回す</button><button data-view="front">横から</button><button data-view="top">上から</button><button data-view="in">拡大 ＋</button><button data-view="out">縮小 −</button><button data-view="reset">視点リセット</button><button id="cut" aria-pressed="true">断面：ON</button><button id="quality" aria-pressed="false">軽量表示</button></div>
+</div>
+<div class="progress"><strong id="step" role="status">0 / 5 回</strong><progress id="progress" max="5" value="0" aria-label="模式模型の操作回数"></progress></div>
+<div class="buttons actions"><button id="advance" class="primary">変化を進める</button><button id="undo">1回戻す</button><button id="reset">はじめから</button><button id="outline" aria-pressed="true">はじめの断面：ON</button></div>
+<p id="observation" class="result" aria-live="polite"></p><p id="explanation"></p><p class="hint">水・氷・溶岩の流れを計算したものではありません。火山は断面を中心軸の周りに広げ、谷は奥行き方向に同じ断面を伸ばした模型です。断面OFFでは最初の輪郭線を省きます。</p>
+</section>
+<section class="panel"><h2>3. 自分の言葉で説明しよう</h2><label for="notes">どこがどう変わった？ 何を根拠に考えた？</label><textarea id="notes" maxlength="600" rows="4" placeholder="例：はじめの断面と比べて…"></textarea><p class="hint">入力はこのページ内だけです。記録・採点・自動保存・外部送信は行いません。必要な文章はコピーしてください。</p><div class="buttons"><a id="source" href="../../index.html#fuji" target="_blank" rel="noopener noreferrer">実際の世界遺産を見る（別タブ）</a><a href="../pack/geology-experiment.html" target="_blank" rel="noopener noreferrer">関連する無料紙教材（別タブ）</a></div></section>
+</div><p id="fatal" role="alert" hidden>模型を準備できませんでした。<a href="../pack/geology-experiment.html">紙の教材を使う</a>。</p>
+<footer>🌱まなびたね / manabitane.jp ｜ 開発試作・未公開候補。<a href="vendor/LICENSE">Three.js MITライセンス</a>。地形の説明は既存の地形実験室の資料に基づきます。<a href="../guide.html" target="_blank" rel="noopener noreferrer">利用ガイド</a>。</footer>
+</main></body></html>

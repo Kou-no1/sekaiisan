@@ -1,0 +1,93 @@
+// Reusable rendering adapter. No learning decisions, persistence, network URLs or automatic motion.
+import * as THREE from "./vendor/three.module.min.js";
+const palettes={volcano:[0x8d7158,0xd6a76b,0xa96443,0xe0b88a,0x945949,0xc58a5b],river:[0xd3a46c,0xa96947,0xe1c293,0xb5845f,0xd9b48b,0x98694f],glacier:[0x918e89]};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function mountTerrain(host,{onError,onView}={}){
+ if(String(THREE.REVISION)!=="180")throw Error("Unexpected Three.js version");
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
+ const canvas=renderer.domElement;
+ canvas.setAttribute("aria-label","模式地形の3D模型。矢印キーで視点、プラスとマイナスで拡大縮小。");
+ canvas.tabIndex=0;canvas.className="terrain-canvas";
+ renderer.setClearColor(0xe6eff3);
+ const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-4,4,4,-4,.1,40);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x546573,2));
+ const sun=new THREE.DirectionalLight(0xffecd1,2.1);sun.position.set(-4,8,6);scene.add(sun);
+ const group=new THREE.Group();group.scale.set(2.6,3.2,2.6);scene.add(group);
+ let disposed=false,raf=0,yaw=.72,pitch=.48,zoom=1,quality="standard";
+ let target=new THREE.Vector3(0,1.05,0);
+ function disposeGroup(){
+  for(const object of group.children){object.geometry?.dispose();object.material?.dispose();}
+  group.clear();
+ }
+ function fail(message){if(!disposed){dispose();onError?.(message);}}
+ function request(){
+  if(disposed||raf||document.hidden)return;
+  raf=requestAnimationFrame(()=>{raf=0;if(disposed||document.hidden)return;try{renderer.render(scene,camera);}catch{fail("3D描画が停止しました。2D図解を使えます。");}});
+ }
+ function updateCamera(){
+  const r=10,p=clamp(pitch,.05,Math.PI/2-.025);
+  camera.position.set(target.x+r*Math.sin(yaw)*Math.cos(p),target.y+r*Math.sin(p),target.z+r*Math.cos(yaw)*Math.cos(p));
+  camera.lookAt(target);camera.zoom=zoom;camera.updateProjectionMatrix();request();
+ }
+ function resize(){
+  if(disposed)return;
+  const width=Math.max(1,Math.floor(host.clientWidth)),height=Math.max(1,Math.floor(host.clientHeight));
+  const ratio=width/height,span=5.8;
+  camera.left=-span/2*Math.max(1,ratio);camera.right=-camera.left;
+  camera.top=span/2*Math.max(1,1/ratio);camera.bottom=-camera.top;
+  renderer.setPixelRatio(quality==="low"?1:Math.min(1.25,window.devicePixelRatio||1));
+  renderer.setSize(width,height,false);camera.updateProjectionMatrix();request();
+ }
+ function makeMesh(positions,color,indices=null){
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  if(indices)g.setIndex(indices);g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.94,metalness:0,side:THREE.DoubleSide}));
+ }
+ function setModel(data,id,cut,outline){
+  if(disposed)return;
+  disposeGroup();
+  const colors=palettes[id],top=id==="volcano"?0xa98b66:id==="river"?0xc19b72:0x949c9e;
+  group.add(makeMesh(data.positions,top,data.indices),makeMesh(data.walls,0x8f7964));
+  data.bands.forEach((b,i)=>group.add(makeMesh(b,colors[i%colors.length])));
+  if(cut&&outline){
+   const g=new THREE.BufferGeometry().setAttribute("position",new THREE.Float32BufferAttribute(data.before,3));
+   const l=new THREE.Line(g,new THREE.LineDashedMaterial({color:0x173f61,dashSize:.065,gapSize:.04,depthTest:false}));l.computeLineDistances();l.renderOrder=5;group.add(l);
+  }
+  target.set(0,1.05,cut?-.9:0);updateCamera();
+ }
+ function changeView(action){
+  if(disposed)return;
+  if(action==="left")yaw-=Math.PI/12;
+  if(action==="right")yaw+=Math.PI/12;
+  if(action==="in")zoom=clamp(zoom*1.15,.7,2);
+  if(action==="out")zoom=clamp(zoom/1.15,.7,2);
+  if(action==="front"){yaw=0;pitch=.05;}
+  if(action==="top"){yaw=0;pitch=Math.PI/2-.025;}
+  if(action==="reset"){yaw=.72;pitch=.48;zoom=1;}
+  updateCamera();onView?.();
+ }
+ const pointers=new Map();
+ function down(e){if(e.button!==0&&e.pointerType==="mouse")return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch{}}
+ function move(e){
+  const old=pointers.get(e.pointerId);if(!old)return;
+  const other=[...pointers].find(([k])=>k!==e.pointerId)?.[1];
+  if(other&&pointers.size===2){const before=Math.hypot(old.x-other.x,old.y-other.y),after=Math.hypot(e.clientX-other.x,e.clientY-other.y);if(before>8)zoom=clamp(zoom*after/before,.7,2);}
+  else if(pointers.size===1){yaw-=(e.clientX-old.x)*.007;pitch=clamp(pitch+(e.clientY-old.y)*.005,.05,Math.PI/2-.025);}
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});updateCamera();
+ }
+ function up(e){pointers.delete(e.pointerId);}
+ function key(e){const map={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"top",ArrowDown:"front","+":"in","=":"in","-":"out",Home:"reset"};if(map[e.key]){e.preventDefault();changeView(map[e.key]);}}
+ function lost(e){e.preventDefault();queueMicrotask(()=>fail("3Dの描画機能が利用できなくなりました。2D図解を使えます。"));}
+ function visibility(){if(document.hidden&&raf){cancelAnimationFrame(raf);raf=0;}else request();}
+ const events=[["pointerdown",down],["pointermove",move],["pointerup",up],["pointercancel",up],["lostpointercapture",up],["keydown",key],["webglcontextlost",lost]];
+ for(const [name,fn] of events)canvas.addEventListener(name,fn);
+ const observer=new ResizeObserver(resize);document.addEventListener("visibilitychange",visibility);
+ host.replaceChildren(canvas);observer.observe(host);resize();updateCamera();
+ function dispose(){
+  if(disposed)return;disposed=true;
+  if(raf)cancelAnimationFrame(raf);observer.disconnect();
+  document.removeEventListener("visibilitychange",visibility);for(const [name,fn] of events)canvas.removeEventListener(name,fn);
+  pointers.clear();disposeGroup();renderer.dispose();try{renderer.forceContextLoss();}catch{}canvas.remove();
+ }
+ return {setModel,changeView,setQuality(value){quality=value==="low"?"low":"standard";resize();},dispose,getStats(){return {triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio()};}};
+}
