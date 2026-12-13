@@ -2,7 +2,8 @@
 // Exact committed public-runtime candidate, never a deployment. Local review files stay separate.
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),{execFileSync}=require("node:child_process");
 const {FILES}=require("./package-release-preview.cjs"),{revision,stamp}=require("./stamp-release-assets.cjs"),{auditTracked}=require("./check-geology-release.cjs");
-const ROOT=path.resolve(__dirname,".."),CANDIDATE="1.40-rc.1";
+const ROOT=path.resolve(__dirname,".."),CANDIDATE="1.40-rc.6";
+const RELEASE_SCOPE=Object.freeze({stage:"final-technical-candidate",documentaryCatalogEntries:4,documentaryMedia:"external",musePlanned:36,museIncluded:0,unapprovedArtIncluded:false,manualAcceptance:"pending"});
 const LOCAL_ONLY=Object.freeze(["flight/local-preview.md","flight/muse-review.html","flight/muse-review.js","flight/muse-review.md","flight/muse-technical.cjs"]);
 const PUBLIC_FILES=Object.freeze(FILES.filter(p=>!LOCAL_ONLY.includes(p)));
 const BASE="https://candidate.invalid/sekaiisan/";
@@ -59,6 +60,7 @@ function verifyCandidate(destination,expectedCommit,root=ROOT){
  if(!ms.isFile()||ms.isSymbolicLink()||ms.size>256*1024)throw Error("Invalid candidate manifest file");
  const m=JSON.parse(fs.readFileSync(manifestPath,"utf8"));
  if(!m||m.candidate!==CANDIDATE||m.status!=="unpublished-public-runtime-candidate"||m.publicationReady!==false||m.commit!==expectedCommit)throw Error("Candidate identity, commit or publication status mismatch");
+ if(JSON.stringify(m.releaseScope)!==JSON.stringify(RELEASE_SCOPE))throw Error("Candidate release scope mismatch");
  if(JSON.stringify(m.excludedLocalOnly)!==JSON.stringify(LOCAL_ONLY))throw Error("Local-only exclusion list mismatch");
  if(!Array.isArray(m.files)||m.files.length!==PUBLIC_FILES.length)throw Error("Candidate file count mismatch");
  const expected=new Set(PUBLIC_FILES),manifestEntries=new Map();
@@ -106,7 +108,7 @@ function build(destination,root=ROOT){
  const staging=fs.mkdtempSync(path.join(parent,"public-candidate-"));
  try{
   for(const [name,bytes] of data){const target=path.join(staging,"site",name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,bytes,{flag:"wx"});}
-  const manifest={candidate:CANDIDATE,status:"unpublished-public-runtime-candidate",publicationReady:false,commit,scope:"Static local links and exact committed asset bytes; remote resources, physical devices, content and rights not certified.",excludedLocalOnly:LOCAL_ONLY,checks:audit,files:entries.map(e=>({path:e.name,bytes:data.get(e.name).length,sha256:crypto.createHash("sha256").update(data.get(e.name)).digest("hex")}))};
+  const manifest={candidate:CANDIDATE,status:"unpublished-public-runtime-candidate",publicationReady:false,commit,scope:"Static local links and exact committed asset bytes; remote resources, physical devices, content and rights not certified.",releaseScope:RELEASE_SCOPE,excludedLocalOnly:LOCAL_ONLY,checks:audit,files:entries.map(e=>({path:e.name,bytes:data.get(e.name).length,sha256:crypto.createHash("sha256").update(data.get(e.name)).digest("hex")}))};
   fs.writeFileSync(path.join(staging,"candidate-manifest.json"),JSON.stringify(manifest,null,2)+"\n",{flag:"wx"});
   verifyCandidate(staging,commit,root);
   if(fs.existsSync(destination))throw Error("Output appeared; refusing overwrite");fs.renameSync(staging,destination);
@@ -114,4 +116,4 @@ function build(destination,root=ROOT){
  }finally{if(fs.existsSync(staging))fs.rmSync(staging,{recursive:true,force:true});}
 }
 if(require.main===module){try{const args=process.argv.slice(2);let result;if(args[0]==="--verify"&&args.length===3)result=verifyCandidate(args[1],args[2]);else if(args.length===1&&args[0]!=="--verify")result=build(args[0]);else throw Error("Usage: node flight/package-public-candidate.cjs <new-directory> OR --verify <candidate-directory> <trusted-full-commit-sha>");console.log(JSON.stringify(result,null,2));}catch(e){console.error(e.message);process.exitCode=1;}}
-module.exports={CANDIDATE,LOCAL_ONLY,PUBLIC_FILES,localTarget,auditPublic,build,verifyCandidate};
+module.exports={CANDIDATE,RELEASE_SCOPE,LOCAL_ONLY,PUBLIC_FILES,localTarget,auditPublic,build,verifyCandidate};

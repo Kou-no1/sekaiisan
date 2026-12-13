@@ -2658,3 +2658,55 @@ test("RC5 teacher time routes link existing printable materials and never alter 
   await p.emulateMedia({media:"screen"});assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}}
 });
+
+test("final candidate serves only its packaged 39 files at the production subpath and runs learning without Muse",async()=>{
+ const os=require("node:os"),{build,verifyCandidate,PUBLIC_FILES,LOCAL_ONLY,CANDIDATE}=require("./package-public-candidate.cjs");
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"heritage-final-runtime-"));let isolated,x;
+ try{
+  const out=path.join(tmp,"candidate"),result=build(out,root);assert.equal(result.candidate,CANDIDATE);assert.equal(result.publicationReady,false);
+  assert.equal(verifyCandidate(out,result.commit,root).files,39);
+  const site=path.join(out,"site"),prefix="/sekaiisan/",allow=new Set(PUBLIC_FILES);
+  isolated=http.createServer((req,res)=>{
+   let url;try{url=new URL(req.url,"http://localhost");}catch{res.writeHead(400);return res.end();}
+   if(!url.pathname.startsWith(prefix)){res.writeHead(404);return res.end("not found");}
+   let name;try{name=decodeURIComponent(url.pathname.slice(prefix.length))||"index.html";}catch{res.writeHead(400);return res.end();}
+   if(!allow.has(name)){res.writeHead(404);return res.end("not found");}
+   res.setHeader("Content-Type",types[path.extname(name)]||(name.endsWith(".json")?"application/json; charset=utf-8":"application/octet-stream"));
+   fs.createReadStream(path.join(site,name)).pipe(res);
+  });
+  await new Promise(r=>isolated.listen(0,"127.0.0.1",r));
+  const host="http://127.0.0.1:"+isolated.address().port,base=host+prefix;
+  x=await newPage(390,844);const p=x.page;
+  await p.route("**/*",route=>route.request().url().startsWith(host+"/")?route.continue():route.abort());
+  const manifest=JSON.parse(fs.readFileSync(path.join(out,"candidate-manifest.json"),"utf8")),hash=require("node:crypto");
+  for(const file of manifest.files){
+   const response=await p.request.get(base+file.path);assert.equal(response.status(),200,file.path);
+   const bytes=await response.body();assert.equal(bytes.length,file.bytes,file.path);assert.equal(hash.createHash("sha256").update(bytes).digest("hex"),file.sha256,file.path);
+  }
+  for(const name of [...LOCAL_ONLY,"candidate-manifest.json","flight/browser-smoke.cjs","README.md","flight/assets/muse/SEK-FUJI-FLIGHT-1080p.mp4"])assert.equal((await p.request.get(base+name)).status(),404,name);
+  assert.equal((await p.request.get(host+"/index.html")).status(),404);
+  const missing=[];p.on("response",response=>{if(response.url().startsWith(base)&&response.status()>=400)missing.push(response.url());});
+  await p.goto(base);await visible(p,ee+"[open]");
+  const runtime=await p.evaluate(()=>({films:window.EarthCinema?.KEYS?.length,discovery:!!window.EarthDiscovery,review:!!window.EarthMuseReview}));
+  assert.deepEqual(runtime,{films:4,discovery:true,review:false});
+  await p.locator(ee+' [data-ee="compare-start"]').click();await visible(p,em+"[open]");
+  await p.locator(em+' [data-em-discovery="atlas"]').click();await visible(p,ed+"[open]");
+  await p.locator(ed+' [data-ed-field="observation"]').fill("RC6_PACKAGED_FIXTURE");
+  await p.locator(ed+' [data-ed="save"]').click();assert((await p.locator(ed+" [data-ed-status]").textContent()).includes("保存しました"));
+  const saved=await p.evaluate(()=>localStorage.getItem("sekaiisan-discovery-v1"));assert(saved&&saved.includes("RC6_PACKAGED_FIXTURE"));
+  await p.locator(ed+' [data-ed="close"]').click();
+  await p.goto(base+"#himeji");await visible(p,"#cardView");assert((await p.locator("#cardView h2").textContent()).includes("姫路城"));
+  for(const [page,lesson] of [["civilization","c15"],["architecture","himeji"],["culture","krama,taquile"],["conservation","reef"]]){
+   await p.goto(base+"flight/"+page+".html?lesson="+lesson);await visible(p,'[data-learning-jump="writing"]');
+   await p.locator('[data-learning-jump="writing"]').click();assert(await p.locator("[data-learning-export]").isVisible());
+   assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-discovery-v1")),saved);
+  }
+  await p.goto(base+"flight/guide.html");await visible(p,"#teachers");
+  await p.goto(base+"flight/pack/preview.html");assert.equal(await p.locator("main>.sheet").count(),5);assert.equal(await p.locator(".pack-lesson-plans details").count(),3);
+  const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true});assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,5);
+  assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-discovery-v1")),saved);
+  assert.deepEqual(missing,[]);assert.deepEqual(x.errors,[]);
+ }finally{
+  if(x)await x.close();if(isolated?.listening)await new Promise(r=>isolated.close(r));fs.rmSync(tmp,{recursive:true,force:true});
+ }
+});

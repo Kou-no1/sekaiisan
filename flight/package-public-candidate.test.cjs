@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),os=require("node:os"),crypto=require("node:crypto");
-const {LOCAL_ONLY,PUBLIC_FILES,localTarget,auditPublic,build,verifyCandidate}=require("./package-public-candidate.cjs"),{FILES}=require("./package-release-preview.cjs");
+const {CANDIDATE,RELEASE_SCOPE,LOCAL_ONLY,PUBLIC_FILES,localTarget,auditPublic,build,verifyCandidate}=require("./package-public-candidate.cjs"),{FILES}=require("./package-release-preview.cjs");
 const root=path.resolve(__dirname,"..");
 test("public candidate separates all local-only review tools and retains all learning and print pages",()=>{
  assert.equal(LOCAL_ONLY.length,5);assert.equal(PUBLIC_FILES.length,FILES.length-5);assert.equal(new Set(PUBLIC_FILES).size,PUBLIC_FILES.length);
@@ -25,7 +25,7 @@ test("public runtime candidate has exact hashes, no local tools, no overwrite an
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"heritage-public-candidate-"));
  try{
   const out=path.join(tmp,"candidate"),result=build(out,root);assert(result.ok);assert.equal(result.publicationReady,false);
-  const manifest=JSON.parse(fs.readFileSync(path.join(out,"candidate-manifest.json"),"utf8"));assert.equal(manifest.publicationReady,false);assert.equal(manifest.status,"unpublished-public-runtime-candidate");
+  const manifest=JSON.parse(fs.readFileSync(path.join(out,"candidate-manifest.json"),"utf8"));assert.equal(manifest.publicationReady,false);assert.equal(manifest.status,"unpublished-public-runtime-candidate");assert.equal(manifest.candidate,CANDIDATE);assert.deepEqual(manifest.releaseScope,RELEASE_SCOPE);
   assert.deepEqual(manifest.files.map(r=>r.path).sort(),[...PUBLIC_FILES].sort());
   for(const item of manifest.files){const b=fs.readFileSync(path.join(out,"site",item.path));assert.equal(b.length,item.bytes);assert.equal(crypto.createHash("sha256").update(b).digest("hex"),item.sha256);}
   for(const n of LOCAL_ONLY)assert(!fs.existsSync(path.join(out,"site",n)));
@@ -51,6 +51,17 @@ test("extracted public candidate rejects missing, extra, symlink and forged cont
   fs.writeFileSync(mp,JSON.stringify(m));assert.throws(()=>verifyCandidate(out,commit,root),/Committed bytes mismatch/);
   fs.writeFileSync(file,original);fs.writeFileSync(mp,manifestBytes);
   const wrong=JSON.parse(manifestBytes);wrong.publicationReady=true;fs.writeFileSync(mp,JSON.stringify(wrong));assert.throws(()=>verifyCandidate(out,commit,root),/publication status mismatch/);
+  const wrongScope=JSON.parse(manifestBytes);wrongScope.releaseScope.museIncluded=36;fs.writeFileSync(mp,JSON.stringify(wrongScope));assert.throws(()=>verifyCandidate(out,commit,root),/release scope mismatch/);
   fs.writeFileSync(mp,manifestBytes);assert(verifyCandidate(out,commit,root).ok);
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+});
+
+test("final candidate records the split between existing external films and unreceived generated material",()=>{
+ const cinema=require("./cinema.js"),muse=require("./muse-review.js");
+ assert.equal(CANDIDATE,"1.40-rc.6");
+ assert.equal(RELEASE_SCOPE.documentaryCatalogEntries,cinema.KEYS.length);
+ assert.equal(RELEASE_SCOPE.musePlanned,muse.SLOTS.length);
+ assert.equal(RELEASE_SCOPE.museIncluded,0);assert.equal(RELEASE_SCOPE.unapprovedArtIncluded,false);assert.equal(RELEASE_SCOPE.manualAcceptance,"pending");
+ assert.equal(PUBLIC_FILES.length,39);
+ assert(PUBLIC_FILES.every(p=>!p.startsWith("flight/assets/muse/")&&!LOCAL_ONLY.includes(p)));
 });
