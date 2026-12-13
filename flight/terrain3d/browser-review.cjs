@@ -224,3 +224,17 @@ test("six comparison courses recommend matching free worksheets without changing
   await p.locator('[data-course="build-carve"]').click();assert.equal(await p.locator("#notes").inputValue(),"KEEP_NOTE");assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });
+
+test("comparison print record includes current course only and clears after print",async()=>{
+ const {p,context,errors}=await pageAt(390,844,true,"comparison.html");
+ try{
+  await p.locator("#notes").fill("OTHER_PRINT");
+  await p.locator('[data-course="before-river"]').click();await p.locator('[data-step="5"]').click();await p.locator("#notes").fill("CURRENT_PRINT");
+  await p.evaluate(()=>window.dispatchEvent(new Event("beforeprint")));await p.emulateMedia({media:"print"});
+  const record=p.locator("#print-record");assert(await record.isVisible());assert.equal(await record.locator("canvas").count(),2);
+  const text=await record.textContent();assert(text.includes("CURRENT_PRINT"));assert(!text.includes("OTHER_PRINT"));assert(text.includes("実測値ではありません"));assert(!(await p.locator("main").isVisible()));
+  const pdf=await p.pdf({preferCSSPageSize:true});assert(pdf.length>1000);
+  await p.evaluate(()=>window.dispatchEvent(new Event("afterprint")));await p.emulateMedia({media:"screen"});
+  assert(!(await record.isVisible()));assert.equal(await record.locator("canvas").count(),0);assert.equal(await p.locator("#notes").inputValue(),"CURRENT_PRINT");assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});

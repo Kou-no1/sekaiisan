@@ -92,6 +92,28 @@ function start(){
   finally{if(token===sequence){loading=false;$("show3d").disabled=false;}}
  }
  for(const id of ["advance","undo","cut","outline","quality"])$(id).addEventListener("click",()=>set({type:id}));
+ function preparePrint(){
+  const c=model.course(state.course),record=notes.get(state.course),host=$("print-record");
+  host.replaceChildren();
+  function add(tag,value){const e=document.createElement(tag);e.textContent=value;host.append(e);}
+  add("h1","3D地形比較・観察記録");
+  add("h2",c.label+"｜操作 "+state.step+" / 5 回");
+  add("p","模式模型・実測値ではありません。操作回数は実際の年月ではありません。");
+  add("p","問い："+c.question);
+  for(const [i,p] of model.panels(state).entries()){
+   add("h3",p.label+" "+p.title+"｜"+p.step+"回");
+   const canvas=document.createElement("canvas"),source=$("canvas-"+slots[i]);canvas.width=source.width;canvas.height=source.height;canvas.getContext("2d")?.drawImage(source,0,0);host.append(canvas);
+   add("p","模型中央の高さ："+p.centerStart+" → "+p.center+"（任意目盛）");
+   for(const [label,url] of p.sources)add("p",label+" "+url);
+  }
+  add("h3","予想");add("p",record.prediction.trim()||"（未記入）");
+  add("h3","観察・考察");add("p",record.notes.trim()||"（未記入）");
+  add("p","🌱まなびたね / manabitane.jp");
+  host.hidden=false;
+ }
+ window.addEventListener("beforeprint",preparePrint);
+ window.addEventListener("afterprint",()=>{$("print-record").hidden=true;$("print-record").replaceChildren();});
+ $("print-notes").addEventListener("click",()=>{preparePrint();window.print();});
  $("export-notes").addEventListener("click",()=>{
   const c=model.course(state.course),panels=model.panels(state),record=notes.get(state.course);
   const lines=["まなびたね｜3D地形比較・観察記録",c.label,"操作回数："+state.step+" / 5","模式模型・実測値ではありません。操作回数は実際の年月ではありません。","問い："+c.question,...panels.flatMap(p=>[p.label+" "+p.title+"｜"+p.step+"回","模型中央の高さ："+p.centerStart+" → "+p.center+"（任意目盛）",...p.sources.map(([label,url])=>label+" "+url)]),"予想："+(record.prediction.trim()||"（未記入）"),"観察・考察："+(record.notes.trim()||"（未記入）")];
