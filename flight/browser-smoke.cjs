@@ -2724,3 +2724,9 @@ test("immersive controls hide after idle and return on tap at phone and classroo
  await p.waitForFunction(()=>document.querySelector("#ef-root").classList.contains("ef-immersive-idle"));assert(!(await flight.locator(".ef-immersive-menu").isVisible()));await flight.locator(".ef-immersive-surface").click({position:{x:width/2,y:height/2}});assert(await flight.locator('[data-ef="immersive-exit"]').isVisible());await flight.locator('[data-ef="immersive-exit"]').click();assert(await flight.locator(".ef-flight").isVisible());assert.equal(await flight.locator('[data-ef="pause"]').textContent(),"再開");assert.deepEqual(x.errors,[]);
  }finally{await x.close();}}
 });
+
+test("lobby immersive preference starts the selected flight without changing storage",async()=>{
+ const x=await newPage(1000,820,{map:true,images:true});try{
+ const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator("#ef-entry").click();const flight=p.locator("#ef-root"),toggle=flight.locator('[data-ef="immersive-next"]');await toggle.waitFor({state:"visible"});const saved=await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));await toggle.click();assert.equal(await toggle.getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),saved);await flight.locator('[data-ef="film-tour"]').click();assert(await flight.locator(".ef-immersive-surface").isVisible());await flight.locator('[data-ef="immersive-exit"]').click();assert(await flight.locator(".ef-flight").isVisible());assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
