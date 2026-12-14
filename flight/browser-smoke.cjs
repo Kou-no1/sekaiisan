@@ -2710,3 +2710,10 @@ test("final candidate serves only its packaged 39 files at the production subpat
   if(x)await x.close();if(isolated?.listening)await new Promise(r=>isolated.close(r));fs.rmSync(tmp,{recursive:true,force:true});
  }
 });
+
+test("immersive flight hides learning chrome, preserves media and exits without skipping",async()=>{
+ const x=await newPage(1000,820,{map:true,images:true,films:true,motion:true});try{
+ const p=x.page;await holdFirstVideoFrame(p);await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();const flight=p.locator("#ef-root");await flight.locator('[data-ef="arrive-view"]').click();await p.waitForFunction(()=>window.__heldFilmFrames.some(f=>f.args&&!f.cancelled));await p.evaluate(()=>window.__deliverFilmFrames(false));await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="film");
+ const step=await flight.locator("[data-ef-step]").textContent();await p.evaluate(()=>{const r=document.querySelector("#ef-root");r.querySelector('[data-ef="immersive"]').click();});assert(await flight.locator(".ef-immersive-surface").isVisible());assert(!(await flight.locator(".ef-head").isVisible()));assert(!(await flight.locator(".ef-flight").isVisible()));assert(await flight.locator(".ef-immersive-credit a").first().isVisible());await p.keyboard.press("Escape");assert(!(await flight.locator(".ef-immersive-surface").isVisible()));assert(await flight.locator(".ef-flight").isVisible());assert.equal(await flight.locator("[data-ef-step]").textContent(),step);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
