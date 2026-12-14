@@ -1,7 +1,7 @@
 "use strict";
 // Local-only controlled browser QA; never contacts external sites.
 const {test}=require("node:test"),assert=require("node:assert/strict"),http=require("node:http"),fs=require("node:fs"),path=require("node:path"),{chromium}=require("playwright");
-const root=path.resolve(__dirname,"../.."),prefix="/sekaiisan/",allow=new Set(["flight/museum.js","flight/architecture.js",...["index.html","architecture.html","architecture-model.mjs","architecture-app.mjs","comparison.html","comparison-model.mjs","comparison-app.mjs","model-review.html","model-review.mjs","model-intake.mjs","model-loader.mjs","vendor/addons/loaders/GLTFLoader.js","vendor/addons/utils/BufferGeometryUtils.js","terrain.css","model.mjs","app.mjs","renderer.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/LICENSE"].map(p=>"flight/terrain3d/"+p)]);
+const root=path.resolve(__dirname,"../.."),prefix="/sekaiisan/",allow=new Set(["flight/museum.js","flight/architecture.js",...["hub.html","index.html","architecture.html","architecture-model.mjs","architecture-app.mjs","comparison.html","comparison-model.mjs","comparison-app.mjs","model-review.html","model-review.mjs","model-intake.mjs","model-loader.mjs","vendor/addons/loaders/GLTFLoader.js","vendor/addons/utils/BufferGeometryUtils.js","terrain.css","model.mjs","app.mjs","renderer.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/LICENSE"].map(p=>"flight/terrain3d/"+p)]);
 let server,browser,origin;
 test.before(async()=>{
  server=http.createServer((req,res)=>{const pathname=new URL(req.url,"http://localhost").pathname;if(!pathname.startsWith(prefix)||!allow.has(pathname.slice(prefix.length))){res.writeHead(404);return res.end();}const file=path.join(root,pathname.slice(prefix.length));res.setHeader("Content-Type",file.endsWith(".html")?"text/html; charset=utf-8":file.endsWith(".css")?"text/css":/\.m?js$/.test(file)?"application/javascript":"text/plain");fs.createReadStream(file).pipe(res);});
@@ -237,4 +237,23 @@ test("comparison print record includes current course only and clears after prin
   await p.evaluate(()=>window.dispatchEvent(new Event("afterprint")));await p.emulateMedia({media:"screen"});
   assert(!(await record.isVisible()));assert.equal(await record.locator("canvas").count(),0);assert.equal(await p.locator("#notes").inputValue(),"CURRENT_PRINT");assert.deepEqual(errors,[]);
  }finally{await context.close();}
+});
+
+test("static learning hub offers three reachable lessons without loading Three.js",async()=>{
+ for(const width of [320,1440]){
+  const context=await browser.newContext({viewport:{width,height:900}}),p=await context.newPage(),requests=[];
+  p.on("request",r=>requests.push(r.url()));
+  try{
+   await p.goto(origin+"flight/terrain3d/hub.html");
+   assert.equal(await p.locator(".hub-card").count(),3);
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   assert(!requests.some(u=>u.includes("/vendor/")));
+   for(const file of ["index.html","architecture.html","comparison.html"]){
+    await p.locator('.hub-card[href="'+file+'"]').click();await p.locator("#app").waitFor({state:"visible"});
+    assert.equal(await p.locator('nav a[href="hub.html"]').getAttribute("target"),"_blank");
+    await p.goto(origin+"flight/terrain3d/hub.html");
+   }
+   assert(!requests.some(u=>u.includes("/vendor/")));
+  }finally{await context.close();}
+ }
 });

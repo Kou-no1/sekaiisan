@@ -33,10 +33,10 @@ jobs:
         run: |
           node flight/package-release-preview.cjs "$RUNNER_TEMP/terrain3d-review"
           mkdir "$RUNNER_TEMP/terrain3d-review/flight/terrain3d"
-          cp flight/terrain3d/{index.html,architecture.html,comparison.html,terrain.css,app.mjs,model.mjs,architecture-model.mjs,architecture-app.mjs,comparison-model.mjs,comparison-app.mjs,renderer.mjs,vendor-lock.json,README.md,DESIGN.md,MODEL-BRIEFS.md,DEM-INTAKE.md,model-review.html,model-review.mjs,model-intake.mjs,model-loader.mjs,GLB-INTAKE.md} "$RUNNER_TEMP/terrain3d-review/flight/terrain3d/"
+          cp flight/terrain3d/{hub.html,index.html,architecture.html,comparison.html,terrain.css,app.mjs,model.mjs,architecture-model.mjs,architecture-app.mjs,comparison-model.mjs,comparison-app.mjs,renderer.mjs,vendor-lock.json,README.md,DESIGN.md,MODEL-BRIEFS.md,DEM-INTAKE.md,model-review.html,model-review.mjs,model-intake.mjs,model-loader.mjs,GLB-INTAKE.md} "$RUNNER_TEMP/terrain3d-review/flight/terrain3d/"
           cp -r flight/terrain3d/vendor "$RUNNER_TEMP/terrain3d-review/flight/terrain3d/"
           mv "$RUNNER_TEMP/terrain3d-review/preview-manifest.json" "$RUNNER_TEMP/terrain3d-review/base-preview-manifest.json"
-          printf '%s\n' 'BASE manifest is for the original preview files only; terrain3d is an unpublished overlay.' 'Start the loopback server from README-START.txt and open http://127.0.0.1:8765/flight/terrain3d/index.html (terrain) or http://127.0.0.1:8765/flight/terrain3d/architecture.html (architecture) or http://127.0.0.1:8765/flight/terrain3d/comparison.html (comparison) or http://127.0.0.1:8765/flight/terrain3d/model-review.html (adult model intake)' > "$RUNNER_TEMP/terrain3d-review/TERRAIN3D-START.txt"
+          printf '%s\n' 'BASE manifest is for the original preview files only; terrain3d is an unpublished overlay.' 'Start the loopback server from README-START.txt and open http://127.0.0.1:8765/flight/terrain3d/index.html (terrain), http://127.0.0.1:8765/flight/terrain3d/hub.html (hub) or http://127.0.0.1:8765/flight/terrain3d/architecture.html (architecture) or http://127.0.0.1:8765/flight/terrain3d/comparison.html (comparison) or http://127.0.0.1:8765/flight/terrain3d/model-review.html (adult model intake)' > "$RUNNER_TEMP/terrain3d-review/TERRAIN3D-START.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: terrain3d-local-review
