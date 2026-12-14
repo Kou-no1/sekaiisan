@@ -1423,13 +1423,13 @@
     }
     function revealImmersive(){
       if(!immersive)return;
-      const menu=$(".ef-immersive-menu");menu.hidden=false;clearTimeout(immersiveTimer);
-      immersiveTimer=setTimeout(()=>{if(!menu.contains(document.activeElement))menu.hidden=true;},3500);
+      const menu=$(".ef-immersive-menu");menu.hidden=false;root.classList.remove("ef-immersive-idle");clearTimeout(immersiveTimer);
+      immersiveTimer=setTimeout(()=>{if(!menu.contains(document.activeElement)){menu.hidden=true;root.classList.add("ef-immersive-idle");}},3500);
     }
     function endImmersive(focus=true){
       if(!immersive)return;
       immersive=false;immersiveEpoch++;clearTimeout(immersiveTimer);
-      root.classList.remove("ef-immersive");$(".ef-immersive-surface").hidden=true;$(".ef-immersive-menu").hidden=true;
+      root.classList.remove("ef-immersive","ef-immersive-idle");$(".ef-immersive-surface").hidden=true;$(".ef-immersive-menu").hidden=true;
       $(".ef-immersive-credit").replaceChildren();$('[data-ef="immersive"]').setAttribute("aria-pressed","false");
       if(immersiveOwned&&document.fullscreenElement===wrap)document.exitFullscreen?.().catch(()=>{});
       immersiveOwned=false;if(focus&&mode==="flying")$('[data-ef="flight-settings"]').focus({preventScroll:true});
@@ -1443,6 +1443,8 @@
     }
     $(".ef-immersive-surface").addEventListener("click",e=>{if(!e.target.closest("button,a"))revealImmersive();});
     $(".ef-immersive-menu").addEventListener("focusout",()=>revealImmersive());
+    $('[data-ef="immersive-menu"]').addEventListener("focus",()=>revealImmersive());
+    $(".ef-immersive-surface").addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&root.classList.contains("ef-immersive-idle"))revealImmersive();});
     async function full(){try{if(document.fullscreenElement===wrap){await document.exitFullscreen();fullOwned=false;}else if(wrap.requestFullscreen&&!document.fullscreenElement){await wrap.requestFullscreen();if(mode==="closed"){if(document.fullscreenElement===wrap&&document.exitFullscreen)await document.exitFullscreen();return;}fullOwned=true;}else{$('[data-ef="full"]').textContent="画面いっぱい";} }catch(e){$('[data-ef="full"]').textContent="画面いっぱい";}if(map)map.resize();}
     entry.addEventListener("click",()=>{try{open();}catch(e){console.warn("Earth Flight open failed",e);if(snapshot&&mode!=="closed"){try{close();}catch(e2){}}api.message("この端末ではフライトを開始できませんでした。");}});
     root.addEventListener("click",e=>{

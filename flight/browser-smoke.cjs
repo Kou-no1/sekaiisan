@@ -2717,3 +2717,10 @@ test("immersive flight hides learning chrome, preserves media and exits without 
  const step=await flight.locator("[data-ef-step]").textContent();await p.evaluate(()=>{const r=document.querySelector("#ef-root");r.querySelector('[data-ef="immersive"]').click();});assert(await flight.locator(".ef-immersive-surface").isVisible());assert(!(await flight.locator(".ef-head").isVisible()));assert(!(await flight.locator(".ef-flight").isVisible()));assert(await flight.locator(".ef-immersive-credit a").first().isVisible());await p.keyboard.press("Escape");assert(!(await flight.locator(".ef-immersive-surface").isVisible()));assert(await flight.locator(".ef-flight").isVisible());assert.equal(await flight.locator("[data-ef-step]").textContent(),step);assert.deepEqual(x.errors,[]);
  }finally{await x.close();}
 });
+
+test("immersive controls hide after idle and return on tap at phone and classroom sizes",async()=>{
+ for(const [width,height] of [[844,390],[1920,1080]]){const x=await newPage(width,height,{map:true,images:true});try{
+ const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();const flight=p.locator("#ef-root");await flight.locator('[data-ef="pause"]').click();await flight.locator('[data-ef="flight-settings"]').click();await flight.locator('[data-ef="immersive"]').click();
+ await p.waitForFunction(()=>document.querySelector("#ef-root").classList.contains("ef-immersive-idle"));assert(!(await flight.locator(".ef-immersive-menu").isVisible()));await flight.locator(".ef-immersive-surface").click({position:{x:width/2,y:height/2}});assert(await flight.locator('[data-ef="immersive-exit"]').isVisible());await flight.locator('[data-ef="immersive-exit"]').click();assert(await flight.locator(".ef-flight").isVisible());assert.equal(await flight.locator('[data-ef="pause"]').textContent(),"再開");assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}}
+});

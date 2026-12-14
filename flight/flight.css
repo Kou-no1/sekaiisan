@@ -392,3 +392,8 @@
 
 /* Keep the minimal operation trigger unobtrusive; keyboard focus remains visible. */
 #ef-root .ef-immersive-surface>button{opacity:.35}#ef-root .ef-immersive-surface>button:hover,#ef-root .ef-immersive-surface>button:focus-visible{opacity:1}
+
+#ef-root.ef-immersive-idle .ef-immersive-surface>button:not(:focus-visible){opacity:0}
+#ef-root.ef-immersive-idle .ef-immersive-surface>button:focus-visible{opacity:1}
+@media(max-height:500px) and (orientation:landscape){.ef-immersive-menu{max-width:80%}.ef-immersive-credit{font-size:10px;max-width:85%}}
+@media(min-width:1600px) and (min-height:900px){#ef-root .ef-immersive-surface button{min-height:60px;font-size:20px}.ef-immersive-credit{font-size:15px}}
