@@ -1414,6 +1414,14 @@
       $('[data-ef-view="done"] [data-ef="tour-edit"]').hidden=!route?.customTour;
       show("done");syncOptions();
     }
+    // The map attribution can gain lines when tiles load or the viewport rotates.
+    const mapCredit=wrap.querySelector("#attrib");
+    function positionImmersiveCredit(){
+      if(!immersive||!mapCredit)return;
+      const clearance=root.getBoundingClientRect().bottom-mapCredit.getBoundingClientRect().top;
+      root.style.setProperty("--ef-map-clearance",Math.ceil(clearance)+"px");
+    }
+    const creditObserver=window.ResizeObserver?new ResizeObserver(positionImmersiveCredit):null;
     function syncImmersive(){
       if(!immersive)return;
       const credit=$(".ef-immersive-credit"),medium=root.dataset.scenery;
@@ -1430,6 +1438,9 @@
     function endImmersive(focus=true){
       if(!immersive)return;
       immersive=false;immersiveEpoch++;clearTimeout(immersiveTimer);
+      creditObserver?.disconnect();
+      window.removeEventListener("resize",positionImmersiveCredit);
+      root.style.removeProperty("--ef-map-clearance");
       root.classList.remove("ef-immersive","ef-immersive-idle");$(".ef-immersive-surface").hidden=true;$(".ef-immersive-menu").hidden=true;
       $(".ef-immersive-credit").replaceChildren();$('[data-ef="immersive"]').setAttribute("aria-pressed","false");
       if(immersiveOwned&&document.fullscreenElement===wrap)document.exitFullscreen?.().catch(()=>{});
@@ -1439,6 +1450,11 @@
       if(mode!=="flying"||immersive)return;
       setObservationInfo(false);setFlightSettings(false);immersive=true;const epoch=++immersiveEpoch;
       root.classList.add("ef-immersive");$(".ef-immersive-surface").hidden=false;$('[data-ef="immersive"]').setAttribute("aria-pressed","true");
+      positionImmersiveCredit();
+      if(creditObserver&&mapCredit){
+        creditObserver.observe(mapCredit);
+        creditObserver.observe(root);
+      }else window.addEventListener("resize",positionImmersiveCredit);
       syncImmersive();$('[data-ef="immersive-menu"]').focus({preventScroll:true});revealImmersive();
       if(!document.fullscreenElement&&wrap.requestFullscreen)try{Promise.resolve(wrap.requestFullscreen()).then(()=>{if(epoch===immersiveEpoch&&immersive)immersiveOwned=document.fullscreenElement===wrap;else if(document.fullscreenElement===wrap&&!fullOwned)document.exitFullscreen?.().catch(()=>{});}).catch(()=>{});}catch{}
     }

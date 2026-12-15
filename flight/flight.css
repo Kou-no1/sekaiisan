@@ -388,12 +388,18 @@
 .ef-immersive-surface{position:absolute;inset:0;z-index:9;pointer-events:auto;display:flex;align-items:flex-start;justify-content:flex-end;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right));gap:8px}
 .ef-immersive-menu{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:75%}
 #ef-root .ef-immersive-surface button{min-height:48px;background:#071525d9;color:white;border:1px solid #ffffff80;border-radius:10px;padding:8px 12px;font:inherit}
-.ef-immersive-credit{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));max-width:calc(100% - 16px);background:#071525c9;padding:4px 8px;font-size:11px;overflow-wrap:anywhere;color:white}.ef-immersive-credit a{color:white;text-decoration:underline}
+.ef-immersive-credit{
+ position:absolute;bottom:calc(var(--ef-map-clearance,env(safe-area-inset-bottom)) + 6px);
+ left:max(8px,env(safe-area-inset-left));max-width:calc(100% - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)));
+ background:#071525e6;border-radius:8px;padding:4px 8px;font-size:13px;overflow-wrap:anywhere;color:white
+}
+/* A wrapped source still needs a single clickable box, including its center. */
+.ef-immersive-credit a{display:inline-block;vertical-align:middle;max-width:100%;padding:3px 0;color:white;text-decoration:underline}
 
 /* Keep the minimal operation trigger unobtrusive; keyboard focus remains visible. */
 #ef-root .ef-immersive-surface>button{opacity:.35}#ef-root .ef-immersive-surface>button:hover,#ef-root .ef-immersive-surface>button:focus-visible{opacity:1}
 
 #ef-root.ef-immersive-idle .ef-immersive-surface>button:not(:focus-visible){opacity:0}
 #ef-root.ef-immersive-idle .ef-immersive-surface>button:focus-visible{opacity:1}
-@media(max-height:500px) and (orientation:landscape){.ef-immersive-menu{max-width:80%}.ef-immersive-credit{font-size:10px;max-width:85%}}
+@media(max-height:500px) and (orientation:landscape){.ef-immersive-menu{max-width:80%}.ef-immersive-credit{font-size:12px}}
 @media(min-width:1600px) and (min-height:900px){#ef-root .ef-immersive-surface button{min-height:60px;font-size:20px}.ef-immersive-credit{font-size:15px}}
