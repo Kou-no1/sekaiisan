@@ -317,7 +317,7 @@ test("compact flight controls keep primary actions visible and settings optional
  assert.equal(await settings.isVisible(),false);assert.equal(await toggle.getAttribute("aria-expanded"),"false");
  for(const button of await primary.locator("button:visible").all()){const b=await button.boundingBox();assert(b.height>=48&&b.x>=-1&&b.x+b.width<=width+1&&b.y>=0&&b.y+b.height<=height); }
  assert(await dock.evaluate(n=>n.scrollWidth<=n.clientWidth+2));assert(await primary.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
- await toggle.click();assert(await settings.isVisible());assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await settings.locator("button").count(),6);assert(await settings.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
+ await toggle.click();assert(await settings.isVisible());assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await settings.locator("button").count(),7);assert(await settings.locator('[data-ef="immersive"]').isVisible());assert(await settings.evaluate(n=>n.scrollWidth<=n.clientWidth+2));
  const b=await settings.boundingBox();assert(b.y>=0&&b.x>=0&&b.x+b.width<=width+1&&b.y+b.height<=height);
  await root.locator('[data-ef="wide"]').click();assert.equal(await settings.isVisible(),false);assert.equal(await root.locator('[data-ef="wide"]').getAttribute("aria-pressed"),"true");assert.equal(await root.locator("[data-ef-step]").textContent(),step);assert.equal(await root.locator('[data-ef="pause"]').textContent(),"再開");
  await root.locator('[data-ef="wide"]').click();await toggle.click();await root.locator('[data-ef="next"]').click();assert.equal(await settings.isVisible(),false);assert.equal(await root.locator("[data-ef-step]").textContent(),"2 / 3");assert.equal(await p.evaluate(()=>localStorage.getItem("sekaiisan-earth-flight-v1")),before);
@@ -2709,4 +2709,24 @@ test("final candidate serves only its packaged 39 files at the production subpat
  }finally{
   if(x)await x.close();if(isolated?.listening)await new Promise(r=>isolated.close(r));fs.rmSync(tmp,{recursive:true,force:true});
  }
+});
+
+test("immersive flight hides learning chrome, preserves media and exits without skipping",async()=>{
+ const x=await newPage(1000,820,{map:true,images:true,films:true,motion:true});try{
+ const p=x.page;await holdFirstVideoFrame(p);await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();const flight=p.locator("#ef-root");await flight.locator('[data-ef="arrive-view"]').click();await p.waitForFunction(()=>window.__heldFilmFrames.some(f=>f.args&&!f.cancelled));await p.evaluate(()=>window.__deliverFilmFrames(false));await p.waitForFunction(()=>document.querySelector("#ef-root")?.dataset.scenery==="film");
+ const step=await flight.locator("[data-ef-step]").textContent();await p.evaluate(()=>{const r=document.querySelector("#ef-root");r.querySelector('[data-ef="immersive"]').click();});assert(await flight.locator(".ef-immersive-surface").isVisible());assert(!(await flight.locator(".ef-head").isVisible()));assert(!(await flight.locator(".ef-flight").isVisible()));assert(await flight.locator(".ef-immersive-credit a").first().isVisible());await p.keyboard.press("Escape");assert(!(await flight.locator(".ef-immersive-surface").isVisible()));assert(await flight.locator(".ef-flight").isVisible());assert.equal(await flight.locator("[data-ef-step]").textContent(),step);assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
+
+test("immersive controls hide after idle and return on tap at phone and classroom sizes",async()=>{
+ for(const [width,height] of [[844,390],[1920,1080]]){const x=await newPage(width,height,{map:true,images:true});try{
+ const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();const flight=p.locator("#ef-root");await flight.locator('[data-ef="pause"]').click();await flight.locator('[data-ef="flight-settings"]').click();await flight.locator('[data-ef="immersive"]').click();
+ await p.waitForFunction(()=>document.querySelector("#ef-root").classList.contains("ef-immersive-idle"));assert(!(await flight.locator(".ef-immersive-menu").isVisible()));await flight.locator(".ef-immersive-surface").click({position:{x:width/2,y:height/2}});assert(await flight.locator('[data-ef="immersive-exit"]').isVisible());await flight.locator('[data-ef="immersive-exit"]').click();assert(await flight.locator(".ef-flight").isVisible());assert.equal(await flight.locator('[data-ef="pause"]').textContent(),"再開");assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}}
+});
+
+test("lobby immersive preference starts the selected flight without changing storage",async()=>{
+ const x=await newPage(1000,820,{map:true,images:true,motion:true});try{
+ const p=x.page;await p.goto(origin);await mapReady(x,"flight");await p.locator(ee+' [data-key="flight"]').first().click();const flight=p.locator("#ef-root"),toggle=flight.locator('[data-ef="immersive-next"]');await toggle.waitFor({state:"visible"});const saved=await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));await toggle.click();assert.equal(await toggle.getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),saved);await flight.locator('[data-ef="film-tour"]').click();assert(await flight.locator(".ef-immersive-surface").isVisible());await flight.locator('[data-ef="immersive-exit"]').click();assert(await flight.locator(".ef-flight").isVisible());assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
 });
