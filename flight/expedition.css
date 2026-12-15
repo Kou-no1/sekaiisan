@@ -22,3 +22,5 @@
 #ef-expedition-dialog .ex-next .ex-card{border-color:#d6bd80}.ex-next .ex-card h3{font-size:23px}
 @media(max-width:700px){.ex-ranks,.ex-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.ex-region-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ex-card-grid{grid-template-columns:1fr}.ex-medal{width:58px;height:58px;font-size:24px}.ex-rank{gap:10px}.ex-nav{padding:9px 12px}.ex-hero{padding:14px}}
 @media(prefers-reduced-motion:reduce){#ef-expedition-dialog *{animation:none!important;transition:none!important}}
+
+.ex-nav>.ex-nav-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:center}#ef-expedition-dialog [data-ex="park"]{min-height:48px;border-color:#e1c78d}@media(max-width:400px){.ex-nav{flex-wrap:wrap}.ex-nav>.ex-nav-actions{flex:0 0 auto}.ex-nav>div:first-child{min-width:0;flex:1 1 120px}}

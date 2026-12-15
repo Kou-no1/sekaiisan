@@ -1,0 +1,47 @@
+/* Common navigation for the four standalone learning attractions. */
+.learning-quick-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:580px;margin:12px 0}
+.learning-quick-nav button,.learning-transfer-guide .learning-import-entry{box-sizing:border-box;font:inherit;font-size:15px;font-weight:700;min-height:48px;min-width:0;max-width:100%;padding:9px 12px;display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid #d2c28e;border-radius:9px;color:#173945;background:#f1e4bb;white-space:normal;overflow-wrap:anywhere;text-decoration:none;cursor:pointer}
+.learning-quick-nav button[hidden]{display:none!important}
+.learning-quick-nav button:focus-visible,.learning-transfer-guide summary:focus-visible,.learning-transfer-guide .learning-import-entry:focus-visible{outline:3px solid #ffda90;outline-offset:3px}
+.learning-transfer-guide{max-width:680px;margin:8px 0 12px;padding:8px 12px;background:#244b56;border:1px solid #b2c7ce;border-radius:10px;color:#fff;font-size:14px;line-height:1.65}
+.learning-transfer-guide summary{min-height:48px;display:list-item;padding:12px 0;font-size:15px;font-weight:700;cursor:pointer}
+.learning-transfer-guide ol{padding-left:1.5em;margin:4px 0 10px}
+.learning-transfer-guide li{margin:5px 0}
+.learning-transfer-guide p{margin:6px 0}
+.learning-transfer-guide .learning-import-entry{display:inline-flex;margin:4px 0}
+.learning-transfer-guide .learning-guide-note{font-size:13px;color:#e3edf0}
+@media(max-width:420px){.learning-quick-nav{gap:6px;margin:8px 0}.learning-quick-nav button{font-size:14px;padding:8px}.learning-transfer-guide{padding:6px 10px}}
+@media print{.learning-quick-nav,.learning-transfer-guide{display:none!important}}
+
+.learning-copy-panel{margin:24px 0 0;padding:14px 16px;background:#fff;border:1px solid #a9b9b7;border-radius:12px;color:#173945;max-width:680px;overflow-wrap:anywhere}
+.learning-copy-panel h2{font-size:20px;margin:0 0 8px}
+.learning-copy-panel p{font-size:14px;margin:8px 0;line-height:1.65}
+.learning-copy-panel [hidden],.learning-copy-panel[hidden]{display:none!important}
+.learning-copy-panel textarea{box-sizing:border-box;width:100%;max-width:100%;min-height:104px;font:inherit;color:#173945;background:#f6f5ed;border:2px solid #78959b;border-radius:8px;padding:10px}
+.learning-copy-panel [role=status]{min-height:1.5em}
+@media(max-width:420px){.learning-copy-panel{padding:12px}.learning-copy-panel .learning-quick-nav{grid-template-columns:1fr}}
+@media print{.learning-copy-panel{display:none!important}}
+
+/* RC3: scale the four learning attractions without affecting A4 print styles. */
+@media screen and (max-width:600px){
+ .learning-quick-nav button,.learning-transfer-guide .learning-import-entry{font-size:16px}
+ main textarea{font-size:16px!important}
+}
+@media screen and (min-width:1600px) and (min-height:900px){
+ body{font-size:22px;line-height:1.7}
+ header>div,main,footer{max-width:1440px;padding-inline:40px}
+ header h1{font-size:64px}
+ main h2{font-size:36px}
+ main h3{font-size:28px}
+ main h4{font-size:23px}
+ main button,main a,header a{min-height:56px}
+ main button{font-size:20px;line-height:1.45}
+ main textarea{font-size:22px!important}
+ .cv-small,.cv-caution,.cv-sources a,.ar-note,.cu-note,.co-note{font-size:19px}
+ .learning-quick-nav{max-width:820px}
+ .learning-transfer-guide,.learning-copy-panel{max-width:960px;font-size:19px}
+ .learning-quick-nav button,.learning-transfer-guide .learning-import-entry{font-size:20px;min-height:60px}
+ .learning-transfer-guide summary{font-size:20px;min-height:60px}
+ .learning-transfer-guide .learning-guide-note,.learning-copy-panel p{font-size:18px}
+ .learning-copy-panel h2{font-size:28px}
+}

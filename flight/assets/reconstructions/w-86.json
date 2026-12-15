@@ -1,14 +1,15 @@
 {
-  "src": "flight/assets/reconstructions/w-86.webp",
+  "src": "flight/assets/reconstructions/w-86-v116.webp",
   "title": "クフ王の大ピラミッド",
-  "alt": "白い石灰岩でおおわれた大ピラミッドと古代エジプトの景観を想像して描いた教材用イラスト",
+  "alt": "白い石灰岩でおおわれた大ピラミッドを想像した教材用イラスト",
   "width": 1536,
   "height": 1024,
   "credit": "まなびたね / GPT Images",
-  "sha256": "8b16a08604afefa17f5303a0514c8fa657dc6b3100385c11c9d780f64f178e47",
-  "notes": "白い石灰岩の外装は史料に基づきます。周辺の景観、建物の細部、作業場、人々の様子、光は推定・演出です。学術的な復元図ではありません。",
+  "sha256": "d1045ca50689a6f6331e88aff4dbc4896b9d2aa3f6076a0a75e8146ab32d10af",
+  "notes": "白い石灰岩の外装は史料に基づきます。入口の位置、周囲の川と景観、石の細部、光は推定・演出で、史実の証拠ではありません。建築細部の監修前の教材用試作です。",
   "reference": "https://egymonuments.gov.eg/monuments/the-great-pyramid/",
   "kind": "AI生成の歴史再現イラスト",
   "generator": "GPT Images",
-  "status": "制作済み・バイナリ別途配置"
+  "status": "制作済み試作・バイナリ別素材、監修前",
+  "bytes": 413592
 }
