@@ -30,6 +30,22 @@
 
 世界一周・日本・大自然・文明と歴史・昼と夜・タイムトラベル・自由飛行の7モード。地球儀を全画面の自動飛行に切り替え、訪れた場所を「地球のパスポート」に記録します。音は初期OFF、動きを抑える設定があります。3D地形は試験機能として切り替えられます（初期OFF）。衛星写真・地図と実写静止画のシネマ演出を組み合わせます。世界一周の全8地点と姫路城に写真を登録し、観察字幕・任意の端末内音声ガイドを追加しています。「時の扉」ではギザ・アンコール・マチュ・ピチュ・姫路城の現代写真と歴史資料、建造期の解説、クイズ・時間スタンプを楽しめます。実写動画、3D建造物、建造当時の生成再現画は未実装です。詳細は [フライト設計](flight/README.md)。
 
+## 配信
+
+[公開ページ](https://manabitane.jp/sekaiisan/)の配信元は Settings → Pages → Source で **GitHub Actions** を選びます。配信元の変更と main へのマージには、それぞれ直前に公開担当者の承認が必要です。初回移行前の v1.13.1 には配信ワークフローと候補生成スクリプトがないため、旧版での手動実行は省略します。
+
+1. main への push で [pages.yml](.github/workflows/pages.yml) が動きます。同じ版を再配信するときは Actions → Deploy verified public candidate to Pages → Run workflow で main を指定します。PR や他のブランチからは配信しません。
+2. [quality.yml](.github/workflows/quality.yml) と同じロジック・地質・写真・Chromium 検査の合格後、`node flight/package-public-candidate.cjs "$RUNNER_TEMP/sekaiisan-public-candidate"` で候補を生成します。`--verify` に実行対象の `GITHUB_SHA` を渡して台帳の commit、許可された39ファイルの SHA-256、Git 原本、リンク、rev を照合します。3D 試作や開発専用ページへの参照も検査します。
+3. Pages に渡すのは候補の `site/` の中身だけです。`candidate-manifest.json`、ローカル確認パック、テスト、開発メモは配信しません。配信直前に main の先端を再確認し、`github-pages` 環境へデプロイします。
+4. Actions の成功 run とデプロイ先の SHA をマージコミットと照合します。公開ページを新しいタブで開き、JS/CSS の rev、没入モードの往復、出典、旧形式のテスト記録、`flight/terrain3d/` やテスト・開発メモの 404 を確認します。
+
+### 戻し方
+
+- **通常の更新**では、不具合を含むマージコミットを打ち消す revert PR を作成します。配信処理と直前の正常な候補が残ることを確認し、CI 合格と承認を得てマージします。新しい main の SHA で再配信されたことを確認します。
+- **初回の PR #4 全体を戻す場合**は、revert で `pages.yml` と候補生成スクリプトも消え、旧版は自動配信されません。配信機構の障害時と同様に、復元 PR の作成前に承認を得て、[v1.13.1 の内容](https://github.com/Kou-no1/sekaiisan/commit/9e48c0b9910eaaa978428d1043d79265bd4df0f7)に戻します。[旧版の成功 run](https://github.com/Kou-no1/sekaiisan/actions/runs/48039005578) が基準です。無関係な変更を巻き戻さず、マージ直前にも承認を得ます。
+- 復元後の main の内容と公開範囲を確認してから、別途承認を得て Source を **Deploy from a branch → main / (root)** に戻します。先に切り替えると開発ツリー全体が公開されます。旧版にもテストやメモが含まれるため、当時の公開範囲に戻る点を確認します。配信結果と旧版の表示・記録の読み込みを再確認します。
+- どの場合も保存キーの変更、端末記録やサイトデータの消去、履歴の強制書き換えは行いません。旧版で読めない新しい発見シートも削除せず、互換性の確認には合成記録を使います。
+
 ## 世界遺産データの更新
 
 世界の1273件のデータは [Wikidata](https://www.wikidata.org/)（CC0）から作っています。
