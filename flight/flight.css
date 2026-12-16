@@ -403,3 +403,25 @@
 #ef-root.ef-immersive-idle .ef-immersive-surface>button:focus-visible{opacity:1}
 @media(max-height:500px) and (orientation:landscape){.ef-immersive-menu{max-width:80%}.ef-immersive-credit{font-size:12px}}
 @media(min-width:1600px) and (min-height:900px){#ef-root .ef-immersive-surface button{min-height:60px;font-size:20px}.ef-immersive-credit{font-size:15px}}
+
+/* Lobby: start with the scenery, keep optional controls in native disclosures. */
+#ef-root .ef-immersive-feature{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:64px;padding:10px 12px;background:#f2d6a0;color:#122b42;border-color:#ffe8b9}
+#ef-root .ef-immersive-feature strong{font-size:clamp(18px,3vw,24px);line-height:1.2}
+#ef-root .ef-immersive-feature span{font-size:13px;line-height:1.3}
+#ef-root .ef-course-jump{display:block;margin:6px auto 0;min-height:44px;background:transparent;border-color:transparent;color:#e4eef8;font-size:13px}
+#ef-root .ef-lobby-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.ef-lobby-details{margin:6px 0 12px;border:1px solid #a8c7dd55;border-radius:12px;background:#142c44}
+.ef-lobby-details>summary::-webkit-details-marker{display:none}
+.ef-lobby-details>summary::marker{content:""}
+.ef-disclosure-icon::after{content:"▽"}
+.ef-lobby-details[open]>summary .ef-disclosure-icon::after{content:"△"}
+.ef-lobby-details>summary{display:flex;align-items:center;gap:6px;list-style:none;padding:10px 12px;min-height:44px;cursor:pointer;font-weight:700;font-size:14px}
+.ef-lobby-details>summary:focus-visible{outline:3px solid #f9d48c;outline-offset:2px;border-radius:8px}
+.ef-lobby-details>p{padding:0 12px}
+.ef-lobby-details .ef-extra-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 8px 8px;gap:6px}
+.ef-pack-entry.ef-lobby-details{display:block;padding:0}
+.ef-pack-content{display:grid;gap:6px;padding:0 12px 12px}
+#ef-root [data-ef-view="lobby"] .ef-story-select{margin:10px 0;padding:10px}
+#ef-root [data-ef-view="lobby"] .ef-film-banner{min-height:72px;padding:10px 12px;margin:8px 0}
+#ef-course-title{margin:12px 0 8px;font-size:18px}
+@media(max-height:500px){#ef-root [data-ef-view="lobby"] .ef-hero h2{margin:3px 0 6px;font-size:25px}}

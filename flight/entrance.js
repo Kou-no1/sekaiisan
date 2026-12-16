@@ -409,7 +409,7 @@
         <div class="ee-hero-photo" data-ee-photo></div>
         <div class="ee-hero-content">
           <p class="ee-kicker">THE WORLD IS YOUR CLASSROOM</p><h1 id="ee-title" tabindex="-1">地球を、飛ぼう。</h1><p class="ee-lead">空から世界遺産へ。きみだけの発見を集めよう。</p>
-          <div class="ee-feature"><p class="ee-feature-label">はじめてなら、この旅から</p><button type="button" data-ee="launch" data-key="cinema" aria-describedby="ee-feature-note ee-ready" class="ee-primary ee-feature-button"><strong>3つの絶景をめぐる →</strong><span>富士山・イグアスの滝・ヨセミテ</span></button><p id="ee-feature-note" class="ee-film-note">離陸から到着までの空の旅。通信・設定にあわせて、実写映像・写真・地図で楽しめます。</p></div>
+          <div class="ee-feature"><p class="ee-feature-label">3つの絶景をめぐる</p><button type="button" data-ee="immersive-launch" aria-describedby="ee-feature-note ee-ready" class="ee-primary ee-feature-button ee-immersive-feature"><strong>没入フライトで出発</strong><span>景色だけの画面で、3つの絶景へ</span></button><button type="button" data-ee="launch" data-key="cinema" aria-describedby="ee-feature-note ee-ready" class="ee-secondary ee-feature-button"><strong>ふつうの画面で</strong><span>富士山・イグアスの滝・ヨセミテ</span></button><p id="ee-feature-note" class="ee-film-note">映像・写真・地図で、離陸から到着まで。</p></div>
           <p id="ee-ready" class="ee-ready" data-ee-ready role="status"></p>
           <div class="ee-start-options" aria-label="ほかの始め方">
             <div class="ee-study-entry"><button type="button" data-ee="study-open" class="ee-study-main"><strong>学年からえらぶ →</strong><span data-ee-study-entry-note>なんねんせい？</span></button></div>
@@ -1071,6 +1071,7 @@
     if(readyKey===fingerprint)return;
     readyKey=fingerprint;syncPassportOverview(st);
     if(studying)renderStudyCards(st);
+    $('[data-ee="immersive-launch"]').disabled=!availability("cinema",st);
     for(const b of $$('[data-ee="launch"]')){
       const a=byId(b.dataset.key),info=ATTRACTIONS.find(x=>x.id===b.dataset.key)||PARK_EXTRAS.find(x=>x.id===b.dataset.key),ok=availability(a?.id,st);b.disabled=!ok;
       const c=b.querySelector(".ee-card-cta");if(c)c.textContent=ok?(info?.cta||"体験する")+" →":a?.needsMap?(st.mapStatus==="failed"?"地球儀を準備できません":"地球儀の準備待ち"):"現在利用できません";
@@ -1163,7 +1164,8 @@
     if(previewRunning&&!e.target.closest("[data-ee-preview-controls]"))stopHeroPreview("予告編を停止しました。");
     const b=e.target.closest("button[data-ee]");if(!b||b.disabled)return;
     switch(b.dataset.ee){
-      case "launch":launchExperience(b.dataset.key);break;
+      case "launch":launchExperience(b.dataset.key,null,b.dataset.key==="cinema"?{immersive:false}:undefined);break;
+      case "immersive-launch":launchExperience("cinema",null,{immersive:true});break;
       case "compare-start":launchExperience("atlas",null,{keys:[...COMPARE_KEYS]});break;
       case "theme-jump":{const h=$("#ee-theme-title");h.scrollIntoView({block:"start",behavior:"instant"});h.focus({preventScroll:true});break;}
       case "theme-filter":if(homeVisible())applyThemeFilter(b.dataset.themeId);break;

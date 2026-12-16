@@ -570,3 +570,14 @@
  .ee-hero-invitation{font-size:19px}
  .ee-hero-story .ee-hero-credit{font-size:15px}
 }
+
+/* Featured departures */
+.ee-feature{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.ee-feature-label,.ee-feature .ee-film-note{margin:0}
+#ef-entrance-dialog .ee-feature-button{align-items:center;justify-content:center;min-width:0;margin:0;text-align:center;border-radius:12px}
+#ef-entrance-dialog .ee-immersive-feature{min-height:64px;padding:10px 12px;gap:2px;background:#f2d6a0;color:#122b42;border-color:#ffe8b9}
+.ee-immersive-feature strong{font-size:clamp(18px,3vw,24px);line-height:1.2}
+.ee-immersive-feature span{font-size:13px;line-height:1.3;font-weight:700}
+#ef-entrance-dialog .ee-feature .ee-secondary{width:fit-content;max-width:100%;justify-self:center;min-height:48px;padding:5px 16px;gap:1px}
+.ee-feature .ee-secondary strong{font-size:14px;line-height:1.2}
+.ee-feature .ee-secondary span{font-size:12px;line-height:1.25}
