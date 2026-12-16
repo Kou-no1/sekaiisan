@@ -2718,6 +2718,55 @@ test("immersive flight hides learning chrome, preserves media and exits without 
  }finally{await x.close();}
 });
 
+test("immersive photo and film credits stay separate from map attribution and links remain clickable",async()=>{
+ const sizes=[[1366,850],[844,390],[390,844],[1920,1080]];
+ for(const medium of ["photo","film"]){
+  const x=await newPage(1366,850,{map:true,images:true,films:medium==="film",motion:true});
+  try{
+   const p=x.page,flight=p.locator("#ef-root");
+   // Exercise the full, wrapping GSI + Sentinel attribution even with external requests blocked.
+   await p.route(/^https:\/\/(?:cyberjapandata\.gsi\.go\.jp|tiles\.maps\.eox\.at)\//,
+    route=>route.fulfill({contentType:"image/png",headers:{"access-control-allow-origin":"*"},body:pixel}));
+   await p.goto(origin);await mapReady(x,"cinema");
+   await p.locator("#attrib").getByText(/Sentinel-2/).waitFor();
+   await p.locator(ee+' [data-key="cinema"]').click();
+   await flight.locator('[data-ef="arrive-view"]').click();
+   await p.waitForFunction(kind=>document.querySelector("#ef-root").dataset.scenery===kind,medium);
+   // Keep the same decoded Fuji photograph or movie frame through each rotation and resize.
+   await flight.locator('[data-ef="pause"]').click();
+   await flight.locator('[data-ef="flight-settings"]').click();
+   await flight.locator('[data-ef="immersive"]').click();
+   await flight.locator(".ef-immersive-credit").waitFor({state:"visible"});
+   const source=medium==="photo"?require("./flight.js").SCENES.fuji:require("./cinema.js").FILMS.fuji;
+   for(const [width,height] of sizes){
+    await p.setViewportSize({width,height});
+    const layout=await flight.evaluate(async root=>{
+     await document.fonts.ready;
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     const media=root.querySelector(".ef-immersive-credit"),map=document.querySelector("#attrib");
+     function inspect(node){
+      const {left,top,right,bottom,width,height}=node.getBoundingClientRect();
+      const visible=node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&width>0&&height>0&&left>=0&&top>=0&&right<=innerWidth&&bottom<=innerHeight;
+      const hit=document.elementFromPoint(left+width/2,top+height/2);
+      return {left,top,right,bottom,visible,centerHit:node.contains(hit)};
+     }
+     const links=[...media.querySelectorAll("a")].map(a=>({href:a.href,...inspect(a)}));
+     return {size:[innerWidth,innerHeight],scenery:root.dataset.scenery,media:inspect(media),map:inspect(map),mapText:map.innerText,links};
+    });
+    const {media,map,links}=layout,tag=medium+" "+width+"x"+height;
+    assert.deepEqual(layout.size,[width,height],tag);assert.equal(layout.scenery,medium,tag);
+    assert.match(layout.mapText,/Natural Earth.*地理院タイル[\s\S]*Sentinel-2/,tag);
+    assert(map.visible&&map.centerHit,tag+" map attribution obscured or offscreen: "+JSON.stringify(map));
+    assert(media.visible,tag+" media credit offscreen: "+JSON.stringify(media));
+    assert(media.bottom<=map.top||map.bottom<=media.top||media.right<=map.left||map.right<=media.left,tag+" overlapping credits: "+JSON.stringify({media,map}));
+    assert.deepEqual(links.map(a=>a.href),[source.source,source.licenseUrl],tag);
+    for(const link of links)assert(link.visible&&link.centerHit,tag+" inaccessible credit link: "+JSON.stringify(link));
+   }
+   assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+ }
+});
+
 test("immersive controls hide after idle and return on tap at phone and classroom sizes",async()=>{
  for(const [width,height] of [[844,390],[1920,1080]]){const x=await newPage(width,height,{map:true,images:true});try{
  const p=x.page;await p.goto(origin);await mapReady(x,"cinema");await p.locator(ee+' [data-key="cinema"]').click();const flight=p.locator("#ef-root");await flight.locator('[data-ef="pause"]').click();await flight.locator('[data-ef="flight-settings"]').click();await flight.locator('[data-ef="immersive"]').click();
