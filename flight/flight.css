@@ -425,3 +425,23 @@
 #ef-root [data-ef-view="lobby"] .ef-film-banner{min-height:72px;padding:10px 12px;margin:8px 0}
 #ef-course-title{margin:12px 0 8px;font-size:18px}
 @media(max-height:500px){#ef-root [data-ef-view="lobby"] .ef-hero h2{margin:3px 0 6px;font-size:25px}}
+
+/* Direct departures: only the narrow lobby rail scrolls sideways. */
+.ef-choices h3{margin:14px 0 7px;font-size:16px;line-height:1.4;text-align:left}
+.ef-choice-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+[data-ef-suggestions] .ef-choice-list{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}
+#ef-root .ef-choice{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;min-height:64px;padding:10px 12px;line-height:1.35;text-align:left;background:linear-gradient(115deg,#16415b,#102d47);border-color:#80b5d075;color:#f6fbff}
+#ef-root .ef-choice:hover:not(:disabled){background:#21536e;border-color:#a6daf6}
+#ef-root .ef-choice:focus-visible{outline-offset:-3px}
+#ef-root .ef-choice:disabled{opacity:1;background:#172c41;color:#cad3de}
+.ef-choice strong{font-size:16px}
+.ef-choice-sub,.ef-choice-reason{font-size:13px;font-weight:500}
+.ef-choice-meta{display:flex;align-items:center;gap:9px;font-size:12px;margin-top:2px}
+.ef-choice-badge{border-radius:6px;padding:2px 6px;background:#092234;color:#a9e4fa}
+.ef-choice-reason{color:#ffdda6}
+@media(max-width:880px){.ef-choice-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){
+ [data-ef-choices] .ef-choice-list{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(88%,270px);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:5px}
+ .ef-choice{scroll-snap-align:start}
+ [data-ef-suggestions] .ef-choice-list{grid-template-columns:minmax(0,1fr)}
+}
