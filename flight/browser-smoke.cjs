@@ -2800,14 +2800,9 @@ test("immersive-first lobby and entrance at four viewport sizes",async()=>{
    assert(await entrance.isEnabled(),tag);assert(await normal.isEnabled(),tag);
    assert((await entrance.boundingBox()).height>=64,tag);
    assert((await normal.boundingBox()).height>=64,tag);
-   if(shots)await p.screenshot({path:path.join(shots,"entrance-"+tag+".png")});
-   const entranceSaved=await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
-   await entrance.click();const root=p.locator("#ef-root");
-   assert(await root.locator(".ef-immersive-surface").isVisible(),tag);
-   assert.equal(await root.locator("[data-ef-step]").textContent(),"1 / 3",tag);
-   assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),entranceSaved,tag);
-   await root.locator('[data-ef="immersive-exit"]').click();
-   await root.locator('[data-ef="flight-settings"]').click();await root.locator('[data-ef-view="flying"] [data-ef="lobby"]').click();
+   if(shots){await p.mouse.move(0,0);await p.screenshot({path:path.join(shots,"entrance-"+tag+".png"),timeout:60000});}
+   await p.locator(ee+' [data-ee="launch"][data-key="flight"]').first().click();
+   const root=p.locator("#ef-root");
    const lobby=root.locator('[data-ef-view="lobby"]'),primary=lobby.locator('[data-ef="immersive-feature"]');
    await lobby.waitFor({state:"visible"});
    const rect=await primary.boundingBox();assert(rect&&rect.height>=64&&rect.x>=0&&rect.y>=0&&rect.x+rect.width<=width&&rect.y+rect.height<=height,tag+" "+JSON.stringify(rect));
@@ -2829,7 +2824,7 @@ test("immersive-first lobby and entrance at four viewport sizes",async()=>{
    assert.equal(await lobby.locator("details[open]").count(),0,tag);
    assert.equal(await lobby.locator(".ef-route-credit").count()>0,true,tag);
    assert.equal(await lobby.locator('details [data-ef="sources"],details .ef-route-credit').count(),0,tag);
-   if(shots)await p.screenshot({path:path.join(shots,"lobby-"+tag+".png")});
+   if(shots){await p.mouse.move(0,0);await p.screenshot({path:path.join(shots,"lobby-"+tag+".png"),timeout:60000});}
    if(width===844){
     // Explicit OFF case with motion enabled; this remains an immersive photo/map flight.
     const more=lobby.locator("details").first();await more.locator("summary").focus();await p.keyboard.press("Enter");
@@ -2844,6 +2839,18 @@ test("immersive-first lobby and entrance at four viewport sizes",async()=>{
    assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),saved,tag);
    if(width!==390)assert.equal(await p.evaluate(()=>window.__immersiveFullscreenGesture),true,tag);
    if(width===390||width===844){assert.equal(await root.locator("[data-ef-film-layer] video").count(),0,tag);}
+   // Controls intentionally auto-hide; focus the visible menu action before returning.
+   await root.locator('[data-ef="immersive-menu"]').focus();
+   await p.keyboard.press("Enter");
+   const exit=root.locator('[data-ef="immersive-exit"]');await exit.focus();await exit.click();
+   await root.locator('.ef-head [data-ef="exit"]').click();
+   await p.locator("#ef-entrance-entry").click();
+   await entrance.waitFor({state:"visible"});
+   await mapReady(x,"cinema");
+   const entranceSaved=await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+   await entrance.click();assert(await root.locator(".ef-immersive-surface").isVisible(),tag);
+   assert.equal(await root.locator("[data-ef-step]").textContent(),"1 / 3",tag);
+   assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),entranceSaved,tag);
    assert.deepEqual(x.errors,[],tag);
   }finally{await x.close();}
  }
