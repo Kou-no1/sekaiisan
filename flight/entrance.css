@@ -570,3 +570,12 @@
  .ee-hero-invitation{font-size:19px}
  .ee-hero-story .ee-hero-credit{font-size:15px}
 }
+
+/* The two featured departures share one generous target size. */
+#ef-entrance-dialog .ee-feature-button{min-height:64px;margin:0 0 6px}
+#ef-entrance-dialog .ee-feature-button strong{font-size:clamp(17px,2vw,23px)}
+
+.ee-feature{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ee-feature-label,.ee-feature .ee-film-note{grid-column:1/-1;margin:0}
+#ef-entrance-dialog .ee-feature-button{min-width:0;height:100%;justify-content:center;margin:0;overflow-wrap:anywhere}
+@media(max-width:420px){#ef-entrance-dialog .ee-feature-button{padding:8px;min-height:64px}.ee-feature-button strong{font-size:15px}.ee-feature-button span{font-size:11px}}
