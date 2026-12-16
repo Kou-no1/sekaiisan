@@ -411,7 +411,11 @@
 #ef-root .ef-course-jump{display:block;margin:6px auto 0;min-height:44px;background:transparent;border-color:transparent;color:#e4eef8;font-size:13px}
 #ef-root .ef-lobby-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
 .ef-lobby-details{margin:6px 0 12px;border:1px solid #a8c7dd55;border-radius:12px;background:#142c44}
-.ef-lobby-details>summary{padding:10px 12px;min-height:44px;cursor:pointer;font-weight:700;font-size:14px}
+.ef-lobby-details>summary::-webkit-details-marker{display:none}
+.ef-lobby-details>summary::marker{content:""}
+.ef-disclosure-icon::after{content:"▽"}
+.ef-lobby-details[open]>summary .ef-disclosure-icon::after{content:"△"}
+.ef-lobby-details>summary{display:flex;align-items:center;gap:6px;list-style:none;padding:10px 12px;min-height:44px;cursor:pointer;font-weight:700;font-size:14px}
 .ef-lobby-details>summary:focus-visible{outline:3px solid #f9d48c;outline-offset:2px;border-radius:8px}
 .ef-lobby-details>p{padding:0 12px}
 .ef-lobby-details .ef-extra-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 8px 8px;gap:6px}

@@ -2798,8 +2798,19 @@ test("immersive-first lobby and entrance at four viewport sizes",async()=>{
    await p.goto(origin);await mapReady(x,"cinema");
    const entrance=p.locator(ee+' [data-ee="immersive-launch"]'),normal=p.locator(ee+' [data-ee="launch"][data-key="cinema"]');
    assert(await entrance.isEnabled(),tag);assert(await normal.isEnabled(),tag);
-   assert((await entrance.boundingBox()).height>=64,tag);
-   assert((await normal.boundingBox()).height>=64,tag);
+   const mainBox=await entrance.boundingBox(),subBox=await normal.boundingBox();
+   const feature=p.locator(ee+" .ee-feature"),featureBox=await feature.boundingBox();
+   assert(mainBox.height>=64&&subBox.height>=44&&mainBox.height>subBox.height&&mainBox.width>subBox.width,tag);
+   assert(Math.abs(mainBox.width-featureBox.width)<1&&subBox.y>=mainBox.y+mainBox.height,tag);
+   assert(mainBox.x>=0&&mainBox.y>=0&&mainBox.x+mainBox.width<=width&&mainBox.y+mainBox.height<=height,tag+" "+JSON.stringify(mainBox));
+   assert(await entrance.evaluate(e=>new Promise(resolve=>{
+    const observer=new IntersectionObserver(([entry])=>{observer.disconnect();resolve(entry.intersectionRatio>.999);});
+    observer.observe(e);
+   })),tag+" primary clipped");
+   for(const line of [entrance.locator("span"),feature.locator(".ee-film-note")]){
+    assert(await line.evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getClientRects().length===1&&e.scrollWidth<=e.clientWidth+1;}),tag+" wrapped caption");
+   }
+   console.log("Entrance buttons",tag,JSON.stringify({mainBox,subBox}));
    if(shots){await p.mouse.move(0,0);await p.screenshot({path:path.join(shots,"entrance-"+tag+".png"),timeout:60000});}
    await p.locator(ee+' [data-ee="launch"][data-key="flight"]').first().click();
    const root=p.locator("#ef-root");
@@ -2861,6 +2872,17 @@ test("lobby additional settings retain all six actions and disclosures are keybo
  try{
   const p=x.page;await p.goto(origin);await mapReady(x,"flight");await p.locator(ee+' [data-key="flight"]').first().click();
   const root=p.locator("#ef-root"),lobby=root.locator('[data-ef-view="lobby"]'),details=lobby.locator("details").first();
+  const summaries=lobby.locator(".ef-lobby-details > summary");
+  assert.deepEqual(await summaries.allTextContents(),["ほかの設定","先生・保護者の方へ","映像・写真について"]);
+  for(const summary of await summaries.all()){
+   const icon=summary.locator('.ef-disclosure-icon[aria-hidden="true"]');
+   assert.equal(await summary.evaluate(e=>getComputedStyle(e).listStyleType),"none");
+   await summary.focus();
+   for(const arrow of ["▽","△"]){
+    assert.equal(await icon.evaluate(e=>getComputedStyle(e,"::after").content),JSON.stringify(arrow));
+    await p.keyboard.press("Enter");
+   }
+  }
   assert.equal(await details.locator("button[data-ef]").count(),6);
   for(const name of ["immersive-next","film","terrain","photos","narration","passport"])assert(!(await details.locator('[data-ef="'+name+'"]').isVisible()));
   await details.locator("summary").focus();await p.keyboard.press("Enter");assert.equal(await details.getAttribute("open"),"");
