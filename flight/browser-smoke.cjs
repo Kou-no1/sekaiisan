@@ -2899,3 +2899,93 @@ test("lobby additional settings retain all six actions and disclosures are keybo
   assert.deepEqual(x.errors,[]);
  }finally{await x.close();}
 });
+
+test("immersive route cards, media inventory and visit-only recommendations",async()=>{
+ const {ROUTES,SCENES}=require("./flight.js"),{KEYS,FILMS}=require("./cinema.js");
+ const ids=["film-tour","japan","nature","world","history","night"];
+ const shots=process.env.PARK_IMMERSIVE_REVIEW_DIR;
+ if(shots)fs.mkdirSync(shots,{recursive:true});
+ for(const [width,height] of [[390,844],[844,390],[1366,850],[1920,1080]]){
+  const tag=width+"x"+height,x=await newPage(width,height,{map:true,images:true,motion:width!==390});
+  try{
+   const p=x.page;await p.goto(origin);await mapReady(x,"flight");
+   await p.locator(ee+' [data-key="flight"]').first().click();
+   const root=p.locator("#ef-root"),lobby=root.locator('[data-ef-view="lobby"]'),done=root.locator('[data-ef-view="done"]');
+   const cards=lobby.locator(".ef-choice"),next=done.locator(".ef-choice");
+   const keys=loc=>loc.evaluateAll(nodes=>nodes.map(b=>b.dataset.efKey));
+   const shot=async name=>{if(shots){await p.mouse.move(0,0);await p.screenshot({path:path.join(shots,name+"-"+tag+".png"),timeout:60000});}};
+   const fits=async el=>assert(await el.evaluate(n=>n.scrollWidth<=n.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1),tag);
+   await lobby.waitFor({state:"visible"});await fits(lobby);
+   assert.deepEqual(await keys(cards),ids,tag);
+   const bounds=await cards.evaluateAll(nodes=>nodes.map(b=>{
+    const r=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b.querySelector(".ef-choice-sub"));
+    return {top:r.top,height:r.height,lines:range.getClientRects().length,overflow:b.scrollWidth-b.clientWidth};
+   }));
+   assert.equal(new Set(bounds.map(b=>b.top)).size,width===390?1:width===844?3:2,tag);
+   for(const [i,id] of ids.entries()){
+    const data=id==="film-tour"?KEYS:ROUTES.find(r=>r.id===id).keys;
+    const films=data.filter(k=>Object.hasOwn(FILMS,k)).length,photos=data.filter(k=>Object.hasOwn(SCENES,k)).length;
+    assert.equal(await cards.nth(i).locator(".ef-choice-badge").textContent(),id==="night"?"地球儀で昼夜":(films?"実写"+films+"・":"")+"写真"+photos);
+    assert((await cards.nth(i).locator(".ef-choice-meta").textContent()).startsWith(data.length+"地点"));
+    assert(bounds[i].height>=64&&bounds[i].lines===1&&bounds[i].overflow<=1,tag+id+JSON.stringify(bounds[i]));
+   }
+   if(width===390){
+    assert(await cards.first().isDisabled());assert(await cards.first().locator(".ef-choice-reason").isVisible());
+    assert(await lobby.locator(".ef-choice-list").evaluate(n=>n.scrollWidth>n.clientWidth));
+   }
+   await shot("choices");
+   if(width===390){
+    await cards.last().scrollIntoViewIfNeeded();
+    await shot("night");
+    await cards.first().scrollIntoViewIfNeeded();
+   }
+   const storage=()=>p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+   if(width===844){
+    const more=lobby.locator("details").first(),film=more.locator('[data-ef="film"]');
+    await more.locator("summary").click();
+    for(let i=0;i<3&&(await film.textContent())!=="映像：OFF";i++)await film.click();
+    assert.equal(await film.textContent(),"映像：OFF");
+    await more.locator("summary").click();
+   }
+   await p.clock.install();
+   const saved=await storage();await cards.nth(1).click();
+   const active=root.locator(".ef-immersive-surface");
+   assert(await active.isVisible());assert.equal(await storage(),saved);
+   assert.equal(await root.locator("[data-ef-course]").textContent(),"日本の空の旅");
+   // Advance via the existing next action without leaving immersive mode.
+   const finishTrip=async count=>{
+    for(let i=0;i<count;i++)await root.locator('[data-ef="next"]').dispatchEvent("click");
+    await done.waitFor({state:"visible",timeout:5000});await fits(done);
+   };
+   // Let every phase finish so the arrival screenshot includes real visit records.
+   for(let i=0;i<30&&!(await done.isVisible());i++)await p.clock.fastForward(45000);
+   await done.waitFor({state:"visible",timeout:5000});await fits(done);
+   assert.match(await done.locator("[data-ef-summary]").textContent(),/7 か所/);
+   assert.deepEqual(await keys(next),width===390?["nature","world"]:["film-tour","nature"]);
+   await shot("arrival");
+   if(width===844){
+    await next.first().click();assert(await active.isVisible());
+    assert.equal(await root.locator("[data-ef-step]").textContent(),"1 / 4");
+    assert.equal(await root.locator('[data-ef-view="flying"] [data-ef="film"]').textContent(),"映像：標準");
+   }
+   if(width===1366){
+    for(const id of ["film-tour","nature","world","history","night"]){
+     assert.equal((await keys(next))[0],id);
+     if(id==="night"){
+      assert.equal(await next.first().locator(".ef-choice-badge").textContent(),"地球儀で昼夜");
+      assert((await next.first().locator(".ef-choice-meta").textContent()).startsWith("7地点"));
+     }
+     await next.first().click();assert(await active.isVisible());
+     await finishTrip(id==="film-tour"?KEYS.length:ROUTES.find(r=>r.id===id).keys.length);
+    }
+    assert.equal(await next.count(),0);assert(!(await done.locator("[data-ef-suggestions]").isVisible()));
+   }
+   if(width===390){
+    await done.locator('[data-ef="lobby"]').click();
+    await lobby.locator('[data-ef="route"][data-ef-key="japan"]').click();
+    assert(!(await active.isVisible()));await finishTrip(7);assert.equal(await next.count(),0);
+   }
+   assert.deepEqual(x.errors,[]);
+  }finally{await x.close();}
+ }
+});
