@@ -2925,7 +2925,7 @@ test("immersive route cards, media inventory and visit-only recommendations",asy
    for(const [i,id] of ids.entries()){
     const data=id==="film-tour"?KEYS:ROUTES.find(r=>r.id===id).keys;
     const films=data.filter(k=>Object.hasOwn(FILMS,k)).length,photos=data.filter(k=>Object.hasOwn(SCENES,k)).length;
-    assert.equal(await cards.nth(i).locator(".ef-choice-badge").textContent(),(films?"実写"+films+"・":"")+"写真"+photos);
+    assert.equal(await cards.nth(i).locator(".ef-choice-badge").textContent(),id==="night"?"地球儀で昼夜":(films?"実写"+films+"・":"")+"写真"+photos);
     assert((await cards.nth(i).locator(".ef-choice-meta").textContent()).startsWith(data.length+"地点"));
     assert(bounds[i].height>=64&&bounds[i].lines===1&&bounds[i].overflow<=1,tag+id+JSON.stringify(bounds[i]));
    }
@@ -2934,6 +2934,11 @@ test("immersive route cards, media inventory and visit-only recommendations",asy
     assert(await lobby.locator(".ef-choice-list").evaluate(n=>n.scrollWidth>n.clientWidth));
    }
    await shot("choices");
+   if(width===390){
+    await cards.last().scrollIntoViewIfNeeded();
+    await shot("night");
+    await cards.first().scrollIntoViewIfNeeded();
+   }
    const storage=()=>p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
    if(width===844){
     const more=lobby.locator("details").first(),film=more.locator('[data-ef="film"]');
@@ -2961,11 +2966,16 @@ test("immersive route cards, media inventory and visit-only recommendations",asy
    if(width===844){
     await next.first().click();assert(await active.isVisible());
     assert.equal(await root.locator("[data-ef-step]").textContent(),"1 / 4");
-    assert.equal(await root.locator('[data-ef-view="flying"] [data-ef="film"]').textContent(),"映像：OFF");
+    assert.equal(await root.locator('[data-ef-view="flying"] [data-ef="film"]').textContent(),"映像：標準");
    }
    if(width===1366){
     for(const id of ["film-tour","nature","world","history","night"]){
-     assert.equal((await keys(next))[0],id);await next.first().click();assert(await active.isVisible());
+     assert.equal((await keys(next))[0],id);
+     if(id==="night"){
+      assert.equal(await next.first().locator(".ef-choice-badge").textContent(),"地球儀で昼夜");
+      assert((await next.first().locator(".ef-choice-meta").textContent()).startsWith("7地点"));
+     }
+     await next.first().click();assert(await active.isVisible());
      await finishTrip(id==="film-tour"?KEYS.length:ROUTES.find(r=>r.id===id).keys.length);
     }
     assert.equal(await next.count(),0);assert(!(await done.locator("[data-ef-suggestions]").isVisible()));

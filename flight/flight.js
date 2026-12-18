@@ -960,6 +960,11 @@
     function cinemaReason(){
       return !cinema?"実写映像を利用できません":gentle?"動きをおさえる設定を解除してね":!photoOn?"絶景写真をONにしてね":"";
     }
+    function startCinemaTour(immersiveOnStart=immersiveNext){
+      if(cinemaReason())return;
+      if(filmQuality==="off")filmQuality="standard";
+      start(cinemaTour,routeSites(cinemaTour,sites),immersiveOnStart);
+    }
     function renderChoices(next=false){
       const section=$(next?"[data-ef-suggestions]":"[data-ef-choices]");
       section.replaceChildren();section.hidden=true;
@@ -974,7 +979,7 @@
         const b=button("","immersive-course",id);
         b.className="ef-choice";b.disabled=!!reason||!targets.length;
         const meta=el("span","ef-choice-meta",targets.length+"地点");
-        meta.append(el("span","ef-choice-badge",(films?"実写"+films+"・":"")+"写真"+photos));
+        meta.append(el("span","ef-choice-badge",r.night?"地球儀で昼夜":(films?"実写"+films+"・":"")+"写真"+photos));
         b.append(el("strong","",r.title),el("span","ef-choice-sub",r.sub),meta);
         if(reason)b.append(el("span","ef-choice-reason",reason));
         list.append(b);
@@ -1517,7 +1522,10 @@
       case "immersive-feature":if(mode==="lobby")startFeatured(true);break;
       case "immersive-course":{
         const r=choices.find(r=>choiceId(r)===k);
-        if((mode==="lobby"||mode==="done")&&r&&!(r===cinemaTour&&cinemaReason()))start(r,routeSites(r,sites),true);
+        if((mode==="lobby"||mode==="done")&&r){
+          if(r===cinemaTour)startCinemaTour(true);
+          else start(r,routeSites(r,sites),true);
+        }
         break;
       }
       case "course-jump":{const h=$("#ef-course-title");h.scrollIntoView({block:"start",behavior:"instant"});h.focus({preventScroll:true});break;}
@@ -1535,7 +1543,7 @@
       case "time-next":nextTime();break;
       case "photos":photoSetting(!photoOn);if(mode==="lobby")renderRoutes();break;
       case "film":if(cinema&&!gentle&&photoOn){filmQuality=cinemaLib.nextMode(filmQuality);cinema.reset();syncOptions();if(mode==="lobby")renderRoutes();if(mode==="flying"&&!paused){const s=stops[index],clip=cinemaClip(s),ph=phases[phaseIndex]?.id;if(clip&&["approach","view"].includes(ph)&&cinema.prepare(clip,filmQuality)&&ph==="view")cinema.play();}}break;
-      case "film-tour":if(cinema&&!gentle&&photoOn){if(filmQuality==="off")filmQuality="standard";start(cinemaTour,routeSites(cinemaTour,sites));}break;
+      case "film-tour":startCinemaTour();break;
       case "narration":narrationOn=!narrationOn;syncOptions();if(!narrationOn){stopNarration();$("[data-ef-voice-note]").textContent="";}else if(mode==="flying"&&!paused&&phases[phaseIndex]?.id==="view")narrate(stops[index]);break;
       case "story-route":if(mode==="lobby")startStory(k);break;
        case "story-export":exportStory();break;
