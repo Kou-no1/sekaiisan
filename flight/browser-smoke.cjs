@@ -2989,3 +2989,37 @@ test("immersive route cards, media inventory and visit-only recommendations",asy
   }finally{await x.close();}
  }
 });
+
+test("Fuji immersive terrain tilts before media and restores the map on terrain OFF",async()=>{
+ const x=await newPage(640,600,{map:true,motion:true});
+ try{
+  const p=x.page;await p.goto(origin);await p.waitForFunction(()=>document.querySelector('#ef-entrance-dialog [data-ee="launch"][data-key="flight"]')?.disabled===false,undefined,{timeout:60000});
+  await p.evaluate(()=>{
+   // Offline DEM stand-in. Keep the real MapLibre camera and sky.
+   const proto=maplibregl.Map.prototype,add=proto.addSource,ease=proto.easeTo;
+   proto.addSource=function(id,s){return id==="ef-dem"?this:add.call(this,id,s);};
+   proto.setTerrain=function(t){this.testTerrain=t;return this;};
+   proto.getTerrain=function(){return this.testTerrain;};
+   proto.easeTo=function(o,...args){
+    if(o.pitch===75&&o.easing){
+     window.summitMap=this;
+     window.track=[this.getPitch(),42+33*o.easing(.5),o.pitch,o.duration];
+    }
+    return ease.call(this,o,...args);
+   };
+  });
+  await p.locator(ee+' [data-key="flight"]').first().click();
+  const root=p.locator("#ef-root");
+  await root.locator('[data-ef-view="lobby"] details').first().locator("summary").click();
+  const terrain=root.locator('[data-ef-view="lobby"] [data-ef="terrain"]');
+  await terrain.click();
+  await root.locator('[data-ef="immersive-feature"]').click();
+  await p.waitForFunction(()=>window.track,undefined,{timeout:40000});
+  const [start,mid,end,duration]=await p.evaluate(()=>window.track);
+  assert(Math.abs(start-42)<1);assert.equal(Math.round(mid),65);assert.equal(end,75);assert.equal(duration,6000);
+  await root.locator('[data-ef-view="flying"] [data-ef="terrain"]').evaluate(b=>b.click());
+  await p.waitForFunction(()=>!summitMap.getTerrain()&&summitMap.getPitch()<43);
+  assert.deepEqual(await p.evaluate(()=>[summitMap.getMaxPitch(),summitMap.getSky()["fog-color"]]),[60,undefined]);
+  assert.deepEqual(x.errors,[]);
+ }finally{await x.close();}
+});
