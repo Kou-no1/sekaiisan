@@ -3,6 +3,11 @@
   const lib=(function flightModule(){
   "use strict";
   const VERSION="1.26.0";
+  // Six seconds at the summit before photos or film cover the map.
+  function fujiTilt(t){
+    const u=Math.min(1,Math.max(0,t));
+    return 1-Math.pow(1-u,Math.log(10/33)/Math.log(.5));
+  }
   // Pilot distances describe the representative heritage point, not the whole protected area.
   const PILOT_EARTH_KM=6371;
   const radians=n=>n*Math.PI/180,degrees=n=>n*180/Math.PI;
@@ -1204,11 +1209,88 @@
       api.setNight(false);if(api.photoAvailable())api.setPhoto(true);
       show("lobby");requestAnimationFrame(()=>{if(mode!=="closed")map.resize();});
     }
+    let summit=null;
+    function releasePhoto(){
+      if(!summit?.photo)return;
+      summit.photo.maxzoom=summit.maxzoom;
+      summit.photo=null;
+      map.triggerRepaint();
+    }
+    function waitForSummit(){
+      const id=++token, state=summit;
+      startedAt=performance.now();
+      const check=()=>{
+        if(id!==token||paused||state!==summit||mode!=="flying")return;
+        const left=remaining-(performance.now()-startedAt);
+        if(left<=0||state.failed){restoreSummit();return;}
+        if(map.isSourceLoaded("photo")&&map.isSourceLoaded("ef-dem")&&map.queryTerrainElevation(phases[phaseIndex].camera.center)>0){
+          state.waiting=false;
+          remaining=6000;
+          runPhase();
+          return;
+        }
+        timer=setTimeout(check,Math.min(100,left));
+      };
+      timer=setTimeout(check,Math.min(100,remaining));
+    }
+    function restoreSummit(){
+      if(!summit)return;
+      releasePhoto();
+      const {sky,limit}=summit;summit=null;
+      try{
+        map.stop();
+        // MapLibre 5.24 merges supplied keys. Reset fog defaults before restoring the original sky.
+        map.setSky({"fog-color":"#ffffff","fog-ground-blend":0.5,"horizon-fog-blend":0.8});
+        map.setSky(sky);
+      }catch{}
+      try{map.setMaxPitch(limit);}catch{}
+      const ph=phases[phaseIndex];
+      if(ph?.tilt||ph?.id==="view"){
+        try{map.setPitch(ph.camera.pitch);}catch{}
+        if(ph.tilt){
+          remaining=0;
+          if(!paused){
+            const id=++token;clearTimeout(timer);
+            timer=setTimeout(()=>{if(id===token&&!paused&&mode==="flying")runPhase();},0);
+          }
+        }
+      }
+    }
+    function atFuji(){
+      return immersive&&terrainActive&&!gentle&&stops[index]?.key==="fuji";
+    }
+    function addSummit(ph){
+      if(!atFuji()||ph.id!=="approach"||ph.tilt||summit)return;
+      try{
+        const photo=map.getSource("photo");
+        if(!photo||map.getLayoutProperty("photo","visibility")==="none")return;
+        const limit=map.getMaxPitch();
+        summit={sky:map.getSky(),limit,photo,maxzoom:photo.maxzoom,waiting:true};
+        photo.maxzoom=13;
+        map.jumpTo({...ph.camera,pitch:42});
+        map.setMaxPitch(Math.max(75,limit));
+        map.setSky({...summit.sky,"fog-color":"#dceaff","fog-ground-blend":0.1,"horizon-fog-blend":0.8});
+        if(summit)phases.splice(phaseIndex+1,0,{...ph,tilt:true,ms:8000});
+      }catch{restoreSummit();}
+    }
+    function syncTerrainCredit(){
+      if(!mapCredit)return;
+      const current=mapCredit.querySelector("[data-summit-source]");
+      if(!immersive||!terrainActive){current?.remove();return;}
+      if(current)return;
+      const link=$("[data-ef-terrain-credit]").cloneNode(true);
+      link.removeAttribute("data-ef-terrain-credit");
+      link.removeAttribute("class");
+      link.hidden=false;link.dataset.summitSource="";
+      link.style.cssText="display:block;width:fit-content;padding:4px 0;font-size:12px";
+      mapCredit.append(link);
+    }
     function setRelief(on){
       if(!map)return;
       if(!on){
+        restoreSummit();
         if(terrainActive){terrainActive=false;try{map.setTerrain(null);}catch(e){}}
-        $("[data-ef-terrain-credit]").hidden=true;return;
+        $("[data-ef-terrain-credit]").hidden=true;syncTerrainCredit();return;
       }
       if(terrainActive||terrainFailed)return;
       try{
@@ -1216,13 +1298,14 @@
         if(!map.getSource("ef-dem"))map.addSource("ef-dem",{type:"raster-dem",url:"https://tiles.mapterhorn.com/tilejson.json",encoding:"terrarium",tileSize:512,attribution:'© Mapterhorn and source data providers'});
         terrainActive=true;map.setTerrain({source:"ef-dem",exaggeration:1});
         if(terrainActive)$("[data-ef-terrain-credit]").hidden=false;
+        syncTerrainCredit();
       }catch(e){disableRelief();}
     }
     function disableRelief(){
       terrainFailed=true;terrainOn=false;setRelief(false);syncOptions();
       if(mode==="flying")$("[data-ef-medium]").textContent="3D地形を読み込めないため、通常の地図で飛行しています。";
     }
-    function terrainError(e){if(terrainActive&&e&&(e.sourceId==="ef-dem"||(e.source&&e.source.id==="ef-dem")))disableRelief();}
+    function terrainError(e){if(summit?.waiting&&e?.sourceId==="photo")summit.failed=true;if(terrainActive&&e&&(e.sourceId==="ef-dem"||(e.source&&e.source.id==="ef-dem")))disableRelief();}
     function applyRelief(){const ph=phases[phaseIndex];setRelief(!!(terrainOn&&!gentle&&!terrainFailed&&route&&!route.night&&ph&&["approach","view"].includes(ph.id)));}
     function stopPhase(){
       token++;clearTimeout(timer);timer=0;cinema?.pause();if(map)map.stop();root.classList.remove("ef-crossing");root.classList.add("ef-scene-paused");sound.quiet();stopNarration();
@@ -1355,7 +1438,12 @@
     }
     function runPhase(){
       if(mode!=="flying"||paused)return;
+      if(phases[phaseIndex]?.tilt&&!summit){
+        phaseIndex++;remaining=phases[phaseIndex].ms;
+      }
       const ph=phases[phaseIndex];if(!ph)return;syncViewActions();
+      if(ph.tilt&&summit?.waiting){waitForSummit();return;}
+      if(ph.id==="view")releasePhoto();
       const msg={depart:"空の旅へ出発します",cross:route.night?"地球の昼と夜を移動中":"雲の向こうへ、移動中",approach:"目的地に近づいています",view:"景色をじっくり見てみよう"}; const cue=route.theater?theaterCue(ph.id,stops[index],index,stops.length):null;$("[data-ef-status]").textContent=cue?.title||msg[ph.id];drawTheater(ph.id);
       applyRelief();
       const s=stops[index];
@@ -1373,10 +1461,14 @@
       root.classList.toggle("ef-crossing",ph.id==="cross"&&!gentle&&!route.night);
       if(soundOn&&!startFlightSound()){soundOn=false;syncOptions();}
       const id=++token;startedAt=performance.now();const ms=Math.max(0,remaining);
-      try{if(gentle){map.jumpTo(ph.camera);}else{map[ph.method]({...ph.camera,duration:ms,essential:false});}}catch(e){try{map.jumpTo({...ph.camera,pitch:0,bearing:0});}catch(e2){api.message("地球儀の表示を続けられませんでした");close();return;}}
+      let camera=ph.camera;
+      if(summit&&ph.tilt)camera={...camera,pitch:75,easing:fujiTilt};
+      else if(summit&&ph.id==="view")camera={...camera,pitch:75};
+      else if(atFuji()&&ph.id==="approach")camera={...camera,pitch:42};
+      try{if(gentle){map.jumpTo(ph.camera);}else{map[ph.method]({...camera,duration:ms,essential:false});}}catch(e){restoreSummit();try{map.jumpTo({...ph.camera,pitch:0,bearing:0});}catch(e2){api.message("地球儀の表示を続けられませんでした");close();return;}}
       timer=setTimeout(()=>{if(id!==token||paused||mode!=="flying")return;map.stop();root.classList.remove("ef-crossing");
         if(ph.id==="view"){stopNarration();record();if(route.timeTravel&&TIME[s.key]){enterTime();return;}index++;beginStop();}
-        else{phaseIndex++;remaining=phases[phaseIndex].ms;runPhase();}
+        else{addSummit(ph);phaseIndex++;remaining=phases[phaseIndex].ms;runPhase();}
       },ms+60);
     }
     function pause(){
@@ -1482,7 +1574,7 @@
     }
     function endImmersive(focus=true){
       if(!immersive)return;
-      immersive=false;immersiveEpoch++;clearTimeout(immersiveTimer);
+      immersive=false;syncTerrainCredit();restoreSummit();immersiveEpoch++;clearTimeout(immersiveTimer);
       creditObserver?.disconnect();
       window.removeEventListener("resize",positionImmersiveCredit);
       root.style.removeProperty("--ef-map-clearance");
@@ -1493,7 +1585,7 @@
     }
     function startImmersive(){
       if(mode!=="flying"||immersive)return;
-      setObservationInfo(false);setFlightSettings(false);immersive=true;const epoch=++immersiveEpoch;
+      setObservationInfo(false);setFlightSettings(false);immersive=true;syncTerrainCredit();const epoch=++immersiveEpoch;
       root.classList.add("ef-immersive");$(".ef-immersive-surface").hidden=false;$('[data-ef="immersive"]').setAttribute("aria-pressed","true");
       positionImmersiveCredit();
       if(creditObserver&&mapCredit){
@@ -1696,7 +1788,7 @@
     syncOptions();
     return {active:()=>mode!=="closed"||!!museum?.active()||!!expedition?.active()||!!entrance?.active()||!!discovery?.active(),mapActive:()=>mode!=="closed",close};
   }
-  return {VERSION,ROUTES,STORY_ROUTES,storyFor,storyChapter,storyReport,SCENES,COVERS,TIME,RECONSTRUCTIONS,reconstructionFor,validLocalArt,SCORE,SOUND_SCENES,soundScene,soundTexture,scorePlan,makeSound,pilotDestination,pilotDistance,pilotBearing,pilotInitial,pilotStep,pilotRadius,pilotArrived,pilotDirection,compassName,readPilotStamps,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,cameraProfile,ATTRACTIONS,attractionFor,theaterPlan,phaseForMode,theaterCue,parkNextChoices,flightDiscoveryContext,flightLeg,legDistanceLabel,cinemaBudget,TOUR_KEY,TOUR_MAX,normalizeTour,readTour,changeTour,tourDistance,readPassport,mount,validSite};
+  return {VERSION,fujiTilt,ROUTES,STORY_ROUTES,storyFor,storyChapter,storyReport,SCENES,COVERS,TIME,RECONSTRUCTIONS,reconstructionFor,validLocalArt,SCORE,SOUND_SCENES,soundScene,soundTexture,scorePlan,makeSound,pilotDestination,pilotDistance,pilotBearing,pilotInitial,pilotStep,pilotRadius,pilotArrived,pilotDirection,compassName,readPilotStamps,readTimeStamps,timeCheck,timeImage,guideFor,sceneFor,routeSites,searchSites,duration,cameraPlan,cameraProfile,ATTRACTIONS,attractionFor,theaterPlan,phaseForMode,theaterCue,parkNextChoices,flightDiscoveryContext,flightLeg,legDistanceLabel,cinemaBudget,TOUR_KEY,TOUR_MAX,normalizeTour,readTour,changeTour,tourDistance,readPassport,mount,validSite};
 })();
   if(typeof module==='object'&&module.exports)module.exports=lib;
   else root.EarthFlight=lib;
