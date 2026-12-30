@@ -3007,7 +3007,7 @@ for(const scenario of ["terrain","timeout","off","media-fail","photo-error","nex
    proto.queryTerrainElevation=()=>3760;
    proto.jumpTo=function(o,...args){
     if(o.pitch===42&&this.getSource("photo")?.maxzoom===13){
-     window.summitMap=this;window.beginWait=performance.now();
+     window.summitMap=this;window.beginWait??=performance.now();
     }
     return jump.call(this,o,...args);
    };
