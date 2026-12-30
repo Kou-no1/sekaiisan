@@ -1209,11 +1209,20 @@
       api.setNight(false);if(api.photoAvailable())api.setPhoto(true);
       show("lobby");requestAnimationFrame(()=>{if(mode!=="closed")map.resize();});
     }
-    let summit=null;
-    function releasePhoto(){
-      if(!summit?.photo)return;
-      summit.photo.maxzoom=summit.maxzoom;
-      summit.photo=null;
+    // The photo cap belongs to the entire terrain visit, even when the tilt is skipped.
+    let summit=null,fujiPhoto=null;
+    function syncFujiPhoto(){
+      const photo=atFuji()?map.getSource("photo"):null;
+      if(fujiPhoto?.source===photo)return;
+      if(fujiPhoto){
+        fujiPhoto.source.maxzoom=fujiPhoto.maxzoom;
+        fujiPhoto=null;
+      }
+      if(photo){
+        fujiPhoto={source:photo,maxzoom:photo.maxzoom,failed:false};
+        photo.maxzoom=13;
+      }
+      api.refreshMapCredits?.();
       map.triggerRepaint();
     }
     function waitForSummit(){
@@ -1222,7 +1231,7 @@
       const check=()=>{
         if(id!==token||paused||state!==summit||mode!=="flying")return;
         const left=remaining-(performance.now()-startedAt);
-        if(left<=0||state.failed){restoreSummit();return;}
+        if(left<=0||!fujiPhoto||fujiPhoto.failed){restoreSummit();return;}
         if(map.isSourceLoaded("photo")&&map.isSourceLoaded("ef-dem")&&map.queryTerrainElevation(phases[phaseIndex].camera.center)>0){
           state.waiting=false;
           remaining=6000;
@@ -1235,7 +1244,6 @@
     }
     function restoreSummit(){
       if(!summit)return;
-      releasePhoto();
       const {sky,limit}=summit;summit=null;
       try{
         map.stop();
@@ -1262,11 +1270,9 @@
     function addSummit(ph){
       if(!atFuji()||ph.id!=="approach"||ph.tilt||summit)return;
       try{
-        const photo=map.getSource("photo");
-        if(!photo||map.getLayoutProperty("photo","visibility")==="none")return;
+        if(!fujiPhoto||fujiPhoto.failed||map.getLayoutProperty("photo","visibility")==="none")return;
         const limit=map.getMaxPitch();
-        summit={sky:map.getSky(),limit,photo,maxzoom:photo.maxzoom,waiting:true};
-        photo.maxzoom=13;
+        summit={sky:map.getSky(),limit,waiting:true};
         map.jumpTo({...ph.camera,pitch:42});
         map.setMaxPitch(Math.max(75,limit));
         map.setSky({...summit.sky,"fog-color":"#dceaff","fog-ground-blend":0.1,"horizon-fog-blend":0.8});
@@ -1289,14 +1295,14 @@
       if(!map)return;
       if(!on){
         restoreSummit();
-        if(terrainActive){terrainActive=false;try{map.setTerrain(null);}catch(e){}}
+        if(terrainActive){terrainActive=false;syncFujiPhoto();try{map.setTerrain(null);}catch(e){}}
         $("[data-ef-terrain-credit]").hidden=true;syncTerrainCredit();return;
       }
       if(terrainActive||terrainFailed)return;
       try{
         if(!map.setTerrain||!map.getTerrain||map.getTerrain()){disableRelief();return;}
         if(!map.getSource("ef-dem"))map.addSource("ef-dem",{type:"raster-dem",url:"https://tiles.mapterhorn.com/tilejson.json",encoding:"terrarium",tileSize:512,attribution:'© Mapterhorn and source data providers'});
-        terrainActive=true;map.setTerrain({source:"ef-dem",exaggeration:1});
+        terrainActive=true;syncFujiPhoto();map.setTerrain({source:"ef-dem",exaggeration:1});
         if(terrainActive)$("[data-ef-terrain-credit]").hidden=false;
         syncTerrainCredit();
       }catch(e){disableRelief();}
@@ -1305,7 +1311,7 @@
       terrainFailed=true;terrainOn=false;setRelief(false);syncOptions();
       if(mode==="flying")$("[data-ef-medium]").textContent="3D地形を読み込めないため、通常の地図で飛行しています。";
     }
-    function terrainError(e){if(summit?.waiting&&e?.sourceId==="photo")summit.failed=true;if(terrainActive&&e&&(e.sourceId==="ef-dem"||(e.source&&e.source.id==="ef-dem")))disableRelief();}
+    function terrainError(e){if(fujiPhoto&&(e?.sourceId==="photo"||e?.source?.id==="photo"))fujiPhoto.failed=true;if(terrainActive&&e&&(e.sourceId==="ef-dem"||(e.source&&e.source.id==="ef-dem")))disableRelief();}
     function applyRelief(){const ph=phases[phaseIndex];setRelief(!!(terrainOn&&!gentle&&!terrainFailed&&route&&!route.night&&ph&&["approach","view"].includes(ph.id)));}
     function stopPhase(){
       token++;clearTimeout(timer);timer=0;cinema?.pause();if(map)map.stop();root.classList.remove("ef-crossing");root.classList.add("ef-scene-paused");sound.quiet();stopNarration();
@@ -1443,7 +1449,16 @@
       }
       const ph=phases[phaseIndex];if(!ph)return;syncViewActions();
       if(ph.tilt&&summit?.waiting){waitForSummit();return;}
-      if(ph.id==="view")releasePhoto();
+      if(ph.hold){
+        const id=++token;
+        map.setPitch(75);
+        startedAt=performance.now();
+        timer=setTimeout(()=>{
+          if(id!==token||paused||mode!=="flying")return;
+          phaseIndex++;remaining=phases[phaseIndex].ms;runPhase();
+        },remaining);
+        return;
+      }
       const msg={depart:"空の旅へ出発します",cross:route.night?"地球の昼と夜を移動中":"雲の向こうへ、移動中",approach:"目的地に近づいています",view:"景色をじっくり見てみよう"}; const cue=route.theater?theaterCue(ph.id,stops[index],index,stops.length):null;$("[data-ef-status]").textContent=cue?.title||msg[ph.id];drawTheater(ph.id);
       applyRelief();
       const s=stops[index];
@@ -1468,7 +1483,10 @@
       try{if(gentle){map.jumpTo(ph.camera);}else{map[ph.method]({...camera,duration:ms,essential:false});}}catch(e){restoreSummit();try{map.jumpTo({...ph.camera,pitch:0,bearing:0});}catch(e2){api.message("地球儀の表示を続けられませんでした");close();return;}}
       timer=setTimeout(()=>{if(id!==token||paused||mode!=="flying")return;map.stop();root.classList.remove("ef-crossing");
         if(ph.id==="view"){stopNarration();record();if(route.timeTravel&&TIME[s.key]){enterTime();return;}index++;beginStop();}
-        else{addSummit(ph);phaseIndex++;remaining=phases[phaseIndex].ms;runPhase();}
+        else{
+          if(ph.tilt&&summit)phases.splice(phaseIndex+1,0,{...ph,hold:true,ms:2000});
+          else addSummit(ph);
+          phaseIndex++;remaining=phases[phaseIndex].ms;runPhase();}
       },ms+60);
     }
     function pause(){
@@ -1574,7 +1592,7 @@
     }
     function endImmersive(focus=true){
       if(!immersive)return;
-      immersive=false;syncTerrainCredit();restoreSummit();immersiveEpoch++;clearTimeout(immersiveTimer);
+      immersive=false;syncFujiPhoto();syncTerrainCredit();restoreSummit();immersiveEpoch++;clearTimeout(immersiveTimer);
       creditObserver?.disconnect();
       window.removeEventListener("resize",positionImmersiveCredit);
       root.style.removeProperty("--ef-map-clearance");
@@ -1585,7 +1603,7 @@
     }
     function startImmersive(){
       if(mode!=="flying"||immersive)return;
-      setObservationInfo(false);setFlightSettings(false);immersive=true;syncTerrainCredit();const epoch=++immersiveEpoch;
+      setObservationInfo(false);setFlightSettings(false);immersive=true;syncFujiPhoto();syncTerrainCredit();const epoch=++immersiveEpoch;
       root.classList.add("ef-immersive");$(".ef-immersive-surface").hidden=false;$('[data-ef="immersive"]').setAttribute("aria-pressed","true");
       positionImmersiveCredit();
       if(creditObserver&&mapCredit){

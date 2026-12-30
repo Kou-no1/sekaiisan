@@ -2990,14 +2990,16 @@ test("immersive route cards, media inventory and visit-only recommendations",asy
  }
 });
 
-for(const timeout of [false,true])test("Fuji summit credits and photo cap: "+(timeout?"8s timeout":"tilt and terrain OFF"),async()=>{
- const x=await newPage(timeout?390:1366,timeout?844:850,{map:true,motion:true});
+for(const scenario of ["terrain","timeout","off","media-fail","photo-error","next","exit","gentle","dem-error"])test("Fuji summit "+scenario,async()=>{
+ const timeout=scenario==="timeout",mobile=timeout||scenario==="off";
+ const x=await newPage(mobile?390:1366,mobile?844:850,{map:true,motion:true});
  try{
-  const p=x.page;
+  const p=x.page,tiles=[];
+  p.on("request",r=>{const z=r.url().match(/seamlessphoto\/(\d+)\//);if(z)tiles.push(Number(z[1]));});
   await p.route("https://cyberjapandata.gsi.go.jp/**",r=>r.fulfill({contentType:"image/png",headers:{"access-control-allow-origin":"*"},body:pixel}));
   await p.goto(origin);await p.waitForFunction(()=>document.querySelector('#ef-entrance-dialog [data-ee="launch"][data-key="flight"]')?.disabled===false,undefined,{timeout:60000});
   await p.locator("#attrib [data-landsat]").waitFor({state:"attached"});
-  await p.evaluate(timeout=>{
+  await p.evaluate(({timeout,scenario})=>{
    // Offline DEM stand-in. Keep the real MapLibre camera and sky.
    const proto=maplibregl.Map.prototype,add=proto.addSource,ease=proto.easeTo;
    const loaded=proto.isSourceLoaded,jump=proto.jumpTo;
@@ -3013,21 +3015,42 @@ for(const timeout of [false,true])test("Fuji summit credits and photo cap: "+(ti
    proto.setTerrain=function(t){this.testTerrain=t;return this;};
    proto.getTerrain=function(){return this.testTerrain;};
    proto.easeTo=function(o,...args){
-    if(window.beginWait&&o.duration>=14000)window.viewTime=performance.now();
+    if(o.pitch===42&&o.duration===6500){
+     window.summitMap=this;window.approachCap=this.getSource("photo").maxzoom;
+     window.originalSky=JSON.stringify(this.getSky());
+     if(scenario==="photo-error")this.fire("error",{sourceId:"photo",error:new Error("approach")});
+    }
+    if(window.approachCap&&o.duration>=14000)window.viewTime=performance.now();
     if(o.pitch===75&&o.easing){
      window.summitMap=this;
-     window.track=[this.getPitch(),42+33*o.easing(.5),o.pitch,o.duration];
+     window.tiltStart=performance.now();window.track=[this.getPitch(),42+33*o.easing(.5),o.pitch,o.duration];
     }
     return ease.call(this,o,...args);
    };
-  },timeout);
+  },{timeout,scenario});
   await p.locator(ee+' [data-key="flight"]').first().click();
   const root=p.locator("#ef-root");
   await root.locator('[data-ef-view="lobby"] details').first().locator("summary").click();
   const terrain=root.locator('[data-ef-view="lobby"] [data-ef="terrain"]');
   await terrain.click();
+  if(scenario==="off"){
+   const lobby=root.locator('[data-ef-view="lobby"]'),film=lobby.locator('[data-ef="film"]');
+   for(let n=0;n<4&&!/OFF/.test(await film.innerText());n++)await film.click();
+   assert.match(await film.innerText(),/OFF/);
+   await lobby.locator('[data-ef="photos"]').click();
+  }
   await root.locator('[data-ef="immersive-feature"]').click();
-  await p.waitForFunction(()=>window.beginWait,undefined,{timeout:45000});
+  await p.waitForFunction(()=>window.approachCap,undefined,{timeout:45000});
+  const restored=async()=>p.waitForFunction(()=>summitMap.getSource("photo").maxzoom===18&&summitMap.getMaxPitch()===60&&JSON.stringify(summitMap.getSky())===originalSky,undefined,{timeout:5000});
+  const click=action=>root.locator('[data-ef="'+action+'"]').first().evaluate(b=>b.click());
+  if(scenario==="photo-error"){
+   await p.waitForFunction(()=>window.viewTime,undefined,{timeout:25000});
+   assert(await p.evaluate(()=>!window.track&&summitMap.getSource("photo").maxzoom===13));
+   await click("lobby");await restored();return;
+  }
+  assert.equal(await p.evaluate(()=>window.approachCap),13);
+  await p.waitForFunction(()=>window.beginWait,undefined,{timeout:20000});
+  assert(tiles.length&&!tiles.some(z=>z>=14),"GSI zooms "+tiles.join(","));
   assert.equal(await p.evaluate(()=>summitMap.getSource("photo").maxzoom),13);
   const credit=p.locator('#attrib a[href*="mapterhorn.com"]');
   await credit.click({trial:true});
@@ -3039,13 +3062,21 @@ for(const timeout of [false,true])test("Fuji summit credits and photo cap: "+(ti
    assert(await p.evaluate(()=>!window.track&&!window.viewTime));
    await toggle.evaluate(b=>b.click());
    await p.waitForFunction(()=>window.viewTime,undefined,{timeout:20000});
-   assert(await p.evaluate(()=>!window.track&&viewTime-beginWait>=7990&&summitMap.getSource("photo").maxzoom===18));
-   assert.deepEqual(x.errors,[]);return;
+   assert(await p.evaluate(()=>!window.track&&viewTime-beginWait>=7990&&summitMap.getSource("photo").maxzoom===13));
+   await click("lobby");await restored();assert.deepEqual(x.errors,[]);return;
   }
   await p.waitForFunction(()=>window.track,undefined,{timeout:40000});
   const [start,mid,end,duration]=await p.evaluate(()=>window.track);
   assert(Math.abs(start-42)<1);assert.equal(Math.round(mid),65);assert.equal(end,75);assert.equal(duration,6000);
-  await root.locator('[data-ef-view="flying"] [data-ef="terrain"]').evaluate(b=>b.click());
+  if(scenario==="off"||scenario==="media-fail"){
+   await p.waitForFunction(()=>window.viewTime,undefined,{timeout:18000});
+   assert(await p.evaluate(()=>viewTime-tiltStart>=8000&&summitMap.getSource("photo").maxzoom===13));
+   assert(!tiles.some(z=>z>=14));
+   await click(scenario==="off"?"immersive-exit":"lobby");
+  }else if(scenario==="dem-error")await p.evaluate(()=>summitMap.fire("error",{sourceId:"ef-dem",error:new Error("terrain")}));
+  else await click(scenario);
+  await restored();
+  if(scenario!=="terrain")return;
   await p.waitForFunction(()=>!summitMap.getTerrain()&&summitMap.getPitch()<43);
   assert.equal(await p.evaluate(()=>summitMap.getSource("photo").maxzoom),18);
   assert(!await credit.isVisible());

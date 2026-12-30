@@ -286,7 +286,7 @@ rt{font-size:.5em;color:var(--muted);font-weight:500}
 <script src="flight/discovery.js?v=1.1.0&amp;rev=da9baa9a6c10"></script>
 <script src="flight/museum.js?v=1.26.0&amp;rev=214d472a7714"></script>
 <script src="flight/cinema.js?v=1.15.0&amp;rev=808616888a11"></script>
-<script src="flight/flight.js?v=1.26.0&amp;rev=a2ab8fc3fd3b"></script>
+<script src="flight/flight.js?v=1.26.0&amp;rev=2566d7981796"></script>
 <script>
 {
 /* ===== 日本の世界遺産データ（説明文は小学5・6年向けに独自に作成） =====
@@ -753,7 +753,7 @@ function setZoomClass() {
   const z = map.getZoom(), el = $('#map');
   // A 256px photo tile is normally one zoom above MapLibre's 512px camera.
   const credit = $('#attrib [data-landsat]');
-  if (credit) credit.hidden = z < 7.5 || z >= 13.5;
+  if (credit) credit.hidden = (z < 7.5 || z >= 13.5) && map.getPitch() <= 45 && map.getSource("photo")?.maxzoom !== 13;
   el.dataset.z = z < 4.2 ? 's' : z < 6.8 ? 'm' : 'l';
   el.classList.toggle('labels', z >= 8.5);
   el.classList.toggle('near', st.photo && z >= 12.5);
@@ -871,6 +871,7 @@ function initMap() {
     markers[s.id] = new maplibregl.Marker({element: el, anchor: 'center', opacityWhenCovered: '0'}).setLngLat([s.lng, s.lat]).addTo(map);
   });
   map.on('zoom', setZoomClass);
+  map.on('pitch', setZoomClass);
   map.on('click', e => { const w = pickWorld(e.point, matchMedia('(pointer: coarse)').matches ? 18 : 10); if (w) select(w.k); });
   map.on('mousemove', e => { if (!ready) return; map.getCanvas().style.cursor = pickWorld(e.point, 8) ? 'pointer' : ''; });
   map.on('error', e => { if (e && (e.sourceId === 'photo' || e.sourceId === 's2')) { if (!toast.p) toast('航空写真の一部を読みこめませんでした'); toast.p = 1; } else { console.warn('Earth globe source error:', e?.sourceId || '', e?.error?.message || String(e?.error || 'unknown')); } });
@@ -975,6 +976,7 @@ if (byId[initialHeritage] || byW[initialHeritage]) select(initialHeritage);
 if (window.EarthFlight) {
   try { efController = window.EarthFlight.mount({
     sites: () => SITES.map(s => ({key:s.id, name:plain(s.short), reading:s.short.replace(/\{[^|]+\|([^}]+)\}/g, '$1'), country:'日本 · '+s.pref, lat:s.lat, lng:s.lng, type:s.type, year:s.year, regions:["AS"], zoom:s.pz})).concat(W.filter(w => !w.jp).map(w => ({key:w.k, name:plain(wName(w)), en:w.en, country:w.cs.join('・'), lat:w.lat, lng:w.lng, type:w.type, year:w.year, regions:w.reg}))),
+    refreshMapCredits: setZoomClass,
     getMap: () => mapStatus() === 'ready' ? map : null, mapStatus,
     selected: () => st.sel, select, message: toast, globeZoom,
     photo: () => st.photo, night: () => st.night, photoAvailable: () => st.photoOK,
